@@ -2,6 +2,31 @@ using System.IO;
 using System.Windows;
 
 public partial class ArchiveWindow{
+ async Task CheckDialogs(){
+  // Exercise real modal buttons against only the synthetic archive.
+  var sample=lib.List().First(e=>e.Slot==13);
+  Library.Write(lib.Name(13),File.ReadAllBytes(lib.Name(18)));
+  lib.Scan(true);
+  lib.Recycle(sample);
+  Do(SwitchBin);
+  foreach(bool approve in new[]{false,true}){
+   Exception? problem=null;
+   var inspect=Dispatcher.InvokeAsync(()=>{
+    var dialog=OwnedWindows.OfType<Wpf.Ui.Controls.MessageBox>().Single();
+    try{
+     var focus=System.Windows.Input.Keyboard.FocusedElement as System.Windows.Controls.Button;
+     if(focus?.IsCancel!=true||dialog.IsPrimaryButtonEnabled)
+      throw new Exception($"Unsafe initial focus {focus?.Content} or default action");
+     var button=approve?Wpf.Ui.Controls.MessageBoxButton.Secondary:Wpf.Ui.Controls.MessageBoxButton.Close;
+     dialog.TemplateButtonCommand.Execute(button);
+    }catch(Exception ex){problem=ex;((Window)dialog).Close();}
+   },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+   await ConfirmRemoval([sample],false);
+   await inspect;
+   if(problem!=null)throw problem;
+   if(lib.BinCount()!=(approve?0:1))throw new Exception("Incorrect deletion result");
+  }
+ }
  static int TrayChecks(string app,bool hiddenOnly){
   var root=Path.Combine(app,"Tests",Guid.NewGuid().ToString("N"));
   var paths=new Paths(Path.Combine(root,"saves"),Path.Combine(root,"framework"));
@@ -39,7 +64,7 @@ public partial class ArchiveWindow{
      w.trayMenu!.Items[4].PerformClick();
      await Task.Delay(250);
      Require(w.IsVisible&&w.WindowState!=WindowState.Minimized&&w.SettingsPopup.IsOpen,"tray settings");
-     var popup=(FrameworkElement)w.SettingsPopup.Child;
+     var popup=(FrameworkElement)System.Windows.Media.VisualTreeHelper.GetParent(System.Windows.Media.VisualTreeHelper.GetParent(w.SettingsContent));
      var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)popup.ActualWidth,(int)popup.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
      image.Render(popup);
      var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
@@ -54,6 +79,7 @@ public partial class ArchiveWindow{
      control.Toggle();
      Require(toggle.IsChecked==true&&w.preferences.StartHidden,"rechecked state");
      w.SettingsPopup.IsOpen=false;
+     await w.CheckDialogs();
      w.Close();
     }
     var stream=new FileStream(store.Name(19),FileMode.Create,FileAccess.Write,FileShare.ReadWrite|FileShare.Delete);

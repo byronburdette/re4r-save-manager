@@ -10,7 +10,6 @@ public partial class ArchiveWindow:Window{
  readonly Library lib;
  readonly Dictionary<int,BitmapImage> pics=new();
  List<Card> all=new();
- bool favorites;
  Library.MonitorLoop? monitor;
  readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(100)};
  Entry? Selected=>selected?.Save;
@@ -19,6 +18,7 @@ public partial class ArchiveWindow:Window{
   var dictionaries=app.Resources.MergedDictionaries;
   dictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary{Theme=Wpf.Ui.Appearance.ApplicationTheme.Dark});
   dictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
+  dictionaries.Add(new ResourceDictionary{Source=new Uri("ArchiveStyles.xaml",UriKind.Relative)});
   Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(Color.FromRgb(220,190,137),
    Color.FromRgb(236,209,163),Color.FromRgb(220,190,137),Color.FromRgb(196,158,98));
   return app;
@@ -28,28 +28,35 @@ public partial class ArchiveWindow:Window{
   InitializeComponent();
   SetupBrowser();
   SetupBin();
-  Star.Click+=(_,_)=>Do(()=>{if(Selected is Entry e)lib.Exec("UPDATE saves SET star=1-star WHERE id=$0",e.Id);});
-  Backup.Click+=(_,_)=>Do(()=>{
+  Star.Checked+=FavoriteChanged;
+  Star.Unchecked+=FavoriteChanged;
+  void FavoriteChanged(object sender,RoutedEventArgs args){
+   bool value=Star.IsChecked==true;
+   if(Selected is not Entry entry||entry.Star==value)return;
+   Do(()=>lib.Exec("UPDATE saves SET star=$0 WHERE id=$1",value?1:0,entry.Id));
+   Star.IsChecked=Selected?.Star==true;
+  }
+  Backup.Click+=async (_,_)=>await RunDialogAction(async ()=>{
    var folder=lib.FullBackup();
-   if(MessageBox.Show(this,"Verified the full save folder backup.\n\n"+folder+"\n\nOpen the backup folder?","Backup complete",MessageBoxButton.YesNo,MessageBoxImage.Information)==MessageBoxResult.Yes)
+   if(await Prompt("Backup complete","Verified the full save folder backup.\n\n"+folder+"\n\nOpen the backup folder?","Open folder"))
     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder){UseShellExecute=true});
   });
-  Export.Click+=(_,_)=>Do(()=>{
+  Export.Click+=async (_,_)=>await RunDialogAction(async ()=>{
    var dialog=new SaveFileDialog{InitialDirectory=lib.Root,FileName=$"Archive-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite",Filter="SQLite library|*.sqlite"};
-   if(dialog.ShowDialog()==true){Commit();lib.Export(dialog.FileName);MessageBox.Show("Verified library copy saved to "+dialog.FileName);}
+   if(dialog.ShowDialog(this)==true){Commit();lib.Export(dialog.FileName);await Prompt("Export complete","Verified library copy saved to "+dialog.FileName);}
   });
-  Install.Click+=(_,_)=>Do(()=>{
+  Install.Click+=async (_,_)=>await RunDialogAction(async ()=>{
    SettingsPopup.IsOpen=false;
-   if(MessageBox.Show("Add ONArchive.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.","Enable integration",MessageBoxButton.YesNo)==MessageBoxResult.Yes)lib.Install();
+   if(await Prompt("Enable integration","Add ONArchive.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.","Enable"))lib.Install();
   });
-  Restore.Click+=(_,_)=>Do(()=>{
+  Restore.Click+=async (_,_)=>await RunDialogAction(async ()=>{
    if(Selected is not Entry e)return;
    if(inBin){lib.Recover(e);return;}
    var plan=lib.Prepare(e);
-   if(plan.CurrentHash==e.Sha){lib.Scan(true);MessageBox.Show("This save is already in "+e.SlotName+".");return;}
+   if(plan.CurrentHash==e.Sha){lib.Scan(true);await Prompt("Restore","This save is already in "+e.SlotName+".");return;}
    string warning=!File.Exists(lib.Plugin)||e.Detail==""||e.Fields==""?"\nMenu correction unavailable. The game may show the previous save's details.":"";
-   if(MessageBox.Show($"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep Steam Cloud off and RE4R closed until this finishes.{warning}","Restore original slot",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes){
-    lib.Restore(plan);MessageBox.Show("Verified "+e.SlotName+". Use Load Game to select it.");
+   if(await Prompt("Restore original slot",$"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep Steam Cloud off and RE4R closed until this finishes.{warning}","Restore")){
+    lib.Restore(plan);await Prompt("Restore complete","Verified "+e.SlotName+". Use Load Game to select it.");
    }
   });
   timer.Tick+=(_,_)=>{

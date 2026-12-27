@@ -56,9 +56,10 @@ record Shelf(Card[] Cards,int Columns,bool Compact);
 public partial class ArchiveWindow{
  Card? selected;
  List<Card> shown=new();
- bool rebuilding,editing,compact;
+ bool rebuilding,editing;
+ bool compact=>ListView.IsChecked==true;
+ bool favorites{get=>Stars.IsChecked==true;set=>Stars.IsChecked=value;}
  int columns;
- readonly Brush accent=new SolidColorBrush(Color.FromRgb(220,190,137));
  ComboBox[] Filters=>[ChapterBox,LocationBox,ModeBox,RunBox,TagBox,SlotBox,CampaignBox,LineageBox];
  void SetupBrowser(){
   Width=Math.Min(1360,SystemParameters.WorkArea.Width-30);
@@ -70,14 +71,17 @@ public partial class ArchiveWindow{
    Filter();
   };
   SettingsButton.Click+=(_,_)=>SettingsPopup.IsOpen=true;
-  SettingsPopup.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)SettingsPopup.IsOpen=false;};
-  MoreFilters.Click+=(_,_)=>{
-   FilterPanel.Visibility=FilterPanel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
-   UpdateFilterBar();
+  SettingsPopup.Opened+=(_,_)=>SettingsContent.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+  SettingsContent.PreviewKeyDown+=(_,e)=>{
+   if(e.Key!=Key.Escape)return;
+   SettingsPopup.Hide();SettingsButton.Focus();e.Handled=true;
   };
-  Stars.Click+=(_,_)=>{favorites=!favorites;Filter();};
+  Stars.Checked+=FavoritesChanged;
+  Stars.Unchecked+=FavoritesChanged;
+  void FavoritesChanged(object sender,RoutedEventArgs args){if(!rebuilding)Filter();}
   Reset.Click+=(_,_)=>ResetBrowser();
-  GridView.Click+=(_,_)=>View(false);ListView.Click+=(_,_)=>View(true);
+  GridView.Checked+=(_,_)=>ArrangeCards(true,true);
+  ListView.Checked+=(_,_)=>ArrangeCards(true,true);
   Zoom.ValueChanged+=(_,_)=>ArrangeCards(false,true);
   Rows.SizeChanged+=(_,_)=>ArrangeCards(false);
   Rows.PreviewKeyDown+=(_,e)=>{
@@ -137,14 +141,7 @@ public partial class ArchiveWindow{
  void ResetBrowser(){
   rebuilding=true;Query.Clear();foreach(var b in Filters)b.SelectedIndex=0;favorites=false;CampaignOptions();rebuilding=false;Filter();
  }
- void View(bool list){
-  compact=list;ScaleTools.Visibility=list?Visibility.Collapsed:Visibility.Visible;
-  foreach(var b in new[]{GridView,ListView}){
-   bool active=(b==ListView)==list;
-   b.Appearance=active?Wpf.Ui.Controls.ControlAppearance.Primary:Wpf.Ui.Controls.ControlAppearance.Secondary;
-  }
-  ArrangeCards(true,true);
- }
+ void View(bool list)=>(list?ListView:GridView).IsChecked=true;
  void Options(ComboBox box,string first,IEnumerable<string> values){
   var old=box.SelectedItem as string;
   var options=values.Prepend(first).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -204,7 +201,6 @@ public partial class ArchiveWindow{
    4=>cards.OrderBy(c=>c.Save.Slot).ThenByDescending(c=>c.Save.Stamp),
    _=>cards
   }).ToList();
-  Stars.Foreground=favorites?accent:Brushes.White;Stars.Icon=new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Star24){Filled=favorites};
   UpdateFilterBar();
   Reset.IsEnabled=favorites||tokens.Length>0||Filters.Any(b=>b.SelectedIndex>0);
   var next=shown.Find(c=>c.Save.Id==Selected?.Id)??shown.FirstOrDefault();
@@ -266,7 +262,7 @@ public partial class ArchiveWindow{
   }
   CheckEdits();
   if(previous!=e1.Id)Inspector.ScrollToTop();
-  Star.Icon=new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Star24){Filled=e1.Star};Star.Foreground=e1.Star?accent:Brushes.White;
+  Star.IsChecked=e1.Star;
   RemoveVersion.IsEnabled=!card.Live;
   RemoveVersion.Content=inBin?"Delete forever":"Delete";
   RemoveVersion.ToolTip=inBin?"Permanently delete this archived version":"Move to Recycle Bin  •  Delete";

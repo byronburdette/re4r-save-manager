@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 public partial class ArchiveWindow{
  void LinkScopes(ComboBox changed){
@@ -17,22 +16,18 @@ public partial class ArchiveWindow{
   }finally{rebuilding=false;}
  }
 
+ sealed record ActiveFilter(ComboBox Box,string Label){
+  public string RemoveLabel=>"Remove "+Label;
+ }
+ void ClearFilter(object sender,RoutedEventArgs args){
+  if(sender is FrameworkElement{DataContext:ActiveFilter filter})filter.Box.SelectedIndex=0;
+ }
  void UpdateFilterBar(){
-  var expanded=FilterPanel.Visibility==Visibility.Visible;
-  var boxes=new[]{ChapterBox,LocationBox,ModeBox,RunBox,SlotBox,TagBox};
-  var active=boxes.Where(b=>b.SelectedIndex>0).ToArray();
-  MoreFilters.Content="Filters"+(active.Length>0?$"  ({active.Length})":"")+(expanded?"   ▴":"   ▾");
-  MoreFilters.Foreground=expanded||active.Length>0?accent:Brushes.White;
-  Chips.Children.Clear();
-  Chips.Visibility=active.Length==0||expanded?Visibility.Collapsed:Visibility.Visible;
-  foreach(var box in active){
-   string value=(box==TagBox?"Tag · ":"")+box.SelectedItem;
-   var text=new TextBlock{Text=value,MaxWidth=154,TextTrimming=TextTrimming.CharacterEllipsis};
-   var chip=new Wpf.Ui.Controls.Button{Content=text,Icon=new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Dismiss16),Padding=new Thickness(10,4,10,4),Margin=new Thickness(0,6,7,0),
-    FontSize=12,ToolTip="Remove "+value};
-   System.Windows.Automation.AutomationProperties.SetName(chip,"Remove "+value);
-   chip.Click+=(_,_)=>box.SelectedIndex=0;
-   Chips.Children.Add(chip);
-  }
+  var active=new[]{ChapterBox,LocationBox,ModeBox,RunBox,SlotBox,TagBox}
+   .Where(b=>b.SelectedIndex>0)
+   .Select(b=>new ActiveFilter(b,(b==TagBox?"Tag · ":"")+b.SelectedItem)).ToArray();
+  if(Chips.ItemsSource is ActiveFilter[] prior&&prior.SequenceEqual(active))return;
+  Chips.ItemsSource=active;
+  FilterLabel.Text=active.Length==0?"Filters":$"Filters  ({active.Length})";
  }
 }

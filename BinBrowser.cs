@@ -16,13 +16,13 @@ public partial class ArchiveWindow{
     SelectCard(prior);Rows.ScrollIntoView(Rows.Items[shown.IndexOf(prior)/columns]);
    }
   };
-  EmptyBin.Click+=(_,_)=>Do(()=>ConfirmRemoval(all.Select(c=>c.Save).ToArray(),true));
-  RemoveVersion.Click+=(_,_)=>RemoveSelected();
-  PreviewKeyDown+=(_,e)=>{
+  EmptyBin.Click+=async (_,_)=>await RunDialogAction(()=>ConfirmRemoval(all.Select(c=>c.Save).ToArray(),true));
+  RemoveVersion.Click+=async (_,_)=>await RemoveSelected();
+  PreviewKeyDown+=async (_,e)=>{
    if(e.Key!=Key.Delete||Keyboard.Modifiers!=ModifierKeys.None||inBin||
       Keyboard.FocusedElement is TextBox or ComboBox||!Rows.IsKeyboardFocusWithin)return;
    e.Handled=true;
-   if(!e.IsRepeat)RemoveSelected();
+   if(!e.IsRepeat)await RemoveSelected();
   };
  }
  void SwitchBin(){
@@ -61,26 +61,24 @@ public partial class ArchiveWindow{
   foreach(var b in new[]{SettingsButton,Backup,Export})b.Visibility=inBin?Visibility.Collapsed:Visibility.Visible;
 
  }
- void RemoveSelected(){
+ async Task RemoveSelected(){
   if(selected is not {Live:false} card)return;
   int index=shown.IndexOf(card);
   bool keyboard=Rows.IsKeyboardFocusWithin;
-  Do(()=>{
-   if(inBin)ConfirmRemoval([card.Save],false);
-   else lib.Recycle(card.Save);
-  });
+  if(inBin)await RunDialogAction(()=>ConfirmRemoval([card.Save],false));
+  else Do(()=>lib.Recycle(card.Save));
   if(shown.Count>0&&index>=0&&!shown.Any(c=>c.Save.Id==card.Save.Id)){
    var next=shown[Math.Min(index,shown.Count-1)];
    SelectCard(next);Rows.ScrollIntoView(Rows.Items[shown.IndexOf(next)/columns]);
    if(keyboard)Rows.Focus();
   }
  }
- void ConfirmRemoval(Entry[] entries,bool entireBin){
+ async Task ConfirmRemoval(Entry[] entries,bool entireBin){
   if(!inBin||entries.Length==0)return;
   var target=entireBin?$"all {entries.Length} versions in the Recycle Bin, including any hidden by filters":
    $"{entries[0].SlotName} from {entries[0].Date}";
-  if(MessageBox.Show(this,$"Permanently delete {target}?\n\nThis also removes their notes and tags. This cannot be undone. Game files will stay unchanged.",
-     "Delete permanently",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes)
+  if(await Prompt("Delete permanently",$"Permanently delete {target}?\n\nThis also removes their notes and tags. This cannot be undone. Game files will stay unchanged.",
+     "Delete forever"))
    lib.Purge(entries);
  }
 }
