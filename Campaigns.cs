@@ -23,6 +23,13 @@ CREATE INDEX IF NOT EXISTS by_campaign ON save_campaign(guid);
   if(Text("guid") is not string guid||Text("history") is not string history)return false;
   var chain=history.Length==0?Array.Empty<string>():history.Split(',');
   if(chain.Length!=c.GetProperty("clears").GetInt32())return false;
+  // RE4R adds the just-completed campaign to the clear list before saving.
+  // Keep the original clear count for the menu, but store ancestors only.
+  if(row.TryGetProperty("JustMainCampaignCleared",out var completed)&&completed.ValueKind==JsonValueKind.True&&
+     chain.Length>0&&StringComparer.OrdinalIgnoreCase.Equals(chain[^1],guid)){
+   chain=chain[..^1];
+   history=string.Join(",",chain);
+  }
   var unique=new HashSet<Guid>();
   foreach(var s in chain.Append(guid))
    if(!Guid.TryParseExact(s,"N",out var key)||key==Guid.Empty||!unique.Add(key))return false;

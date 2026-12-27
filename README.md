@@ -91,3 +91,12 @@ The app records a pending restore on D before replacing a slot. It checks the fi
 Use Export library to move the archive. The running database uses SQLite write-ahead logging. Leave the associated -wal and -shm files in place and never copy just the open database. The verified export is self-contained.
 
 Export library writes a new verified SQLite copy, including save bytes, metadata, labels, favorites and main campaign pictures. Keep a separate backup. On another PC use the same Steam account and a compatible game build. Close the app, preserve any existing library, put the exported copy beside RE4Archive.exe as Archive.sqlite and update Paths.json for that computer. Install REFramework and enable integration separately. Cross-PC loading has not been tested. Machine paths, raw rollback folders and active bridge plans are separate from the library.
+
+
+## Automatic metadata recovery
+
+Keep the manager open while playing. With the matching REFramework script installed, the manager captures metadata at save time. For a completed save, RE4R can include the campaign itself at the end of the clear history. The manager records that ID once and preserves the game's displayed playthrough number.
+
+At the initial title screen, the script sends the system menu snapshot and available file descriptions to the manager. The manager skips conflicting rows and active restoration overrides. It fills missing fields only when the file description and previously verified menu data support the match. The script asks RE4R to read current slots with missing campaign IDs one at a time. It never applies the loaded data, starts gameplay, or writes save files. The manager checks the slot, file hash, ticket and campaign values before linking a save.
+
+Continue playing normally. Leaving the title screen can defer recovery until another launch. Recovery cannot read older versions that are no longer in a game slot. Capture still depends on the manager running and on the game providing usable metadata.

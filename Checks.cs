@@ -88,6 +88,7 @@ static partial class Checks{
    var card=new Card(item,null,true);
    Check(item.Fields==""&&item.Detail==""&&card.ChapterNo==6&&card.Run==1&&card.Count==503&&item.Mode=="PROFESSIONAL");
    Check(Library.Hash(File.ReadAllBytes(target))==ev.sha);
+   StartupChecks(lib,paths,original,Bytes(original));
    File.WriteAllText(Path.Combine(app,"load-test.log"),"PASS "+root);
    return 0;
   }
@@ -276,4 +277,3 @@ static partial class Checks{
   return 0;
  }
 }
-

@@ -29,7 +29,7 @@ public partial class ArchiveWindow:Window{
   });
   Install.Click+=(_,_)=>Do(()=>{
    SettingsPopup.IsOpen=false;
-   if(MessageBox.Show("Add ONArchive.lua to REFramework autorun? It reads menu metadata and temporarily corrects matching restored rows during drawing. Close RE4R first.","Enable integration",MessageBoxButton.YesNo)==MessageBoxResult.Yes)lib.Install();
+   if(MessageBox.Show("Add ONArchive.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.","Enable integration",MessageBoxButton.YesNo)==MessageBoxResult.Yes)lib.Install();
   });
   Restore.Click+=(_,_)=>Do(()=>{
    if(Selected is not Entry e)return;

@@ -314,8 +314,7 @@ end
 
 -- Consume each serialized identity once, including autosave events.
 local identity
-local function campaignData(ret)
- local obj=sdk.to_managed_object(ret)
+local function serializedCampaign(obj)
  if not obj or obj:get_type_definition():get_full_name()~="chainsaw.CampaignManager.GameData" then return end
  local info=obj:get_field("_MainCampaignGameClearInfo")
  local past=info and info:get_field("_ClearedCampaignGuids")
@@ -327,6 +326,7 @@ local function campaignData(ret)
  return {guid=assert(guid(obj:get_field("_CurrentCampaignUniqueGuid"))),history=table.concat(ids,","),
   count=obj:get_field("_SaveCount"),difficulty=obj:get_field("_CurrentDifficulty"),clears=n,frame=frame}
 end
+local function campaignData(ret) return serializedCampaign(sdk.to_managed_object(ret)) end
 local connected,why=pcall(function()
  local method=assert(sdk.find_type_definition("chainsaw.CampaignManager"):get_method("saveGameSaveData"))
  sdk.hook(method,function() identity=nil end,function(ret)
@@ -340,9 +340,10 @@ end)
 if not connected then reportError("campaign hook",why) end
 -- A normal menu load provides the saved GUID before gameplay starts.
 -- Keep only plain values across hooks, never managed object references.
-local selected,loading
+local selected,loading,request
 watch("chainsaw.SaveLoadMenuGuiManager","setInfo",function(a)
  selected=nil
+ if request then return end
  local slot=sdk.to_int64(a[3]) & 0xffffffff
  if slot>20 then return end
  local files=json.load_file("ONCurrentFiles.json")
@@ -461,4 +462,131 @@ re.on_frame(function()
   local ok,v=pcall(json.dump_file,"ONMetaReport.json",trace)
   traceDirty=not ok or v==false
  end
+end)
+
+-- A launch may recover current slots only. The desktop answers this launch's
+-- challenge with the hashes of missing campaigns. Never apply a loaded game.
+local boot,challenge,finished
+local titleFrame,entered,lastRead,queue= -10,nil,-100,nil
+local polled=-100
+local function stopRecovery()
+ record({source="title ended",frame=frame})
+ finished=true
+ request=nil
+ queue=nil
+end
+watch("chainsaw.SaveLoadMenuGuiManager","loadSystemSaveData",function(a)
+ if boot or finished then return end
+ local obj=sdk.to_managed_object(a[3])
+ if not obj or obj:get_type_definition():get_full_name()~="chainsaw.gui.SaveLoadMenuGuiManagerSystemSaveData" then return end
+ local list=obj:get_field("SaveSlotInfos")
+ if not list or list:get_size()>21 then return end
+ local snapshot={}
+ for i=0,list:get_size()-1 do
+  local x=list[i]
+  if x then
+   local row=info(x)
+   local k="s"..row.SlotIndex
+   if snapshot[k] then return end
+   snapshot[k]={row=row,restored=plans[row.SlotIndex]~=nil}
+  end
+ end
+ boot=snapshot
+ record({source="startup rows",frame=frame})
+end)
+watch("chainsaw.GameStateTitle","update",function(a)
+ if finished or not boot then return end
+ local o=sdk.to_managed_object(a[2])
+ if o and o:get_field("<CurrPhase>k__BackingField")==1 then
+  titleFrame=frame
+  if not entered then entered=frame;record({source="title",frame=frame}) end
+ elseif entered then stopRecovery() end
+end)
+watch("chainsaw.CampaignManager","onStartInGame",stopRecovery)
+watch("share.SaveDataManager","applyLoadedGameSaveData",stopRecovery)
+watch("chainsaw.SaveLoadMenuGuiManager","onGameLoadCompleted",function(a)
+ if not request or finished then return end
+ local ev=sdk.to_managed_object(a[3])
+ if ev:call("get_SlotId")~=request.slot or ev:call("get_Result")~=0 then stopRecovery();return end
+ request.completed=true
+end)
+local function bootDetails(m)
+ local list=m:call("getSaveFileDetailList",0,20)
+ if not list then return end
+ for j=0,math.min(21,list:call("get_Count"))-1 do
+  local d=list:call("get_Item",j)
+  local f=d and d:get_field("<SaveFileDetail>k__BackingField")
+  if f and not f:call("get_EmptyData") and not f:call("get_DataCrashed") then
+   local item=boot["s"..f:call("get_Slot")]
+   if item then
+    item.detail=f:call("get_Detail")
+    item.stamp=tostring(f:call("get_LastUpdateTimeStamp"))
+   end
+  end
+ end
+end
+local function recovery()
+ if finished or not entered then return end
+ if frame-entered>7200 then stopRecovery();return end
+ if frame-titleFrame>1 then return end
+ if frame-entered<90 or frame-lastRead<10 then return end
+ if challenge and not queue and frame-polled<20 then return end
+ local m=sdk.get_managed_singleton("share.SaveDataManager")
+ if not m or m:call("get_IsBusy") then return end
+ if not challenge then
+  record({source="startup request",frame=frame})
+  bootDetails(m)
+  challenge=tostring(boot).."-"..tostring(frame).."-"..tostring(os.time())
+  json.dump_file("ONMissing.json",{session="waiting"})
+  json.dump_file("ONStartup.json",{session=challenge,slots=boot})
+  return
+ end
+ if not queue then
+  polled=frame
+  local job=json.load_file("ONMissing.json")
+  if not job or job.session~=challenge then return end
+  if not job.slots then stopRecovery();return end
+  queue=job
+ end
+ if request then
+  if frame-lastRead>600 then stopRecovery();return end
+  if not request.completed or frame-lastRead<60 then return end
+  if m:call("get_LastLoadSlot")~=request.slot or m:call("get_LastLoadSuccessedGameSlot")~=request.slot
+     or not m:call("get_LoadedGamedataApplyable") then stopRecovery();return end
+  local list=m:get_field("_GameSaveData"):get_field("GameSaveDataList")
+  assert(list:call("get_Count")<1500)
+  for j=0,list:call("get_Count")-1 do
+   local obj=list:call("get_Item",j)
+   if obj and obj:get_type_definition():get_full_name()=="chainsaw.CampaignManager.GameData" then
+    request.campaign=serializedCampaign(obj)
+    break
+   end
+  end
+  if request.campaign then json.dump_file("ONRecovered"..request.slot..".json",request) end
+  request=nil
+  return
+ end
+ for i=0,20 do
+  local key="s"..i
+  local sha=queue.slots[key]
+  if type(sha)=="string" and #sha==64 then
+   queue.slots[key]=nil
+   local hashes=json.load_file("ONCurrentFiles.json")
+   if not hashes or hashes[key]~=sha then return end
+   local arg=assert(sdk.create_instance("share.GameLoadRequestArgs"))
+   arg:add_ref()
+   arg:get_type_definition():get_method(".ctor()"):call(arg)
+   selected=nil
+   request={slot=i,sha=sha,session=challenge,ticket=queue.ticket}
+   lastRead=frame
+   m:call("requestLoadGameData",i,arg)
+   return
+  end
+ end
+ stopRecovery()
+end
+re.on_frame(function()
+ if finished or not entered then return end
+ local ok,e=pcall(recovery)
+ if not ok then stopRecovery();reportError("title recovery",e) end
 end)
