@@ -82,11 +82,11 @@ Keep the archive app running during play. The observer rotates through 32 event 
 
 ## Restore
 
-**Restore always uses the original manual slot.** If you archive ten versions of slot 13, you can restore any one of them to slot 13. You cannot put two of those versions in slots 13 and 14 to load them side by side. The archive gives you more versions per slot while RE4R keeps its usual slot limit.
+**Restore always uses the original manual slot.** You can archive many versions of a save, but only one version can occupy that slot at a time. Restoring an older version replaces the current one in the same slot.
 
 Keep Steam Cloud off for this workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
 
-For records with native fields and file descriptions, the app writes an ONArchiveN.json plan if the bridge is installed. It applies only when slot, timestamp and game description match. The bridge temporarily substitutes the menu row while drawing and restores it afterward. This does not change the global menu cache. Use Load Game and check the slot. If anything looks unexpected, close without saving and keep the backups. Earlier experimental slots 12 and 13 may still show stale game labels.
+For records with native fields and file descriptions, the app writes an ONArchiveN.json plan if the bridge is installed. It applies only when slot, timestamp and game description match. The bridge temporarily substitutes the menu row while drawing and restores it afterward. This does not change the global menu cache. Use Load Game and check the slot. If anything looks unexpected, close without saving and keep the backups. Slots restored without a menu correction may still show details from a previous save.
 
 ### Why the destination is fixed
 
@@ -94,8 +94,8 @@ We tested whether changing the filename could move a save to another slot on the
 
 | Files present during the test | What RE4R reported |
 | --- | --- |
-| The original `data013Slot.bin` and an identical copy named `data014Slot.bin` | Slot 14 was empty. |
-| The same copy in `data014Slot.bin`, with `data013Slot.bin` removed | RE4R still identified the save as slot 13. Slot 14 was empty. |
+| We gave a copy of the save the destination slot's filename and kept the original file. | The destination slot appeared empty. |
+| We removed the original file and left the renamed copy in place. | RE4R still associated the save with its original slot. The destination slot appeared empty. |
 
 The second test ruled out the original file taking precedence over the copy. The filename alone cannot reliably assign a destination slot. The manager preserves the archived bytes and uses the original slot for both file replacement and menu correction. Changing a menu label cannot redirect which save the game loads.
 
