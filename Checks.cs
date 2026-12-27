@@ -11,6 +11,22 @@ static partial class Checks{
   else File.Copy(Path.Combine(app,"Archive.sqlite"),Path.Combine(root,"Archive.sqlite"));
   using var lib=new Library(root,paths);
   void Check(bool value){if(!value)throw new Exception("Check failed");}
+  var collision=Path.Combine(root,"replace-test.bin");
+  File.WriteAllBytes(collision,[1]);
+  int attempts=0;
+  using(var hold=File.OpenRead(collision)){
+   Library.Write(collision,[2],check:()=>{if(++attempts==2)hold.Dispose();});
+  }
+  Check(attempts>=2&&File.ReadAllBytes(collision)[0]==2);
+  attempts=0;
+  using(var hold=File.OpenRead(collision)){
+   try{
+    Library.Write(collision,[3],check:()=>{
+     if(++attempts==2){hold.Dispose();throw new InvalidDataException("Destination changed");}
+    });
+    throw new Exception("Revalidation skipped");
+   }catch(InvalidDataException){Check(attempts==2&&File.ReadAllBytes(collision)[0]==2);}
+  }
   var records=lib.List();
   var reference=Path.Combine(app,"Result.json");
   if(!syntheticLibrary&&File.Exists(reference)){

@@ -188,7 +188,16 @@ sealed partial class Library:IDisposable{
    using(var s=new FileStream(temp,FileMode.CreateNew,FileAccess.Write)){s.Write(b);s.Flush(true);}
    if(stamp.HasValue)File.SetLastWriteTimeUtc(temp,new(stamp.Value,DateTimeKind.Utc));
    if(!File.ReadAllBytes(temp).AsSpan().SequenceEqual(b))throw new IOException("Staged write mismatch");
-   check?.Invoke();File.Move(temp,path,replace);
+   // A Windows reader can briefly prevent a replacement. Revalidate the
+   // destination on every attempt so a stale restore can never be retried blindly.
+   for(int attempt=0;;attempt++){
+    check?.Invoke();
+    try{File.Move(temp,path,replace);break;}
+    catch(Exception ex)when(replace&&attempt<4&&ex is IOException or UnauthorizedAccessException
+     &&(ex.HResult&0xffff) is 5 or 32 or 33&&File.Exists(temp)&&File.Exists(path)){
+     Thread.Sleep(5<<attempt);
+    }
+   }
   }finally{File.Delete(temp);}
  }
  public void Install(){
