@@ -57,7 +57,7 @@ public partial class ArchiveWindow{
   BrowserTitle.Text=inBin?"Recycle Bin":"Save archive";
   EmptyBin.Visibility=inBin?Visibility.Visible:Visibility.Collapsed;
   EmptyBin.IsEnabled=count>0;
-  foreach(var b in new[]{Install,Backup,Export})b.Visibility=inBin?Visibility.Collapsed:Visibility.Visible;
+  foreach(var b in new[]{SettingsButton,Backup,Export})b.Visibility=inBin?Visibility.Collapsed:Visibility.Visible;
 
  }
  void RemoveSelected(){

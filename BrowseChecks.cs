@@ -7,6 +7,7 @@ using System.Windows.Threading;
 public partial class ArchiveWindow{
  internal void BrowserChecks(){
   void Assert(bool ok,string name){if(!ok)throw new Exception("Browser test failed "+name);}
+  void Click(System.Windows.Controls.Button b)=>b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
   void Layout(){
    Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
    UpdateLayout();
@@ -32,11 +33,18 @@ public partial class ArchiveWindow{
    Assert(OriginName.Text=="Family A","campaign rename independent");
    OriginName.Clear();DoTestCommit();
    Assert(CampaignName.Text==oldCampaign,"origin clear independent");
+   Assert(LineageBox.SelectedIndex>0&&CampaignBox.Items.Count==2,"origin limits options");
+   LineageBox.SelectedIndex=0;
+   Assert(CampaignBox.SelectedIndex==0&&CampaignBox.Items.Count>2,"clear origin");
    ScopeBy(CampaignBox,"74e83c39");Assert(shown.Any(c=>c.Save.Slot==19)&&shown.All(c=>c.Save.Slot!=18),"fresh B");
+   ScopeBy(LineageBox,"1df46165");
+   Assert(CampaignBox.Items.Count==3&&shown.Count==3,"origin change");
    ScopeBy(CampaignBox,"4325f61c");Assert(shown.Count==2,"same run");
    CampaignName.Text="Reference loop";DoTestCommit();
    Assert(shown.Count==2&&shown.All(c=>c.Save.CustomName=="Reference loop"),"filter survives rename");
-   ScopeBy(LineageBox,"1df46165");Assert(shown.Count==3&&shown.Any(c=>c.Save.Slot==6),"shared origin");
+   Click(Bin);Click(Bin);
+   Assert(shown.Count==2&&LineageBox.SelectedIndex>0&&CampaignBox.SelectedIndex>0,"bin return");
+   CampaignBox.SelectedIndex=0;Assert(shown.Count==3&&shown.Any(c=>c.Save.Slot==6),"shared origin");
    Assert(!LineageBox.SelectedItem.ToString()!.Contains("Reference loop"),"no descendant fallback");
    OriginName.Text="Reference family";DoTestCommit();
    Assert(shown.Count==3&&shown.All(c=>c.Save.OriginName=="Reference family"),"shared origin name");
@@ -63,6 +71,12 @@ public partial class ArchiveWindow{
    ChapterBox.SelectedItem="Chapter 3";LocationBox.SelectedItem="Merchant Hideout";ModeBox.SelectedItem="Professional";RunBox.SelectedItem="Playthrough 3";
    Assert(shown.Count>0&&shown.All(c=>c.Save.Chapter=="Chapter 3"&&c.Run==3&&c.Location=="Merchant Hideout"),"combination");
    SlotBox.SelectedItem="Slot 13";Assert(shown.All(c=>c.Save.Slot==13)&&shown.Count>0,"slot");
+   Assert(Chips.Children.Count==5&&FilterPanel.Visibility==Visibility.Collapsed,"collapsed filters");
+   Click(MoreFilters);Width=990;Height=620;Snapshot("Filters");
+   Assert(FilterPanel.Visibility==Visibility.Visible&&Rows.ActualHeight>180,"expanded at minimum");
+   Click(MoreFilters);
+   Click((System.Windows.Controls.Button)Chips.Children[0]);
+   Assert(ChapterBox.SelectedIndex==0&&Chips.Children.Count==4&&SlotBox.SelectedIndex>0,"remove one filter");
    Query.Text="doesnotexist358030909";Assert(shown.Count==0&&Selected==null,"empty");
    ResetBrowser();SortBox.SelectedIndex=2;Assert(shown.Select(c=>c.ChapterNo).SequenceEqual(shown.Select(c=>c.ChapterNo).Order()),"campaign sort");
    SortBox.SelectedIndex=1;Assert(shown.First().Save.Stamp<=shown.Last().Save.Stamp,"oldest");

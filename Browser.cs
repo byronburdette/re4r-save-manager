@@ -67,12 +67,14 @@ public partial class ArchiveWindow{
   Query.TextChanged+=(_,_)=>{if(!rebuilding)Filter();};
   foreach(var box in Filters.Append(SortBox))box.SelectionChanged+=(_,_)=>{
    if(rebuilding)return;
-   if(box.SelectedIndex>0&&(box==CampaignBox||box==LineageBox)){
-    rebuilding=true;
-    (box==CampaignBox?LineageBox:CampaignBox).SelectedIndex=0;
-    rebuilding=false;
-   }
+   if(box==CampaignBox||box==LineageBox)LinkScopes(box);
    Filter();
+  };
+  SettingsButton.Click+=(_,_)=>SettingsPopup.IsOpen=true;
+  SettingsPopup.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)SettingsPopup.IsOpen=false;};
+  MoreFilters.Click+=(_,_)=>{
+   FilterPanel.Visibility=FilterPanel.Visibility==Visibility.Visible?Visibility.Collapsed:Visibility.Visible;
+   UpdateFilterBar();
   };
   Stars.Click+=(_,_)=>{favorites=!favorites;Filter();};
   Reset.Click+=(_,_)=>ResetBrowser();
@@ -127,10 +129,10 @@ public partial class ArchiveWindow{
   finally{rebuilding=false;}
  }
  void ResetBrowser(){
-  rebuilding=true;Query.Clear();foreach(var b in Filters)b.SelectedIndex=0;favorites=false;rebuilding=false;Filter();
+  rebuilding=true;Query.Clear();foreach(var b in Filters)b.SelectedIndex=0;favorites=false;CampaignOptions();rebuilding=false;Filter();
  }
  void View(bool list){
-  compact=list;Zoom.IsEnabled=!list;
+  compact=list;ScaleTools.Visibility=list?Visibility.Collapsed:Visibility.Visible;
   foreach(var b in new[]{GridView,ListView}){
    bool active=(b==ListView)==list;
    b.Background=active?accent:normal;b.Foreground=active?Brushes.Black:Brushes.White;
@@ -150,18 +152,19 @@ public partial class ArchiveWindow{
   void Populate(ComboBox box,string title,Func<Entry,string> key){
    var prior=(box.SelectedItem as Scope)?.Key;
    var options=new List<Scope>{new(null,title)};
-   foreach(var group in known.GroupBy(key)){
+   var origin=box==CampaignBox?(LineageBox.SelectedItem as Scope)?.Key:null;
+   foreach(var group in known.Where(e=>origin==null||origin==e.Origin).GroupBy(key)){
     var id=group.Key;
     var label=box==LineageBox?group.First().OriginName:group.First().CustomName;
     var name=label==""?"":label+"   ·   ";
     var prefix=box==LineageBox?"Origin ":"Run "+group.First().CampaignRound+"   ·   ";
     options.Add(new(id,$"{name}{prefix}{id[..8]}    ({group.Count()})"));
    }
-   if(all.Count>known.Count)options.Add(new("",$"Unclassified    ({all.Count-known.Count})"));
+   if((origin==null||origin=="")&&all.Count>known.Count)options.Add(new("",$"Unclassified    ({all.Count-known.Count})"));
    box.ItemsSource=options;box.SelectedIndex=Math.Max(0,options.FindIndex(o=>o.Key==prior));
   }
+  Populate(LineageBox,"All origins",e=>e.Origin);
   Populate(CampaignBox,"All campaigns",e=>e.Campaign);
-  Populate(LineageBox,"All lineages",e=>e.Origin);
  }
  void RefreshList(){
   Install.IsEnabled=!File.Exists(lib.Plugin);Install.Content=Install.IsEnabled?"Enable REFramework":"REFramework connected";
@@ -196,12 +199,13 @@ public partial class ArchiveWindow{
    _=>cards
   }).ToList();
   Stars.Foreground=favorites?accent:Brushes.White;Stars.Content=favorites?"★  Favorites":"☆  Favorites";
+  UpdateFilterBar();
   Reset.IsEnabled=favorites||tokens.Length>0||Filters.Any(b=>b.SelectedIndex>0);
   var next=shown.Find(c=>c.Save.Id==Selected?.Id)??shown.FirstOrDefault();
   SelectCard(next);ArrangeCards(true,!background);
   Empty.Text=inBin&&all.Count==0?"The Recycle Bin is empty.":"No saves match these filters.";
   Empty.Visibility=shown.Count==0?Visibility.Visible:Visibility.Collapsed;
-  CountText.Text=$"{shown.Count:N0} of {all.Count:N0} saves";
+  CountText.Text=shown.Count==all.Count?(all.Count==1?"1 save":$"{all.Count:N0} saves"):$"{shown.Count:N0} of {all.Count:N0} saves";
   ShowStatus();
  }
  void ArrangeCards(bool force,bool reveal=false){

@@ -28,6 +28,7 @@ public partial class ArchiveWindow:Window{
    if(dialog.ShowDialog()==true){Commit();lib.Export(dialog.FileName);MessageBox.Show("Verified library copy saved to "+dialog.FileName);}
   });
   Install.Click+=(_,_)=>Do(()=>{
+   SettingsPopup.IsOpen=false;
    if(MessageBox.Show("Add ONArchive.lua to REFramework autorun? It reads menu metadata and temporarily corrects matching restored rows during drawing. Close RE4R first.","Enable integration",MessageBoxButton.YesNo)==MessageBoxResult.Yes)lib.Install();
   });
   Restore.Click+=(_,_)=>Do(()=>{
