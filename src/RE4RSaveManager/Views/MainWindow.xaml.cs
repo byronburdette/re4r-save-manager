@@ -1,0 +1,115 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media.Imaging;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+
+namespace RE4RSaveManager;
+
+public partial class MainWindow : Window
+{
+    internal readonly ArchiveStore lib;
+    readonly ThumbnailService thumbnails;
+    internal List<SaveCardViewModel> all = new();
+    internal SaveMonitor? monitor;
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    internal Entry? Selected => selected?.Save;
+    internal MainWindow(ArchiveStore store)
+    {
+        lib = store;
+        thumbnails = new(store);
+        InitializeComponent();
+        DataContext = browser = new BrowserViewModel(() => Do(() => { }));
+        SetupBrowser();
+        SetupBin();
+        Star.Checked += FavoriteChanged;
+        Star.Unchecked += FavoriteChanged;
+        void FavoriteChanged(object sender, RoutedEventArgs args)
+        {
+            bool value = Star.IsChecked == true;
+            if (Selected is not Entry entry || entry.Star == value)
+                return;
+            Do(() => lib.SetFavorite(entry.Id, value));
+            Star.IsChecked = Selected?.Star == true;
+        }
+        Backup.Click += async (_, _) => await RunDialogAction(async () =>
+        {
+            var folder = lib.Backups.FullBackup();
+            if (await Prompt("Backup complete", "Verified the full save folder backup.\n\n" + folder + "\n\nOpen the backup folder?", "Open folder"))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder) { UseShellExecute = true });
+        });
+        Export.Click += async (_, _) => await RunDialogAction(async () =>
+        {
+            var dialog = new SaveFileDialog { InitialDirectory = lib.Root, FileName = $"Archive-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite", Filter = "SQLite library|*.sqlite" };
+            if (dialog.ShowDialog(this) == true)
+            {
+                Commit();
+                lib.Backups.Export(dialog.FileName);
+                await Prompt("Export complete", "Verified library copy saved to " + dialog.FileName);
+            }
+        });
+        Install.Click += async (_, _) => await RunDialogAction(async () =>
+        {
+            SettingsPopup.IsOpen = false;
+            if (await Prompt("Enable integration", "Add ONArchive.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.", "Enable"))
+                lib.Install();
+        });
+        Restore.Click += async (_, _) => await RunDialogAction(async () =>
+        {
+            if (Selected is not Entry e)
+                return;
+            if (inBin)
+            {
+                lib.RecycleBin.Recover(e);
+                return;
+            }
+            var plan = lib.Restores.Prepare(e);
+            if (plan.CurrentHash == e.Sha)
+            {
+                lib.Scan(true);
+                await Prompt("Restore", "This save is already in " + e.SlotName + ".");
+                return;
+            }
+            string warning = !File.Exists(lib.Plugin) || e.Detail == "" || e.Fields == "" ? "\nMenu correction unavailable. The game may show the previous save's details." : "";
+            if (await Prompt("Restore original slot", $"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep Steam Cloud off and RE4R closed until this finishes.{warning}", "Restore"))
+            {
+                lib.Restores.Restore(plan);
+                await Prompt("Restore complete", "Verified " + e.SlotName + ". Use Load Game to select it.");
+            }
+        });
+        timer.Tick += (_, _) =>
+        {
+            try
+            {
+                if (!IsVisible || WindowState == WindowState.Minimized)
+                {
+                    UpdateTray(monitor?.Status ?? "");
+                    return;
+                }
+                if (monitor?.Update() == true)
+                    RefreshList();
+                else
+                    ShowStatus();
+            }
+            catch (Exception ex) { Status.Text = "Display error • " + ex.Message; }
+        };
+        RefreshList();
+        Closed += (_, _) => { timer.Stop(); DisposeTray(); monitor?.Dispose(); };
+    }
+    internal void Do(Action a)
+    {
+        try
+        {
+            lock (lib)
+            {
+                Commit();
+                a();
+                RefreshList();
+            }
+        }
+        catch (Exception e) { MessageBox.Show(e.Message, "Archive"); }
+    }
+}

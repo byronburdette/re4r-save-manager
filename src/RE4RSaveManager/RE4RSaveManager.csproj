@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <StartupObject>RE4RSaveManager.Program</StartupObject>
+    <!-- Preserve existing shortcuts, startup registration and resource URIs. -->
+    <AssemblyName>RE4Archive</AssemblyName>
+    <ApplicationIcon>Assets/Icons/Archive.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.2" />
+    <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <InternalsVisibleTo Include="RE4RSaveManager.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets/Icons/*.ico" />
+    <None Update="Data/schema.sql" TargetPath="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Integration/REFramework/Observer.lua" TargetPath="Observer.lua" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

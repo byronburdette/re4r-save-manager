@@ -1,0 +1,221 @@
+<Window xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" x:Class="RE4RSaveManager.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:RE4RSaveManager" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RE4R Save Manager" Icon="/RE4Archive;component/Assets/Icons/Archive.ico" Background="#101517" Foreground="#F1F0E9" Width="1160" Height="800" MinWidth="990" MinHeight="620" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+<Window.Resources>
+ <local:HeightRatio x:Key="ratio"/>
+ <DataTemplate x:Key="picture">
+  <Grid Background="{StaticResource PhotoBackdrop}" ClipToBounds="True">
+   <TextBlock Text="Image pending" Foreground="{StaticResource MutedText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   <Image Source="{Binding Image}" Stretch="UniformToFill"/>
+   <Border Name="live" Background="#E0152421" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9" CornerRadius="3" Padding="7,3" Visibility="Collapsed"><TextBlock Text="●   CURRENT" Foreground="#B0E4C9" FontSize="10" FontWeight="SemiBold"/></Border>
+   <ui:SymbolIcon Name="fav" Visibility="Collapsed" Symbol="Star24" Filled="True" Foreground="#FFD488" FontSize="20" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8,2,10,0"/>
+  </Grid>
+  <DataTemplate.Triggers><DataTrigger Binding="{Binding Live}" Value="True"><Setter TargetName="live" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Save.Star}" Value="True"><Setter TargetName="fav" Property="Visibility" Value="Visible"/></DataTrigger></DataTemplate.Triggers>
+ </DataTemplate>
+ <DataTemplate x:Key="tile">
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <ContentControl x:Name="photo" Content="{Binding}" ContentTemplate="{StaticResource picture}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Height="{Binding ActualWidth,RelativeSource={RelativeSource Self},Converter={StaticResource ratio}}"/>
+   <StackPanel Grid.Row="1" Margin="12,10,10,12">
+    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Heading}" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource SmallType}"/><TextBlock Text="{Binding Chapter}" Foreground="{StaticResource Gold}" FontWeight="SemiBold" FontSize="{StaticResource SmallType}"/></DockPanel>
+    <TextBlock Text="{Binding Save.Title}" Foreground="{StaticResource PrimaryText}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,3,0,3"/>
+    <TextBlock Text="{Binding Save.Date}" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Text="{Binding Info}" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Text="{Binding Save.CampaignTitle}" Foreground="{StaticResource Gold}" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+    <TextBlock Name="tag" Text="{Binding TagLine}" Foreground="{StaticResource TagText}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" FontSize="{StaticResource CaptionType}"/>
+   </StackPanel>
+  </Grid>
+  <DataTemplate.Triggers><DataTrigger Binding="{Binding TagLine}" Value="{x:Null}"><Setter TargetName="tag" Property="Visibility" Value="Collapsed"/></DataTrigger></DataTemplate.Triggers>
+ </DataTemplate>
+ <DataTemplate x:Key="line">
+  <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <ContentControl Content="{Binding}" ContentTemplate="{StaticResource picture}" Height="88" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+   <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center"><TextBlock Text="{Binding ListSummary}" Foreground="{StaticResource Gold}" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Save.Title}" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource PrimaryText}" TextTrimming="CharacterEllipsis" Margin="0,2"/><TextBlock Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Save.Date,Mode=OneWay}"/><Run Text="   ·   "/><Run Text="{Binding Info,Mode=OneWay}"/></TextBlock><TextBlock Text="{Binding TagLine}" Foreground="{StaticResource TagText}" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis"/></StackPanel>
+  </Grid>
+ </DataTemplate>
+ <Style x:Key="pick" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+  <Setter Property="Margin" Value="0,0,12,12"/>
+  <Setter Property="Padding" Value="0"/>
+  <Setter Property="HorizontalAlignment" Value="Stretch"/>
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="VerticalContentAlignment" Value="Top"/>
+  <Setter Property="BorderThickness" Value="2"/>
+  <Setter Property="MouseOverBorderBrush" Value="#778989"/>
+  <Setter Property="ContentTemplate" Value="{StaticResource tile}"/>
+  <Style.Triggers>
+   <DataTrigger Binding="{Binding Chosen}" Value="True">
+    <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
+    <Setter Property="MouseOverBorderBrush" Value="#FFE1A7"/>
+   </DataTrigger>
+   <DataTrigger Binding="{Binding DataContext.Compact,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+    <Setter Property="ContentTemplate" Value="{StaticResource line}"/>
+   </DataTrigger>
+  </Style.Triggers>
+ </Style>
+</Window.Resources>
+<Grid Background="{Binding Background,RelativeSource={RelativeSource AncestorType=Window}}" Margin="24,13,16,10" UseLayoutRounding="True">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<DockPanel Margin="{StaticResource ToolbarGap}" LastChildFill="False"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><ui:Button Name="EmptyBin" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon Delete24}" Content="Empty bin" Foreground="{StaticResource DangerText}" Visibility="Collapsed"/>
+<ui:Button Name="Bin" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon Delete24}" Content="Recycle Bin"/>
+<ui:Button Name="Backup" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon DocumentCopy24}" Content="Create Full Backup" ToolTip="Copy and verify the complete live save folder"/><ui:Button Name="Export" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon ArrowUpload24}" Content="Export library"/>
+<Grid>
+<ui:Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" Icon="{ui:SymbolIcon Settings24}" Width="36" Height="32" Padding="0"/>
+<ui:Flyout Name="SettingsPopup" Placement="Bottom" Padding="16">
+  <StackPanel Name="SettingsContent" MinWidth="260" MaxWidth="300" KeyboardNavigation.TabNavigation="Cycle"><TextBlock Text="Game integration" Style="{StaticResource SettingsHeading}"/>
+   <TextBlock Text="REFramework provides campaign IDs, menu details and thumbnail information." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#D0DADB" FontSize="{StaticResource ControlType}"/>
+   <ui:Button Name="Install" HorizontalAlignment="Stretch" Margin="0" Content="Enable REFramework"/>
+   <Separator Style="{StaticResource Divider}"/>
+   <TextBlock Text="Background capture" Style="{StaticResource SettingsHeading}"/>
+   <StackPanel Margin="0,6,0,0">
+    <ui:ToggleSwitch Margin="{StaticResource SwitchSpacing}" Name="CloseToTray" Content="Close to system tray" IsChecked="True"/>
+    <ui:ToggleSwitch Margin="{StaticResource SwitchSpacing}" Name="StartWindows" Content="Start with Windows"/>
+    <ui:ToggleSwitch Margin="{StaticResource SwitchSpacing}" Name="StartHidden" Content="Start minimized to tray"/>
+   </StackPanel>
+   <TextBlock Text="To stop capture, right-click the tray icon and choose Exit." TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource ControlType}"/>
+  </StackPanel>
+</ui:Flyout></Grid></StackPanel>
+<TextBlock Name="BrowserTitle" Text="Recycle Bin" Visibility="Collapsed" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/></DockPanel>
+<StackPanel Grid.Row="1" Margin="0,0,8,0">
+ <Grid MinHeight="36">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <TextBlock Text="Origin" Style="{StaticResource ScopeLabel}"/>
+  <ComboBox Grid.Column="1" Name="LineageBox" Margin="0" ToolTip="All campaigns descended from the same New Game"/>
+  <TextBlock Grid.Column="2" Text="Campaign" Style="{StaticResource ScopeLabel}" Margin="20,0,12,0"/>
+  <ComboBox Grid.Column="3" Name="CampaignBox" Margin="0" ToolTip="One playthrough, including its branches"/>
+ </Grid>
+ <DockPanel MinHeight="36" Margin="{StaticResource RowGap}">
+  <ui:Button DockPanel.Dock="Right" Name="Reset" Icon="{ui:SymbolIcon ArrowReset24}" Content="Clear filters" Padding="{StaticResource ActionPadding}" Margin="{StaticResource BeforeAction}"/>
+  <ToggleButton DockPanel.Dock="Right" Name="MoreFilters" Style="{StaticResource FilterToggle}" AutomationProperties.Name="Filters" MinWidth="133">
+   <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Style="{StaticResource ActionSymbol}" Symbol="Filter24"/><TextBlock Name="FilterLabel" Text="Filters"/><ui:SymbolIcon FontSize="12" Margin="6,0,0,0">
+    <ui:SymbolIcon.Style>
+     <Style TargetType="ui:SymbolIcon">
+      <Setter Property="Symbol" Value="ChevronDown16"/>
+      <Style.Triggers><DataTrigger Binding="{Binding IsChecked,ElementName=MoreFilters}" Value="True"><Setter Property="Symbol" Value="ChevronUp16"/></DataTrigger></Style.Triggers>
+     </Style>
+    </ui:SymbolIcon.Style>
+   </ui:SymbolIcon></StackPanel>
+  </ToggleButton>
+  <ToggleButton DockPanel.Dock="Right" Name="Stars" Style="{StaticResource FilterToggle}" AutomationProperties.Name="Favorites">
+   <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Style="{StaticResource ActionSymbol}" Symbol="Star24"/><TextBlock Text="Favorites"/></StackPanel>
+  </ToggleButton>
+  <Grid><ui:TextBox Name="Query" PlaceholderText="Search saves, locations, tags and notes" Icon="{ui:SymbolIcon Search24}" Padding="8,4,62,4" ClearButtonEnabled="False" VerticalContentAlignment="Center" AutomationProperties.Name="Search archive"/>
+   <TextBlock Text="Ctrl + F" HorizontalAlignment="Right" Margin="{StaticResource LabelGap}" VerticalAlignment="Center" Foreground="{StaticResource MutedText}" FontSize="{StaticResource CaptionType}" IsHitTestVisible="False"/></Grid>
+ </DockPanel>
+ <Grid Name="FilterPanel" Visibility="{Binding IsChecked,ElementName=MoreFilters,Converter={StaticResource VisibleWhen}}" Margin="0,15,-9,0">
+  <Grid.ColumnDefinitions>
+   <ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.37*"/><ColumnDefinition Width="1.2*"/>
+   <ColumnDefinition Width="1.25*"/><ColumnDefinition Width="0.88*"/><ColumnDefinition Width="1.1*"/>
+  </Grid.ColumnDefinitions>
+  <Grid.Resources>
+   <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+    <Setter Property="Margin" Value="0,0,9,0"/>
+    <Setter Property="FontSize" Value="{StaticResource ControlType}"/>
+    <Setter Property="ToolTip" Value="{Binding SelectedItem,RelativeSource={RelativeSource Self}}"/>
+    <Setter Property="ItemTemplate">
+     <Setter.Value><DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/></DataTemplate></Setter.Value>
+    </Setter>
+   </Style>
+  </Grid.Resources>
+  <ComboBox Grid.Column="0" Name="ChapterBox" AutomationProperties.Name="Chapter"/>
+  <ComboBox Grid.Column="1" Name="LocationBox" AutomationProperties.Name="Location"/>
+  <ComboBox Grid.Column="2" Name="ModeBox" AutomationProperties.Name="Difficulty"/>
+  <ComboBox Grid.Column="3" Name="RunBox" AutomationProperties.Name="Playthrough"/>
+  <ComboBox Grid.Column="4" Name="SlotBox" AutomationProperties.Name="Slot"/>
+  <ComboBox Grid.Column="5" Name="TagBox" AutomationProperties.Name="Tag"/>
+ </Grid>
+ <ItemsControl Name="Chips">
+  <ItemsControl.Style>
+   <Style TargetType="ItemsControl">
+    <Setter Property="Margin" Value="0,8,0,0"/>
+    <Style.Triggers>
+     <Trigger Property="HasItems" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+     <DataTrigger Binding="{Binding IsChecked,ElementName=MoreFilters}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+    </Style.Triggers>
+   </Style>
+  </ItemsControl.Style>
+  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+  <ItemsControl.ItemTemplate>
+   <DataTemplate>
+    <ui:Button Icon="{ui:SymbolIcon Dismiss16}" Padding="10,4" Margin="0,6,7,0" Click="ClearFilter"
+               ToolTip="{Binding RemoveLabel}" AutomationProperties.Name="{Binding RemoveLabel}">
+     <TextBlock Text="{Binding Label}" MaxWidth="154" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis"/>
+    </ui:Button>
+   </DataTemplate>
+  </ItemsControl.ItemTemplate>
+ </ItemsControl>
+ <Border BorderBrush="#334043" BorderThickness="0,1,0,0" Margin="{StaticResource RowGap}" Padding="0,13,0,15">
+  <DockPanel MinHeight="34">
+   <RadioButton DockPanel.Dock="Right" Name="ListView" Style="{StaticResource ViewOption}" AutomationProperties.Name="List">
+   <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Style="{StaticResource ActionSymbol}" Symbol="List24"/><TextBlock Text="List"/></StackPanel>
+  </RadioButton>
+   <RadioButton DockPanel.Dock="Right" Name="GridView" Style="{StaticResource ViewOption}" AutomationProperties.Name="Grid" Margin="0,0,3,0">
+   <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Style="{StaticResource ActionSymbol}" Symbol="Grid24"/><TextBlock Text="Grid"/></StackPanel>
+  </RadioButton>
+   <StackPanel Name="ScaleTools" Visibility="{Binding IsChecked,ElementName=GridView,Converter={StaticResource VisibleWhen}}" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,17,0">
+    <TextBlock FontSize="{StaticResource CaptionType}" Text="Thumbnail size" VerticalAlignment="Center" Foreground="{StaticResource SecondaryText}"/>
+    <Slider Name="Zoom" MinWidth="110" Margin="10,0,0,0" Minimum="180" Maximum="380" Value="253" VerticalAlignment="Center" ToolTip="Thumbnail size" IsMoveToPointEnabled="True"/>
+   </StackPanel>
+  <ComboBox DockPanel.Dock="Right" Name="SortBox" SelectedIndex="0" MinWidth="170" Margin="0,0,18,0" ToolTip="Sort saves"><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Newest first</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Oldest first</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Campaign order</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Location</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Slot number</sys:String></ComboBox>
+   <TextBlock Text="Sort by" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}"/>
+   <TextBlock Name="CountText" Foreground="#E5EAE7" FontWeight="SemiBold" VerticalAlignment="Center"/>
+  </DockPanel>
+ </Border>
+</StackPanel>
+<Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0.35*" MinWidth="324" MaxWidth="404"/></Grid.ColumnDefinitions>
+<ListBox Name="Rows" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch">
+ <!-- Rows only provide virtualization. Each save button owns its selection state. -->
+ <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+ <ListBox.ItemTemplate><DataTemplate>
+  <ItemsControl ItemsSource="{Binding Cards}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Columns}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemTemplate><DataTemplate><ui:Button Content="{Binding}" Style="{StaticResource pick}" Click="Pick" ToolTip="{Binding Save.Detail}"/></DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+ </DataTemplate></ListBox.ItemTemplate>
+</ListBox>
+<TextBlock Name="Empty" Text="No saves match these filters." Visibility="Collapsed" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="18"/>
+<Border Grid.Column="1" Background="{StaticResource InspectorSurface}" Margin="14,0,8,0" CornerRadius="6" Padding="13">
+<Grid Name="Panel"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<ScrollViewer Name="Inspector" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+ <StackPanel Margin="0,0,14,0">
+  <Grid Background="{StaticResource PhotoBackdrop}" ClipToBounds="True" Height="128" Name="PreviewArea">
+   <TextBlock Name="Missing" Text="Preview unavailable" Foreground="{StaticResource MutedText}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+   <Image Name="Preview" Stretch="UniformToFill"/>
+   <Border Height="58" VerticalAlignment="Bottom">
+    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00101517" Offset="0"/><GradientStop Color="#F5101517" Offset="1"/></LinearGradientBrush></Border.Background>
+   </Border>
+   <TextBlock Name="Summary" Foreground="#FFE1A7" FontWeight="SemiBold" FontSize="{StaticResource CaptionType}" VerticalAlignment="Bottom" Margin="10,0,8,8"/>
+   <ToggleButton Name="Star" HorizontalAlignment="Right" VerticalAlignment="Top" MinWidth="32" MinHeight="32" Padding="0" Margin="7" ToolTip="Toggle favorite" AutomationProperties.Name="Toggle favorite">
+    <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Symbol="Star24" Filled="{Binding IsChecked,ElementName=Star}"/></StackPanel>
+   </ToggleButton>
+  </Grid>
+  <TextBlock Name="Scene" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,7,0,0"/>
+  <TextBlock Name="Description" Foreground="#D1DADD" TextWrapping="Wrap" Margin="0,0,0,5"/>
+  <TextBlock Name="Facts" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}"/>
+  <TextBlock TextTrimming="CharacterEllipsis" Name="When" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}" Margin="0,2,0,0"/>
+  <Separator Style="{StaticResource Divider}" Margin="0,8,0,0"/>
+  <TextBlock Name="Family" Foreground="{StaticResource Gold}" TextWrapping="Wrap" FontSize="{StaticResource CaptionType}" Margin="0,9,0,0" Text="Campaign unclassified"/>
+  <Grid Name="Naming">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="9"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <StackPanel>
+    <TextBlock Style="{StaticResource caption}" Text="Origin name" Foreground="{StaticResource Gold}"/>
+    <ui:TextBox ClearButtonEnabled="False" Name="OriginName" MaxLength="80" AutomationProperties.Name="Origin name"/>
+   </StackPanel>
+   <StackPanel Grid.Column="2">
+    <TextBlock Style="{StaticResource caption}" Text="Campaign name" Foreground="{StaticResource Gold}"/>
+    <ui:TextBox ClearButtonEnabled="False" Name="CampaignName" MaxLength="80" AutomationProperties.Name="Campaign name"/>
+   </StackPanel>
+  </Grid>
+  <TextBlock Style="{StaticResource caption}" Text="Personal label"/><ui:TextBox ClearButtonEnabled="False" Name="Label" MaxLength="250" AutomationProperties.Name="Personal label"/>
+  <DockPanel Margin="{StaticResource FieldGap}"><TextBlock Text="Separate with commas" Foreground="{StaticResource MutedText}" FontSize="{StaticResource SmallType}" DockPanel.Dock="Right"/><TextBlock Text="Tags" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}"/></DockPanel>
+  <ui:TextBox ClearButtonEnabled="False" Name="Tags" MaxLength="1000" AutomationProperties.Name="Tags"/>
+  <TextBlock Style="{StaticResource caption}" Text="Reference notes"/>
+  <ui:TextBox ClearButtonEnabled="False" Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Reference notes"/>
+ </StackPanel>
+</ScrollViewer>
+<StackPanel Grid.Row="1" Margin="0,8,0,0">
+  <ui:Button Name="Update" Icon="{ui:SymbolIcon Save24}" Content="Save changes" Command="{Binding SaveCommand}" Padding="10,7" Margin="0,0,0,7" FontWeight="SemiBold" ToolTip="Save changes to the archive  •  Ctrl+S" Appearance="Primary" HorizontalAlignment="Stretch"/>
+  <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<ui:Button Name="Restore" Icon="{ui:SymbolIcon ArrowUndo24}" Appearance="Primary" HorizontalAlignment="Stretch" FontWeight="SemiBold" Margin="0"/>
+<ui:Button Grid.Column="1" Name="RemoveVersion" Icon="{ui:SymbolIcon Delete24}" Content="Delete" Padding="10,9" Foreground="{StaticResource DangerText}" Margin="6,0,0,0"/>
+</Grid><TextBlock Name="Hint" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}" Margin="0,5,0,0"/></StackPanel>
+</Grid></Border>
+</Grid>
+<DockPanel Grid.Row="3" Margin="0,10,8,0"><TextBlock Name="Status" Foreground="#9BD1B8" TextTrimming="CharacterEllipsis"/></DockPanel>
+</Grid></Window>

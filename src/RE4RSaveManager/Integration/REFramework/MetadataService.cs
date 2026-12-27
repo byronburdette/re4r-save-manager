@@ -1,0 +1,239 @@
+using System.IO;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+
+
+namespace RE4RSaveManager;
+
+sealed partial class MetadataService(ArchiveStore store)
+{
+    readonly Dictionary<string, long> feeds = new();
+    JsonDocument? Report(FileInfo file, int key)
+    {
+        try
+        {
+            var doc = JsonDocument.Parse(File.ReadAllBytes(file.FullName));
+            if (!ValidReport(doc.RootElement, key))
+            {
+                doc.Dispose();
+                throw new JsonException();
+            }
+            store.issues.Remove(key);
+            return doc;
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        {
+            store.issues[key] = "Retrying incomplete metadata • " + file.Name;
+            return null;
+        }
+    }
+    public bool CaptureEvents()
+    {
+        var changed = CaptureJournal() | CaptureLegacyEvents();
+        // File details can arrive before the journal has associated an event with its save.
+        if (changed)
+        {
+            feeds.Remove(store.Data("ONRows0.json"));
+            feeds.Remove(store.Data("ONRows1.json"));
+        }
+        return changed;
+    }
+    bool CaptureJournal()
+    {
+        bool changed = false;
+        var folder = store.Data("");
+        if (!Directory.Exists(folder))
+            return false;
+        foreach (var key in store.issues.Keys.Where(k => k >= 100 && k < 132).ToArray())
+            if (!File.Exists(store.Data($"ONMeta{key - 100:00}.json")))
+                store.issues.Remove(key);
+        foreach (var path in Directory.EnumerateFiles(folder, "ONMeta??.json"))
+        {
+            var f = new FileInfo(path);
+            long tick = f.LastWriteTimeUtc.Ticks;
+            if (feeds.GetValueOrDefault(path) == tick)
+                continue;
+            if (!int.TryParse(Path.GetFileNameWithoutExtension(path)[6..], out var seq) || seq is < 0 or > 31)
+                continue;
+            using var doc = Report(f, 100 + seq);
+            if (doc == null)
+                continue;
+            var root = doc.RootElement;
+            if (root.GetProperty("revision").GetInt32() != 2)
+                continue;
+            var r = root.GetProperty("row");
+            int slot = r.GetProperty("SlotIndex").GetInt32();
+            if (slot < 0 || slot > 20)
+                continue;
+            // Events can precede file completion. Keep trying until the slot is stable.
+            if (DateTime.UtcNow.Ticks - tick < TimeSpan.TicksPerMillisecond * 300)
+                continue;
+            var window = TimeSpan.TicksPerSecond;
+            using var query = store.Cmd("SELECT id,stamp,fields,detail FROM saves WHERE slot=$0 AND stamp BETWEEN $1 AND $2 ORDER BY abs(stamp-$3) LIMIT 2", slot, tick - window, tick + window, tick);
+            long id;
+            string oldFields, oldDetail;
+            using (var reader = query.ExecuteReader())
+            {
+                if (!reader.Read())
+                {
+                    if (DateTime.UtcNow.Ticks - tick > 5 * window)
+                        feeds[path] = tick;
+                    continue;
+                }
+                id = reader.GetInt64(0);
+                long distance = Math.Abs(reader.GetInt64(1) - tick);
+                oldFields = reader.GetString(2);
+                oldDetail = reader.GetString(3);
+                if (reader.Read() && (distance > window / 5 || Math.Abs(reader.GetInt64(1) - tick) - distance < window / 5))
+                {
+                    feeds[path] = tick;
+                    continue;
+                }
+            }
+            if (File.GetLastWriteTimeUtc(path).Ticks != tick)
+                continue;
+            if (oldFields != "" && !SameRow(oldFields, r))
+            {
+                feeds[path] = tick;
+                continue;
+            }
+            if (oldFields != "" || oldDetail == "")
+                changed |= store.Campaigns.LinkCampaign(id, root, r);
+            if (oldDetail != "")
+            {
+                feeds[path] = tick;
+                continue;
+            }
+            string detail = root.TryGetProperty("detail", out var d) ? d.GetString() ?? "" : "";
+            var lines = detail.Replace("\r", "").Split('\n');
+            if (!lines.Contains("Times Saved: " + r.GetProperty("SaveCount")) ||
+               !lines.Contains("Number of Playthroughs: " + (r.GetProperty("MainCampaignClearCount").GetInt32() + 1)))
+                detail = "";
+            if (oldFields != "" && detail == "")
+            {
+                feeds[path] = tick;
+                continue;
+            }
+            store.Exec("UPDATE saves SET fields=$0,detail=$1,pattern=COALESCE($2,pattern),source='Save event' WHERE id=$3", r.GetRawText(), detail, ThumbnailMap.Resolve(r), id);
+            feeds[path] = tick;
+            changed = true;
+        }
+        return changed;
+    }
+    bool CaptureLegacyEvents()
+    {
+        bool changed = false;
+        foreach (var (slot, now) in store.current)
+        {
+            if (slot == 0)
+                continue;
+            var f = new FileInfo(store.Data($"ONEvent{slot}.json"));
+            if (!f.Exists || feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks || Math.Abs(now.stamp - f.LastWriteTimeUtc.Ticks) > TimeSpan.TicksPerSecond)
+                continue;
+            using var doc = Report(f, 200 + slot);
+            if (doc == null)
+                continue;
+            var row = doc.RootElement;
+            var text = row.GetRawText();
+            if (row.GetProperty("SlotIndex").GetInt32() != slot)
+                continue;
+            long tick = f.LastWriteTimeUtc.Ticks;
+            var near = Window(slot, tick, TimeSpan.TicksPerSecond);
+            if (near.Count == 1 && near[0].Sha == now.sha && near[0].Fields == "" && near[0].Detail == "")
+            {
+                store.Exec("UPDATE saves SET fields=$0,pattern=$1,source=$2 WHERE id=$3", text, ThumbnailMap.Resolve(row), "Save event", near[0].Id);
+                changed = true;
+            }
+            feeds[f.FullName] = f.LastWriteTimeUtc.Ticks;
+        }
+        return changed;
+    }
+    static bool SameRow(string fields, JsonElement row)
+    {
+        var source = JsonSerializer.Deserialize<JsonElement>(fields);
+        return source.EnumerateObject().All(p => row.TryGetProperty(p.Name, out var v) && v.GetRawText() == p.Value.GetRawText()) && source.EnumerateObject().Count() == row.EnumerateObject().Count();
+    }
+    List<Entry> Window(int slot, long stamp, long radius)
+    {
+        using var c = store.Cmd("SELECT id,sha,stamp,fields,detail,pattern,source FROM saves WHERE slot=$0 AND stamp BETWEEN $1 AND $2", slot, stamp - radius, stamp + radius);
+        using var r = c.ExecuteReader();
+        var rows = new List<Entry>();
+        while (r.Read())
+            rows.Add(new(r.GetInt64(0), slot, r.GetString(1), r.GetInt64(2), r.GetString(4), r.GetString(3), r.IsDBNull(5) ? null : r.GetInt32(5), r.GetString(6), "", false));
+        return rows;
+    }
+    public bool Feed()
+    {
+        bool changed = false;
+        for (int n = 0; n < 2; n++)
+        {
+            var f = new FileInfo(store.Data($"ONRows{n}.json"));
+            if (!f.Exists || feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks)
+                continue;
+            using var doc = Report(f, 300 + n);
+            if (doc == null)
+                continue;
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                continue;
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                var x = prop.Value;
+                if (!int.TryParse(prop.Name, out int i) || !store.current.TryGetValue(i, out var now))
+                    continue;
+                if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("stamp", out var ts) || ts.ValueKind != JsonValueKind.String ||
+                   !long.TryParse(ts.GetString(), out long stamp) || stamp < 0 || stamp > DateTime.MaxValue.Ticks ||
+                   !x.TryGetProperty("row", out var incoming) || !ValidRow(incoming, i) ||
+                   !x.TryGetProperty("description", out var description) || description.ValueKind != JsonValueKind.String)
+                    continue;
+                var seconds = new DateTime(now.stamp, DateTimeKind.Utc).ToLocalTime().Ticks / TimeSpan.TicksPerSecond;
+                var delta = seconds - stamp / TimeSpan.TicksPerSecond;
+                if (delta is < 0 or > 1)
+                    continue;
+                var entries = Window(i, now.stamp, 2 * TimeSpan.TicksPerSecond);
+                var rec = entries.FirstOrDefault(e => e.Slot == i && e.Sha == now.sha);
+                if (rec == null)
+                    continue;
+                // RE4R can timestamp the menu row just before the file is committed.
+                if (rec.Fields != "" && !SameRow(rec.Fields, x.GetProperty("row")))
+                    continue;
+                if (delta != 0)
+                {
+                    if (delta != 1 || rec.Fields == "" || rec.Source != "Save event")
+                        continue;
+                    if (entries.Any(e => e.Id != rec.Id && e.Slot == i && Math.Abs(e.Stamp - now.stamp) < 2 * TimeSpan.TicksPerSecond))
+                        continue;
+                }
+                int? observed = null;
+                var key = new DateTime(stamp).ToString("MM/dd/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+                if (x.TryGetProperty("observed", out var observations) && observations.ValueKind == JsonValueKind.Object && observations.TryGetProperty(key, out var uv) && uv.ValueKind == JsonValueKind.Number && uv.TryGetInt32(out int image) && image >= 0 && image < 32)
+                    observed = image;
+                var detail = x.GetProperty("description").GetString()!;
+                if (rec.Detail != "" && rec.Detail != detail)
+                    continue;
+                if (!detail.Replace("\r", "").Split('\n').Contains("Times Saved: " + incoming.GetProperty("SaveCount")))
+                    continue;
+                int? mapped = ThumbnailMap.Resolve(incoming);
+                bool mismatch = mapped.HasValue && observed.HasValue && mapped != observed;
+                if (mismatch)
+                {
+                    store.Exec("INSERT OR IGNORE INTO thumbnail_conflicts VALUES($0,$1,$2,$3,$4)",
+                     incoming.GetProperty("ChapterID").GetInt32(), incoming.GetProperty("SaveSlotProgressNo").GetInt32(),
+                     incoming.GetProperty("JustMainCampaignCleared").GetBoolean(), mapped, observed);
+                }
+                int? pattern = mapped ?? observed ?? rec.Pattern;
+                string origin = observed.HasValue && !mismatch ? "Native menu" :
+                 rec.Fields != "" ? rec.Source : mapped.HasValue ? "Game image table" : "Game metadata";
+                if (rec.Fields != "" && rec.Detail == detail && rec.Pattern == pattern && rec.Source == origin)
+                    continue;
+                store.Exec("UPDATE saves SET detail=$0,fields=$1,pattern=$2,source=$3 WHERE id=$4",
+                 detail, rec.Fields == "" ? incoming.GetRawText() : rec.Fields, pattern, origin, rec.Id);
+                changed = true;
+            }
+            feeds[f.FullName] = f.LastWriteTimeUtc.Ticks;
+        }
+        return changed;
+    }
+
+}

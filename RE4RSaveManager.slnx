@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RE4RSaveManager/RE4RSaveManager.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RE4RSaveManager.Tests/RE4RSaveManager.Tests.csproj" />
+  </Folder>
+</Solution>

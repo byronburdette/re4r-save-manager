@@ -1,11 +1,22 @@
-# Runtime data, research, experiments, and local build artifacts are private by default.
-/*
+# Keep private runtime data and experiments out of the public tree.
+*
+!*/
 !/.gitignore
-!/*.cs
-!/*.xaml
-!/Archive.csproj
-!/Archive.ico
-!/Attention.ico
-!/Observer.lua
 !/README.md
-!/schema.sql
+!/RE4RSaveManager.slnx
+!/docs/*.md
+!/src/**/*.cs
+!/src/**/*.xaml
+!/src/**/*.csproj
+!/tests/**/*.cs
+!/tests/**/*.csproj
+!/src/RE4RSaveManager/Assets/Icons/*.ico
+!/src/RE4RSaveManager/Integration/REFramework/Observer.lua
+!/src/RE4RSaveManager/Data/schema.sql
+**/bin/
+**/obj/
+**/TestResults/
+**/.vs/
+*_wpftmp.csproj
+
+!/.editorconfig

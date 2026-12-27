@@ -1,4 +1,6 @@
-# RE4R Save Archive · Main Story preview
+# RE4R Save Manager
+
+Archive and restore versions of Resident Evil 4 Remake Main Story saves on Windows. See [architecture](docs/Architecture.md), [restoration](docs/SaveRestoration.md), [Steam Cloud tests](docs/SteamCloud.md) and [REFramework](docs/REFramework.md).
 
 Run RE4Archive.exe on Windows with .NET 11 Desktop Runtime. Leave it running during play. Minimize keeps the window on the taskbar. By default the X hides the window in the system tray and capture continues. Click the tray icon or launch the app again to reopen it. Right-click the icon for status, Open Archive, Settings and Exit. A red icon indicates a capture issue.
 
@@ -10,19 +12,17 @@ A background thread listens for file changes independently of the window, checks
 
 ## Build and test on Windows
 
-The desktop interface uses WPF UI for its dark theme, controls and Fluent icons. NuGet restores the library during build. Keep Wpf.Ui.dll and Wpf.Ui.Abstractions.dll with the other build output when updating the app.
-
-Use the .NET 11 SDK with Windows Desktop support. Close RE4R for the restore checks. From the repository root in PowerShell, run
+Use the .NET 11 SDK with Windows Desktop support. Run these commands from the repository root on an interactive Windows desktop with RE4R closed.
 
 ~~~powershell
-dotnet build -c Release
-Set-Location .\bin\Release\net11.0-windows
-$test = Start-Process .\RE4Archive.exe -ArgumentList '--self-test' -Wait -PassThru
-Get-Content .\test.log
-if ($test.ExitCode) { throw 'Self-test failed' }
+dotnet build RE4RSaveManager.slnx -c Release
+dotnet test RE4RSaveManager.slnx -c Release --no-build
+dotnet publish .\src\RE4RSaveManager\RE4RSaveManager.csproj -c Release --no-self-contained -o .\artifacts\publish
 ~~~
 
-The self-test uses synthetic buffers in a new Tests subdirectory. It exercises the browser, monitoring, duplicate handling, interrupted restores, and export verification. Never put test files in a game folder. The separate developer option --test requires a specific private regression fixture.
+The xUnit suite generates synthetic saves in the test output directory. Desktop scenarios may briefly show a window or tray icon. They run in separate processes against temporary save and framework directories. Developer tests are no longer part of the application executable.
+
+Copy the complete publish output to a writable installation directory. When updating, exit the manager from its tray menu first. Preserve the existing database, configuration and backup folders. The executable name remains RE4Archive.exe to keep existing shortcuts and Windows startup registration working.
 
 ## First launch from source
 
@@ -42,7 +42,7 @@ Initialization refuses to overwrite Archive.sqlite. Create Paths.json beside the
 }
 ~~~
 
-Start RE4Archive.exe normally. Keep a separate verified backup before first use. Steam Cloud should stay disabled for restores. This is an unofficial utility for a specific PC game build.
+Start RE4Archive.exe normally. Keep a separate verified backup before first use. Read the [Steam Cloud precautions](docs/SteamCloud.md) before restoring. This is an unofficial utility for a specific PC game build.
 
 ## Find a reference
 
@@ -76,7 +76,7 @@ With RE4R closed, open the settings gear and click Enable REFramework. This copi
 
 To disable the integration close RE4R and remove only ONArchive.lua from autorun. The desktop watcher can still archive files. Previously restored slots can show stale menu labels without the bridge.
 
-## Save-time metadata trial
+## Save-time metadata
 
 Keep the archive app running during play. The observer rotates through 32 event files so consecutive saves to one slot can be matched separately. Save contents stay in SQLite. Event records include the game fields and, when observed and matched, the original menu description. For incomplete descriptions the app shows location, objective, chapter and difficulty where the fields map to a unique known value. It keeps the original description empty until captured. Full menu correction on restore still requires the original description. The observer also records a bounded diagnostic report in ONMetaReport.json during testing.
 
@@ -84,7 +84,7 @@ Keep the archive app running during play. The observer rotates through 32 event 
 
 **Restore always uses the original manual slot.** You can archive many versions of a save, but only one version can occupy that slot at a time. Restoring an older version replaces the current one in the same slot.
 
-Keep Steam Cloud off for this workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
+The restore dialog recommends disabling Steam Cloud as a precaution. See [Steam Cloud](docs/SteamCloud.md) for the tested workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
 
 For records with native fields and file descriptions, the app writes an ONArchiveN.json plan if the bridge is installed. It applies only when slot, timestamp and game description match. The bridge temporarily substitutes the menu row while drawing and restores it afterward. This does not change the global menu cache. Use Load Game and check the slot. If anything looks unexpected, close without saving and keep the backups. Slots restored without a menu correction may still show details from a previous save.
 
@@ -105,7 +105,7 @@ Close RE4R and click Create Full Backup to copy the entire live win64_save direc
 
 ## Interrupted restore
 
-The app records a pending restore on D before replacing a slot. It checks the file hash and timestamp before publishing a matching menu correction. If the process stops during replacement, reopen the manager with RE4R closed before launching the game. It will check the pending record against the live file and archive. A natural overwrite expires the temporary menu correction for that slot.
+The app records a pending restore beside the executable before replacing a slot. It checks the file hash and timestamp before publishing a matching menu correction. If the process stops during replacement, reopen the manager with RE4R closed before launching the game. It will check the pending record against the live file and archive. A natural overwrite expires the temporary menu correction for that slot.
 
 ## Portable library
 
