@@ -55,7 +55,7 @@ public partial class ArchiveWindow{
   int count=lib.BinCount();
   Bin.Icon=new Wpf.Ui.Controls.SymbolIcon(inBin?Wpf.Ui.Controls.SymbolRegular.ArrowLeft24:Wpf.Ui.Controls.SymbolRegular.Delete24);
   Bin.Content=inBin?"Back to archive":$"Recycle Bin  ({count})";
-  BrowserTitle.Text=inBin?"Recycle Bin":"Save archive";
+  BrowserTitle.Visibility=inBin?Visibility.Visible:Visibility.Collapsed;
   EmptyBin.Visibility=inBin?Visibility.Visible:Visibility.Collapsed;
   EmptyBin.IsEnabled=count>0;
   foreach(var b in new[]{SettingsButton,Backup,Export})b.Visibility=inBin?Visibility.Collapsed:Visibility.Visible;

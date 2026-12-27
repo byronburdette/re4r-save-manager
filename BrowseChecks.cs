@@ -20,6 +20,11 @@ public partial class ArchiveWindow{
   }
   Width=1360;Height=920;ShowInTaskbar=false;ShowActivated=false;Opacity=0;Show();
   Layout();Snapshot("Grid");
+  Assert(BrowserTitle.Visibility==Visibility.Collapsed,"no archive heading");
+  Click(Bin);Layout();
+  Assert(BrowserTitle.IsVisible&&BrowserTitle.Text=="Recycle Bin","bin heading");
+  Click(Bin);Layout();
+  Assert(BrowserTitle.Visibility==Visibility.Collapsed&&Bin.IsVisible,"archive toolbar after bin");
   if(all.Any(c=>c.Save.Campaign.StartsWith("3877ca6f"))){
    void ScopeBy(System.Windows.Controls.ComboBox box,string prefix)=>box.SelectedItem=box.Items.Cast<Scope>().Single(s=>prefix==""?s.Key=="":s.Key?.StartsWith(prefix)==true);
    ScopeBy(CampaignBox,"3877ca6f");Assert(shown.Any(c=>c.Save.Slot==18)&&shown.All(c=>c.Save.Slot!=19),"fresh A");

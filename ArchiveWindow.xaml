@@ -54,7 +54,7 @@
 </Window.Resources>
 <Grid Background="{Binding Background,RelativeSource={RelativeSource AncestorType=Window}}" Margin="24,13,16,10" UseLayoutRounding="True">
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<DockPanel Margin="0,0,0,16"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><ui:Button Name="EmptyBin" Margin="0,0,8,0" Icon="{ui:SymbolIcon Delete24}" Content="Empty bin" Foreground="#FFB5A1" Visibility="Collapsed"/>
+<DockPanel Margin="0,0,0,12" LastChildFill="False"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><ui:Button Name="EmptyBin" Margin="0,0,8,0" Icon="{ui:SymbolIcon Delete24}" Content="Empty bin" Foreground="#FFB5A1" Visibility="Collapsed"/>
 <ui:Button Name="Bin" Margin="0,0,8,0" Icon="{ui:SymbolIcon Delete24}" Content="Recycle Bin"/>
 <ui:Button Name="Backup" Margin="0,0,8,0" Icon="{ui:SymbolIcon DocumentCopy24}" Content="Create Full Backup" ToolTip="Copy and verify the complete live save folder"/><ui:Button Name="Export" Margin="0,0,8,0" Icon="{ui:SymbolIcon ArrowUpload24}" Content="Export library"/>
 <ui:Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" Icon="{ui:SymbolIcon Settings24}" Width="36" Height="32" Padding="0"/>
@@ -74,7 +74,7 @@
   </StackPanel>
  </Border>
 </Popup></StackPanel>
-<StackPanel><TextBlock Foreground="#DCBE89" FontSize="11" FontWeight="SemiBold" Text="RE4R     /     MAIN STORY"/><TextBlock FontSize="26" FontWeight="SemiBold" Name="BrowserTitle" Text="Save archive"/></StackPanel></DockPanel>
+<TextBlock Name="BrowserTitle" Text="Recycle Bin" Visibility="Collapsed" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/></DockPanel>
 <StackPanel Grid.Row="1" Margin="0,0,8,0">
  <Grid Height="36">
   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
