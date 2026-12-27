@@ -314,7 +314,7 @@ end
 
 -- Consume each serialized identity once, including autosave events.
 local identity
-local function serialized(ret)
+local function campaignData(ret)
  local obj=sdk.to_managed_object(ret)
  if not obj or obj:get_type_definition():get_full_name()~="chainsaw.CampaignManager.GameData" then return end
  local info=obj:get_field("_MainCampaignGameClearInfo")
@@ -324,19 +324,52 @@ local function serialized(ret)
  if n<0 or n>1000 then return end
  local ids={}
  for i=0,n-1 do ids[i+1]=assert(guid(past:call("get_Item",i))) end
- identity={guid=assert(guid(obj:get_field("_CurrentCampaignUniqueGuid"))),history=table.concat(ids,","),
+ return {guid=assert(guid(obj:get_field("_CurrentCampaignUniqueGuid"))),history=table.concat(ids,","),
   count=obj:get_field("_SaveCount"),difficulty=obj:get_field("_CurrentDifficulty"),clears=n,frame=frame}
 end
 local connected,why=pcall(function()
  local method=assert(sdk.find_type_definition("chainsaw.CampaignManager"):get_method("saveGameSaveData"))
  sdk.hook(method,function() identity=nil end,function(ret)
   identity=nil
-  local ok,e=pcall(serialized,ret)
+  local ok,e=pcall(campaignData,ret)
+  if ok then identity=e end
   if not ok then reportError("campaign",e) end
   return ret
  end)
 end)
 if not connected then reportError("campaign hook",why) end
+-- A normal menu load provides the saved GUID before gameplay starts.
+-- Keep only plain values across hooks, never managed object references.
+local selected,loading
+watch("chainsaw.SaveLoadMenuGuiManager","setInfo",function(a)
+ selected=nil
+ local slot=sdk.to_int64(a[3]) & 0xffffffff
+ if slot>20 then return end
+ local files=json.load_file("ONCurrentFiles.json")
+ local sha=files and files["s"..slot]
+ if type(sha)=="string" then selected={slot=slot,sha=sha,frame=frame} end
+end)
+watch("chainsaw.CampaignManager","loadGameSaveData",function(a)
+ loading=nil
+ local pick=selected
+ selected=nil
+ if not pick or frame-pick.frame>1800 then return end
+ local data=campaignData(a[3])
+ if data then pick.campaign=data;loading=pick end
+end)
+watch("chainsaw.CampaignManager","onStartInGame",function(a)
+ local event=loading
+ loading=nil
+ if not event then return end
+ local o=sdk.to_managed_object(a[2])
+ local id=guid(o:get_field("<CampaignUniqueGuid>k__BackingField"))
+ if id~=event.campaign.guid or o:call("get_SaveCount")~=event.campaign.count then return end
+ event.chapter=o:call("get_CurrentChapter")
+ event.started=id
+ local mgr=sdk.get_managed_singleton("share.SaveDataManager")
+ event.loaded=mgr and mgr:call("get_LastLoadSuccessedGameSlot") or -1
+ json.dump_file("ONLoadedSave.json",event)
+end)
 local pending,details,serial={},{},0
 local function captureFile(file,source)
  if not file then return end

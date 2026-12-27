@@ -60,7 +60,7 @@ Keep the archive open during play with the updated ONArchive.lua installed. New 
 
 Select a save and edit Campaign name for one run or Origin name for its entire lineage. Press Ctrl+S. The names are independent even on the first playthrough. Clearing either name restores its ID in the corresponding filter. Both names are searchable and included in library exports. Choosing an Origin limits Campaign to its family. Choosing a Campaign selects its Origin automatically. Select All campaigns to see the whole family or All origins to browse every run. Hover over the Origin name field for the full chain. Hover over the preview for thumbnail details and the file fingerprint.
 
-Unclassified saves lack a verified identity. Loading alone does not classify an old version. Saving again can identify the new version. Save capture continues independently when identity data is unavailable.
+Unclassified saves lack a verified identity. With the manager running, select a current save through Main Story → Load Game and let gameplay start. The observer reads its campaign and lineage without requiring another save. The manager checks the selected and successfully loaded slots, the file fingerprint, the campaign ID at gameplay start and any captured save fields. It keeps existing campaign assignments intact. Continue and completed saves that lead to New Game Plus may lack this confirmation. Archived versions must be restored to their original slot before the game can load them. Save capture continues independently when identity data is unavailable.
 
 ## Connect the game
 

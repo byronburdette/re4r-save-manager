@@ -181,6 +181,21 @@ static partial class Checks{
   Check(captured.Count==3&&captured.All(e=>e.Pattern==21&&e.Source=="Save event"&&e.Mode=="PROFESSIONAL"));
   Check(captured[0].Campaign.Length==32&&captured.Skip(1).All(e=>e.Campaign==""));
   Check(captured[0].Detail==original.Detail&&captured.Skip(1).All(e=>e.Detail==""&&e.MatchedGoal=="Cross the lake"&&e.EventSummary().Contains("Merchant Hideout")));
+  {
+   var pick=captured[^1];
+   var row=JsonSerializer.Deserialize<JsonElement>(pick.Fields);
+   int Value(string field)=>row.GetProperty(field).GetInt32();
+   string id=Guid.NewGuid().ToString("N");
+   var campaign=new{guid=id,count=Value("SaveCount"),difficulty=Value("Difficulty"),clears=Value("MainCampaignClearCount"),
+    history=string.Join(",",Enumerable.Range(0,Value("MainCampaignClearCount")).Select(_=>Guid.NewGuid().ToString("N")))};
+   var report=new{slot=13,loaded=13,started=id,chapter=Value("ChapterID"),sha=pick.Sha,campaign};
+   bool Accept(object x)=>lib.AcceptLoad(JsonSerializer.SerializeToElement(x));
+   Check(!Accept(report with{loaded=12})&&!Accept(report with{sha=captured[0].Sha}));
+   Check(!Accept(report with{started="wrong"})&&!Accept(report with{chapter=22300}));
+   Check(!Accept(report with{campaign=campaign with{count=campaign.count+1}}));
+   Check(Accept(report)&&!Accept(report));
+   Check(lib.List().Single(v=>v.Id==pick.Id).Campaign==id);
+  }
   // Three competing candidates within two seconds must not be linked by time alone.
   Check(!lib.Feed());
   var last=Bytes(original);last[^7]^=87;

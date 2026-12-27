@@ -51,7 +51,11 @@ sealed partial class Library{
       }
       string problem="";
       if(now>=nextFeed||stopping){
-       try{changed|=store.CaptureEvents()|store.Feed();}catch(Exception e){problem="Metadata retry • "+e.Message;}
+       try{
+        changed|=store.CaptureEvents()|store.Feed();
+        store.PublishFiles();
+        changed|=store.CaptureLoad();
+       }catch(Exception e){problem="Metadata retry • "+e.Message;}
        nextFeed=now+150;
       }else if(Status.StartsWith("Metadata retry"))problem=Status;
       Status=problem.Length>0?problem:store.Warning;
