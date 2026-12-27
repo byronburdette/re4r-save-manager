@@ -239,8 +239,7 @@ public partial class ArchiveWindow{
   var e1=card.Save;
   Preview.Source=card.Image;Scene.Text=e1.Place;Summary.Text=e1.SlotName+"    /    "+card.ChapterLabel;
   Missing.Visibility=card.Image==null?Visibility.Visible:Visibility.Collapsed;
-  var source=e1.Source is "Native menu" or "Menu observation"?"Image ID read from RE4R":"Image ID matched from save metadata";
-  PreviewArea.ToolTip=e1.Pattern is int id?$"Thumbnail {id:00}  ·  {source}\n{e1.Sha}":e1.Sha;
+  PreviewArea.ToolTip=e1.Pattern is int id?$"Thumbnail {id:00}\n{e1.Sha}":e1.Sha;
   Description.Visibility=card.Goal==""?Visibility.Collapsed:Visibility.Visible;
   Description.Text=card.Goal;
   Facts.Text=card.Mode+"    ·    "+card.Info;

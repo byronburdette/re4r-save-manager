@@ -11,25 +11,68 @@ static class ThumbnailMap{
   return Resolve(chapter,progress,clear.GetBoolean());
  }
  public static int? Resolve(int chapter,int progress,bool complete){
-  if(complete)return chapter==25400&&progress==0?16:null;
-  return chapter switch {
-   21100 => progress switch { 0 => 17, 1 => 0, 2 => 0, _ => null },
-   21200 => progress switch { 0 => 18, 1 => 1, 2 => 19, _ => null },
-   21300 => progress switch { 0 => 20, 1 => 21, 2 => 2, _ => null },
-   22100 => progress switch { 0 => 3, 1 => 22, 2 => 0, _ => null },
-   22200 => progress switch { 0 => 4, 1 => 0, 2 => 0, _ => null },
-   22300 => progress switch { 0 => 5, 1 => 0, 2 => 0, _ => null },
-   23100 => progress switch { 0 => 6, 1 => 23, 2 => 0, _ => null },
-   23200 => progress switch { 0 => 24, 1 => 7, 2 => 0, _ => null },
-   23300 => progress switch { 0 => 8, 1 => 25, 2 => 26, _ => null },
-   24100 => progress switch { 0 => 9, 1 => 27, 2 => 0, _ => null },
-   24200 => progress switch { 0 => 28, 1 => 10, 2 => 29, _ => null },
-   24300 => progress switch { 0 => 11, 1 => 0, 2 => 0, _ => null },
-   25100 => progress switch { 0 => 30, 1 => 12, 2 => 0, _ => null },
-   25200 => progress switch { 0 => 13, 1 => 31, 2 => 0, _ => null },
-   25300 => progress switch { 0 => 14, 1 => 0, 2 => 0, _ => null },
-   25400 => progress switch { 0 => 15, 1 => 0, 2 => 0, _ => null },
-   _=>null
+  // Main Story on the verified PC build. The completion slot bypasses
+  // both lookups and uses the menu's GameClearDataUVPatternNo.
+  if(complete)return 16;
+  // LoadingTipsMessageUseData.ChapterTextureParams, keyed by _Chapter.
+  // Each array is indexed by _ParamSortIndex and contains TipsTextureIDs.
+  ReadOnlySpan<int> textures=chapter switch {
+   21100 => [21101, 21100],
+   21200 => [21202, 21200, 21201],
+   21300 => [21301, 21302, 21300],
+   22100 => [22100, 22101],
+   22200 => [22200],
+   22300 => [22300],
+   23100 => [23100, 23101],
+   23200 => [23201, 23200],
+   23300 => [23300, 23301, 23302],
+   24100 => [24100, 24101],
+   24200 => [24201, 24200, 24202],
+   24300 => [24300],
+   25100 => [25101, 25100],
+   25200 => [25200, 25201],
+   25300 => [25300],
+   25400 => [25400],
+   _=>[]
+  };
+  // Keep unknown chapters open for future builds and other campaigns.
+  if(textures.IsEmpty)return null;
+  // RE4R returns an invalid texture key for an unmatched progress number.
+  // setChapterImage leaves the pattern at zero on a dictionary miss.
+  if((uint)progress>=(uint)textures.Length)return 0;
+  return textures[progress] switch {
+   21100 => 0,
+   21200 => 1,
+   21300 => 2,
+   22100 => 3,
+   22200 => 4,
+   22300 => 5,
+   23100 => 6,
+   23200 => 7,
+   23300 => 8,
+   24100 => 9,
+   24200 => 10,
+   24300 => 11,
+   25100 => 12,
+   25200 => 13,
+   25300 => 14,
+   25400 => 15,
+   21101 => 17,
+   21202 => 18,
+   21201 => 19,
+   21301 => 20,
+   21302 => 21,
+   22101 => 22,
+   23101 => 23,
+   23201 => 24,
+   23301 => 25,
+   23302 => 26,
+   24101 => 27,
+   24201 => 28,
+   24202 => 29,
+   25101 => 30,
+   25201 => 31,
+   _=>0
   };
  }
 }

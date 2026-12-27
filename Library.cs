@@ -51,7 +51,7 @@ sealed partial class Library:IDisposable{
  public Library(string root,Paths config){
   Root=root;paths=config;
   if(!Directory.Exists(paths.Saves))throw new DirectoryNotFoundException(paths.Saves);
-  db=Open(Path.Combine(root,"Archive.sqlite"));EnsureCampaigns();Exec("CREATE TABLE IF NOT EXISTS recycled(save_id INTEGER PRIMARY KEY REFERENCES saves(id),deleted_at INTEGER NOT NULL);");Exec("CREATE TABLE IF NOT EXISTS annotations(save_id INTEGER PRIMARY KEY REFERENCES saves(id), tags TEXT NOT NULL, notes TEXT NOT NULL)");Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE INDEX IF NOT EXISTS slot_time ON saves(slot,stamp); CREATE INDEX IF NOT EXISTS cards ON saves(stamp DESC,id DESC,slot,sha,detail,fields,pattern,source,label,star)");
+  db=Open(Path.Combine(root,"Archive.sqlite"));EnsureCampaigns();Exec("CREATE TABLE IF NOT EXISTS thumbnail_conflicts(chapter INTEGER,progress INTEGER,complete INTEGER,expected INTEGER,observed INTEGER,PRIMARY KEY(chapter,progress,complete,expected,observed));");Exec("CREATE TABLE IF NOT EXISTS recycled(save_id INTEGER PRIMARY KEY REFERENCES saves(id),deleted_at INTEGER NOT NULL);");Exec("CREATE TABLE IF NOT EXISTS annotations(save_id INTEGER PRIMARY KEY REFERENCES saves(id), tags TEXT NOT NULL, notes TEXT NOT NULL)");Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE INDEX IF NOT EXISTS slot_time ON saves(slot,stamp); CREATE INDEX IF NOT EXISTS cards ON saves(stamp DESC,id DESC,slot,sha,detail,fields,pattern,source,label,star)");
  }
  static SqliteConnection Open(string f){
   var c=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=f,Pooling=false,Mode=SqliteOpenMode.ReadWrite}.ToString());
@@ -86,7 +86,7 @@ sealed partial class Library:IDisposable{
    var e=rows[i];
    if(e.Fields=="")continue;
    if(!TryFields(e.Fields,e.Slot,out var parsed)){rows[i]=e with{Fields=""};continue;}
-   if(e.Pattern==null&&ThumbnailMap.Resolve(parsed) is int id)
+   if(ThumbnailMap.Resolve(parsed) is int id&&id!=e.Pattern)
     rows[i]=e with{Pattern=id};
   }
   // Derive only evidence-backed display values. Keep the exact file description separate.
@@ -380,7 +380,7 @@ sealed partial class Library:IDisposable{
    if(!lines.Contains("Times Saved: "+r.GetProperty("SaveCount"))||
       !lines.Contains("Number of Playthroughs: "+(r.GetProperty("MainCampaignClearCount").GetInt32()+1)))detail="";
    if(oldFields!=""&&detail==""){feeds[path]=tick;continue;}
-   Exec("UPDATE saves SET fields=$0,detail=$1,pattern=COALESCE(pattern,$2),source='Save event' WHERE id=$3",r.GetRawText(),detail,ThumbnailMap.Resolve(r),id);
+   Exec("UPDATE saves SET fields=$0,detail=$1,pattern=COALESCE($2,pattern),source='Save event' WHERE id=$3",r.GetRawText(),detail,ThumbnailMap.Resolve(r),id);
    feeds[path]=tick;changed=true;
   }
   return changed;
@@ -445,20 +445,20 @@ sealed partial class Library:IDisposable{
     if(x.TryGetProperty("observed",out var observations)&&observations.ValueKind==JsonValueKind.Object&&observations.TryGetProperty(key,out var uv)&&uv.ValueKind==JsonValueKind.Number&&uv.TryGetInt32(out int image)&&image>=0&&image<32)observed=image;
     var detail=x.GetProperty("description").GetString()!;
     if(rec.Detail!=""&&rec.Detail!=detail)continue;
-    if(rec.Fields!=""&&rec.Detail!=""){
-     if(observed.HasValue&&rec.Source!="Native menu"&&JsonSerializer.Deserialize<JsonElement>(rec.Fields).GetProperty("SaveCount").GetInt32()==x.GetProperty("row").GetProperty("SaveCount").GetInt32()){
-      Exec("UPDATE saves SET pattern=$0,source='Native menu' WHERE id=$1",observed,rec.Id);changed=true;
-     }
-     continue;
+    if(!detail.Replace("\r","").Split('\n').Contains("Times Saved: "+incoming.GetProperty("SaveCount")))continue;
+    int? mapped=ThumbnailMap.Resolve(incoming);
+    bool mismatch=mapped.HasValue&&observed.HasValue&&mapped!=observed;
+    if(mismatch){
+     Exec("INSERT OR IGNORE INTO thumbnail_conflicts VALUES($0,$1,$2,$3,$4)",
+      incoming.GetProperty("ChapterID").GetInt32(),incoming.GetProperty("SaveSlotProgressNo").GetInt32(),
+      incoming.GetProperty("JustMainCampaignCleared").GetBoolean(),mapped,observed);
     }
-    if(rec.Fields!=""){
-     if(!detail.Split('\n').Contains("Times Saved: "+JsonSerializer.Deserialize<JsonElement>(rec.Fields).GetProperty("SaveCount")))continue;
-     Exec("UPDATE saves SET detail=$0, pattern=COALESCE($1,pattern),source=CASE WHEN $1 IS NULL THEN source ELSE 'Native menu' END WHERE id=$2",detail,observed,rec.Id);changed=true;continue;
-    }
-    var row=x.GetProperty("row");
-    if(row.GetProperty("SlotIndex").GetInt32()!=i||!detail.Split('\n').Contains("Times Saved: "+row.GetProperty("SaveCount")))continue;
-    int? pattern=observed??ThumbnailMap.Resolve(row);
-    Exec("UPDATE saves SET detail=$0,fields=$1,pattern=$2,source=$3 WHERE id=$4",detail,row.GetRawText(),pattern,observed!=null?"Native menu":pattern==null?"Game metadata":"Game image table",rec.Id);
+    int? pattern=mapped??observed??rec.Pattern;
+    string origin=observed.HasValue&&!mismatch?"Native menu":
+     rec.Fields!=""?rec.Source:mapped.HasValue?"Game image table":"Game metadata";
+    if(rec.Fields!=""&&rec.Detail==detail&&rec.Pattern==pattern&&rec.Source==origin)continue;
+    Exec("UPDATE saves SET detail=$0,fields=$1,pattern=$2,source=$3 WHERE id=$4",
+     detail,rec.Fields==""?incoming.GetRawText():rec.Fields,pattern,origin,rec.Id);
     changed=true;
    }
    feeds[f.FullName]=f.LastWriteTimeUtc.Ticks;

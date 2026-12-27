@@ -27,6 +27,9 @@ static partial class Checks{
     throw new Exception("Revalidation skipped");
    }catch(InvalidDataException){Check(attempts==2&&File.ReadAllBytes(collision)[0]==2);}
   }
+  Check(ThumbnailMap.Resolve(21300,1,false)==21&&ThumbnailMap.Resolve(21300,2,false)==2);
+  Check(ThumbnailMap.Resolve(21300,99,false)==0&&ThumbnailMap.Resolve(25400,7,true)==16);
+  Check(ThumbnailMap.Resolve(99999,0,false)==null);
   var records=lib.List();
   var reference=Path.Combine(app,"Result.json");
   if(!syntheticLibrary&&File.Exists(reference)){
@@ -42,7 +45,7 @@ static partial class Checks{
    }
    Check(ThumbnailMap.Resolve(25400,0,true)==16);seen.Add(16);
    Check(seen.Count==32&&seen.All(id=>lib.Picture(id).Length>0));
-   Check(ThumbnailMap.Resolve(21300,3,false)==null&&ThumbnailMap.Resolve(99999,0,false)==null);
+   Check(ThumbnailMap.Resolve(21300,3,false)==0&&ThumbnailMap.Resolve(99999,0,false)==null);
    foreach(var e in records.Where(e=>e.Fields!=""&&e.Source=="Native menu"))
     Check(ThumbnailMap.Resolve(JsonSerializer.Deserialize<JsonElement>(e.Fields))==e.Pattern);
   }
@@ -144,6 +147,11 @@ static partial class Checks{
   var feed=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=other.Detail,row=JsonSerializer.Deserialize<JsonElement>(other.Fields),stamp=eventTime.ToLocalTime().Ticks.ToString(),observed=obs}}});
   File.WriteAllBytes(Path.Combine(paths.Framework,"data","ONRows1.json"),feed);
   Check(lib.Feed());Check(lib.List().Any(x=>x.Sha==Library.Hash(synthetic)&&x.Pattern==5&&x.Detail==other.Detail&&x.Source=="Native menu"));
+  var mismatch=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=other.Detail,row=JsonSerializer.Deserialize<JsonElement>(other.Fields),stamp=eventTime.AddSeconds(1).ToLocalTime().Ticks.ToString(),observed=new Dictionary<string,int>{{eventTime.AddSeconds(1).ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture),27}}}}});
+  Library.Write(Path.Combine(paths.Framework,"data","ONRows1.json"),mismatch,DateTime.UtcNow.AddSeconds(-7).Ticks);
+  lib.Feed();
+  cmd.CommandText="SELECT count(*) FROM thumbnail_conflicts WHERE expected=5 AND observed=27";
+  Check(Convert.ToInt32(cmd.ExecuteScalar())>=1&&lib.List().Single(e=>e.Sha==Library.Hash(synthetic)).Pattern==5);
   lib.Restore(lib.Prepare(other));
   // Three rapid overwrites were captured before the event reader ran.
   var dataDir=Path.Combine(paths.Framework,"data");
