@@ -41,12 +41,12 @@ public partial class ArchiveWindow{
      var toggle=w.StartHidden;
      var peer=new System.Windows.Automation.Peers.CheckBoxAutomationPeer(toggle);
      var control=(System.Windows.Automation.Provider.IToggleProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle)!;
-     var mark=(FrameworkElement)toggle.Template.FindName("Check",toggle);
-     Require(mark.Visibility==Visibility.Visible,"checked state");
+     var knob=(FrameworkElement)toggle.Template.FindName("Knob",toggle);
+     Require(knob.HorizontalAlignment==HorizontalAlignment.Right,"checked state");
      control.Toggle();
-     Require(mark.Visibility==Visibility.Collapsed&&!w.preferences.StartHidden,"unchecked state");
+     Require(knob.HorizontalAlignment==HorizontalAlignment.Left&&!w.preferences.StartHidden,"unchecked state");
      control.Toggle();
-     Require(mark.Visibility==Visibility.Visible&&w.preferences.StartHidden,"rechecked state");
+     Require(knob.HorizontalAlignment==HorizontalAlignment.Right&&w.preferences.StartHidden,"rechecked state");
      w.SettingsPopup.IsOpen=false;
      w.Close();
     }

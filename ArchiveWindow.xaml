@@ -103,7 +103,6 @@
            <Border Name="Track" DockPanel.Dock="Right" Background="#101719" BorderBrush="#9FB0B6" BorderThickness="1" CornerRadius="12" Width="46" Height="24">
             <Grid Margin="3,0">
              <Ellipse Name="Knob" Width="16" Height="16" Fill="#BDCBCE" HorizontalAlignment="Left"/>
-             <Path Name="Check" Visibility="Collapsed" Data="M 0,4 L 3,7 L 9,0" Stroke="#172124" StrokeThickness="2" StrokeLineJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"/>
             </Grid>
            </Border>
            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
@@ -115,7 +114,6 @@
            <Setter TargetName="Track" Property="BorderBrush" Value="#FFE3A1"/>
            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
            <Setter TargetName="Knob" Property="Fill" Value="#FFFFFF"/>
-           <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
           </Trigger>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#344447"/></Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="Background" Value="#405358"/></Trigger>
