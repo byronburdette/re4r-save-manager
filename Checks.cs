@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 static partial class Checks{
- public static int Run(string app,bool syntheticLibrary=false){
+ public static int Run(string app,bool syntheticLibrary=false,bool loadOnly=false){
   string root=Path.Combine(app,"Tests",Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(root);
   var paths=new Paths(Path.Combine(root,"saves"),Path.Combine(root,"framework"));
@@ -72,6 +72,25 @@ static partial class Checks{
   }
   var b=Bytes(other);var target=lib.Name(13);
   var guard=Path.Combine(paths.Saves,"data00-1.bin");File.WriteAllText(guard,"unchanged");
+  if(loadOnly){
+   var missing=Bytes(original);missing[^14]^=93;
+   Library.Write(target,missing);Check(lib.Scan());
+   var key=Guid.NewGuid().ToString("N");
+   var ev=new{slot=13,loaded=13,chapter=22300,sha=Library.Hash(missing),started=key,
+    campaign=new{guid=key,count=503,difficulty=40,clears=0,history=""}};
+   var report=Path.Combine(paths.Framework,"data","ONLoadedSave.json");
+   void Send(object value)=>Library.Write(report,JsonSerializer.SerializeToUtf8Bytes(value),DateTime.UtcNow.AddSeconds(-3).Ticks);
+   Send(ev with{loaded=12});Check(!lib.CaptureLoad());
+   Send(ev with{sha="stale"});Check(!lib.CaptureLoad());
+   Send(ev with{started="wrong"});Check(!lib.CaptureLoad());
+   Send(ev);Check(lib.CaptureLoad()&&!lib.CaptureLoad());
+   var item=lib.List().Single(v=>v.Sha==ev.sha);
+   var card=new Card(item,null,true);
+   Check(item.Fields==""&&item.Detail==""&&card.ChapterNo==6&&card.Run==1&&card.Count==503&&item.Mode=="PROFESSIONAL");
+   Check(Library.Hash(File.ReadAllBytes(target))==ev.sha);
+   File.WriteAllText(Path.Combine(app,"load-test.log"),"PASS "+root);
+   return 0;
+  }
   lib.Install();
   var start=DateTime.UtcNow.AddMinutes(-10);
   for(int i=0;i<50;i++){

@@ -34,7 +34,7 @@ sealed partial class Library{
    using var check=Cmd("SELECT 1 FROM saves JOIN recycled ON id=save_id WHERE id=$0 AND slot=$1 AND sha=$2",e.Id,e.Slot,e.Sha);
    check.Transaction=tx;
    if(check.ExecuteScalar()==null)throw new IOException("The Recycle Bin changed. Review it again.");
-   using var del=Cmd("DELETE FROM annotations WHERE save_id=$0; DELETE FROM save_campaign WHERE save_id=$0; DELETE FROM recycled WHERE save_id=$0; DELETE FROM saves WHERE id=$0",e.Id);
+   using var del=Cmd("DELETE FROM loaded_facts WHERE save_id=$0; DELETE FROM annotations WHERE save_id=$0; DELETE FROM save_campaign WHERE save_id=$0; DELETE FROM recycled WHERE save_id=$0; DELETE FROM saves WHERE id=$0",e.Id);
    del.Transaction=tx;del.ExecuteNonQuery();
   }
   tx.Commit();

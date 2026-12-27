@@ -68,6 +68,7 @@ public partial class ArchiveWindow:Window{
    SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
    var root=AppContext.BaseDirectory;
    if(args.Length==1&&args[0]=="--test")return Checks.Run(root);
+   if(args.Length==1&&args[0]=="--load-test")return Checks.Run(root,true,true);
    if(args.Length==1&&args[0]=="--self-test")return Checks.Run(root,true);
    if(args.Length==1&&args[0]=="--init"){Bootstrap.Create(root,root,false);return 0;}
    using var mutex=new Mutex(true,@"Local\ONRE4Archive",out bool first);

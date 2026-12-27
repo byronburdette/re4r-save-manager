@@ -45,6 +45,12 @@ sealed partial class Library{
    var lines=detail.Replace("\r","").Split('\n');
    if(!lines.Contains("Times Saved: "+count)||!lines.Contains("Number of Playthroughs: "+(clears+1)))return false;
   }
-  return LinkCampaign(id,e,row);
+  bool added=LinkCampaign(id,e,row);
+  if(fields!=""||detail!="")return added;
+  using var facts=Cmd("""
+   INSERT OR IGNORE INTO loaded_facts(save_id,chapter,save_count,difficulty)
+   SELECT save_id,$1,$2,$3 FROM save_campaign WHERE save_id=$0 AND guid=$4 AND history=$5
+   """,id,chapter,count,diff,guid,Text(c,"history")??"!");
+  return facts.ExecuteNonQuery()==1||added;
  }
 }

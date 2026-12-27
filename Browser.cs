@@ -41,8 +41,8 @@ sealed class Card:INotifyPropertyChanged{
   int Field(string key)=>r.ValueKind==JsonValueKind.Object&&r.TryGetProperty(key,out var v)&&v.TryGetInt32(out int n)?n:-1;
   int Number(string s,int fallback)=>int.TryParse(s,out int n)?n:fallback;
   ChapterNo=Number(e.Chapter.Replace("Chapter ",""),999);
-  Run=Number(e.Part("Number of Playthroughs:"),Field("MainCampaignClearCount")>=0?Field("MainCampaignClearCount")+1:-1);
-  Progress=Field("SaveSlotProgressNo");Count=Number(e.Part("Times Saved:"),Field("SaveCount"));
+  Run=Number(e.Part("Number of Playthroughs:"),Field("MainCampaignClearCount")>=0?Field("MainCampaignClearCount")+1:e.Campaign!=""?e.CampaignRound:-1);
+  Progress=Field("SaveSlotProgressNo");Count=Number(e.Part("Times Saved:"),e.LoadedCount??Field("SaveCount"));
   Goal=e.Part("Goal:") is {Length:>0} goal?goal:e.MatchedGoal??"";
   Update(e);
  }
