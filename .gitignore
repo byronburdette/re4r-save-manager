@@ -4,6 +4,8 @@
 !/*.cs
 !/*.xaml
 !/Archive.csproj
+!/Archive.ico
+!/Attention.ico
 !/Observer.lua
 !/README.md
 !/schema.sql

@@ -42,12 +42,14 @@ public partial class ArchiveWindow:Window{
    }
   });
   timer.Tick+=(_,_)=>{
-   try{if(monitor?.Update()==true)RefreshList();else ShowStatus();}
+   try{
+    if(!IsVisible||WindowState==WindowState.Minimized){UpdateTray(monitor?.Status??"");return;}
+    if(monitor?.Update()==true)RefreshList();else ShowStatus();
+   }
    catch(Exception ex){Status.Text="Display error • "+ex.Message;}
   };
   RefreshList();
-  Loaded+=(_,_)=>{monitor??=new Library.MonitorLoop(lib);timer.Start();};
-  Closed+=(_,_)=>{timer.Stop();monitor?.Dispose();};
+  Closed+=(_,_)=>{timer.Stop();DisposeTray();monitor?.Dispose();};
  }
  void Do(Action a){
   try{lock(lib){Commit();a();RefreshList();}}catch(Exception e){MessageBox.Show(e.Message,"Archive");}
@@ -67,17 +69,23 @@ public partial class ArchiveWindow:Window{
   try{
    SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
    var root=AppContext.BaseDirectory;
+   if(args.Length==1&&args[0] is "--tray-test" or "--hidden-test")return TrayChecks(root,args[0]=="--hidden-test");
    if(args.Length==1&&args[0]=="--test")return Checks.Run(root);
    if(args.Length==1&&args[0]=="--load-test")return Checks.Run(root,true,true);
    if(args.Length==1&&args[0]=="--self-test")return Checks.Run(root,true);
    if(args.Length==1&&args[0]=="--init"){Bootstrap.Create(root,root,false);return 0;}
+   using var activate=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\ONRE4Archive.Show");
    using var mutex=new Mutex(true,@"Local\ONRE4Archive",out bool first);
-   if(!first)throw new IOException("Archive is already open.");
+   if(!first){activate.Set();return 0;}
    using var lib=new Library(root,JsonSerializer.Deserialize<Paths>(File.ReadAllText(Path.Combine(root,"Paths.json")))!);
    try{lib.RecoverRestore();}catch(Exception ex){MessageBox.Show(ex.Message,"Restore recovery");}
    lib.Scan(true);
    var app=new Application();var window=new ArchiveWindow(lib);
-   app.Run(window);lock(lib)lib.Dispose();return 0;
+   app.MainWindow=window;
+   app.ShutdownMode=ShutdownMode.OnMainWindowClose;
+   app.SessionEnding+=(_,_)=>window.exiting=true;
+   window.StartDesktop(activate);
+   return app.Run();
   }catch(Exception e){
    if(args.Length>0)File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"test.log"),e.ToString());else MessageBox.Show(e.Message,"RE4R Archive");return 1;
   }

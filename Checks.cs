@@ -249,6 +249,7 @@ static partial class Checks{
   Library.Write(Path.Combine(dataDir,"ONMeta06.json"),JsonSerializer.SerializeToUtf8Bytes(reportAuto),autoStamp);
   Check(lib.CaptureEvents()&&lib.List().Single(e=>e.Sha==Library.Hash(auto)).Origin==freshId);
   var hidden=new ArchiveWindow(lib){ShowInTaskbar=false,ShowActivated=false,Opacity=0,WindowState=System.Windows.WindowState.Minimized};
+  hidden.StartCapture();
   hidden.Show();
   hidden.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
   Check(hidden.IsLoaded&&hidden.WindowState==System.Windows.WindowState.Minimized);

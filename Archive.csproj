@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <ApplicationIcon>Archive.ico</ApplicationIcon>
     <UseWPF>true</UseWPF><OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
     <AssemblyName>RE4Archive</AssemblyName>
@@ -7,6 +8,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    <Resource Include="Archive.ico;Attention.ico" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.2" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />
   </ItemGroup>

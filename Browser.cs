@@ -93,7 +93,7 @@ public partial class ArchiveWindow{
   };
   foreach(var t in new[]{Label,Tags,Notes,CampaignName,OriginName})t.TextChanged+=(_,_)=>{if(!rebuilding&&selected!=null)CheckEdits();};
   Update.Click+=(_,_)=>Do(()=>{});
-  Closing+=(_,e)=>{try{Commit();}catch(Exception problem){e.Cancel=true;MessageBox.Show(problem.Message,"Could not save notes");}};
+  Closing+=OnArchiveClosing;
   var pref=Path.Combine(lib.Root,"Browse.json");
   bool useList=false;
   try{
@@ -284,5 +284,9 @@ public partial class ArchiveWindow{
   Hint.Visibility=card.Live||e1.Slot==0?Visibility.Collapsed:Visibility.Visible;
   Hint.Text="Close RE4R and disable Steam Cloud to restore.";
  }
- void ShowStatus()=>Status.Text=monitor is {Status.Length:>0}?monitor.Status:"Watching saves    /    Keep the archive open during play";
+ void ShowStatus(){
+  string issue=monitor?.Status??"";
+  Status.Text=issue==""?"●  Watching saves":issue;
+  UpdateTray(issue);
+ }
 }
