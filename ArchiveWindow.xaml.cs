@@ -16,6 +16,7 @@ public partial class ArchiveWindow:Window{
  internal ArchiveWindow(Library store){
   lib=store;InitializeComponent();
   SetupBrowser();
+  SetupBin();
   Star.Click+=(_,_)=>Do(()=>{if(Selected is Entry e)lib.Exec("UPDATE saves SET star=1-star WHERE id=$0",e.Id);});
   Backup.Click+=(_,_)=>Do(()=>{
    var folder=lib.FullBackup();
@@ -31,6 +32,7 @@ public partial class ArchiveWindow:Window{
   });
   Restore.Click+=(_,_)=>Do(()=>{
    if(Selected is not Entry e)return;
+   if(inBin){lib.Recover(e);return;}
    var plan=lib.Prepare(e);
    if(plan.CurrentHash==e.Sha){lib.Scan(true);MessageBox.Show("This save is already in "+e.SlotName+".");return;}
    string warning=!File.Exists(lib.Plugin)||e.Detail==""||e.Fields==""?"\nMenu correction unavailable. The game may show the previous save's details.":"";

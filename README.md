@@ -44,6 +44,16 @@ Press Ctrl+F to search by location, goal, date, label, tag, notes or hash. Each 
 
 Labels, comma-separated tags, favorites and multiline notes belong to the selected archived version. Press Ctrl+S or Save changes. Switching versions or closing normally also saves edits. Export library includes the annotations in the portable database. Current marks the version whose bytes match the active slot.
 
+## Recycle Bin
+
+Select an older version and click Delete or press Delete while the gallery has keyboard focus. This moves it into the Recycle Bin immediately. Search, campaign counts and favorites in the archive exclude recycled versions. The bin is part of the SQLite library and travels with library exports. Nothing expires automatically.
+
+Open Recycle Bin and select Recover to return a version to the archive with its notes, tags, favorite and campaign link. Recover leaves the game untouched. Use the separate Restore action from the archive to put a version back in its original game slot.
+
+Delete forever and Empty bin require confirmation. Empty bin includes every version in the bin even when filters are active. These operations only remove database records. Existing backup copies remain intact. SQLite can reuse the freed space without shrinking the file.
+
+The app checks the corresponding on-disk slot again before recycling or permanent deletion, including autosaves. A matching live version is protected. If the slot is missing, unreadable or changing, deletion can be blocked until it can be checked. If a recycled version becomes current again, the watcher returns it to the archive. You can clean up older versions while playing.
+
 ## Campaigns and lineage
 
 Keep the archive open during play with the updated ONArchive.lua installed. New Main Story save events can supply the native campaign GUID and ordered New Game Plus history. A campaign includes all branches of the same run. A lineage includes every identified run sharing the earliest campaign GUID. Playthrough is a number within that history and can repeat in other campaigns.

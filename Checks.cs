@@ -1,6 +1,6 @@
 using System.IO;
 using System.Text.Json;
-static class Checks{
+static partial class Checks{
  public static int Run(string app,bool syntheticLibrary=false){
   string root=Path.Combine(app,"Tests",Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(root);
@@ -104,13 +104,14 @@ static class Checks{
   Directory.Delete(menu);
   using(var restart=new Library(root,paths)){restart.RecoverRestore();restart.RecoverRestore();}
   Check(!File.Exists(pending)&&prior.SequenceEqual(File.ReadAllBytes(menu)));
+  CheckRecycle(lib,root,paths,original,other,Bytes(original),Bytes(other));
   var sub=Directory.CreateDirectory(Path.Combine(paths.Saves,"sub"));
   File.WriteAllText(Path.Combine(sub.FullName,"test.txt"),"extra");
   var backup=lib.FullBackup();
   Check(File.ReadAllText(Path.Combine(backup,"sub","test.txt"))=="extra"&&File.ReadAllText(Path.Combine(backup,"data00-1.bin"))=="unchanged");
   Check(Library.Hash(File.ReadAllBytes(Path.Combine(backup,Path.GetFileName(target))))==other.Sha);
   Check(lib.FullBackup()!=backup);
-  Check(lib.List().Count==count);
+  Check(lib.List().Count==count-2);
   var sample=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=other.Detail,row=JsonSerializer.Deserialize<JsonElement>(other.Fields),stamp=new DateTime(other.Stamp,DateTimeKind.Utc).ToLocalTime().Ticks.ToString()}}});
   lib.Exec("UPDATE saves SET fields='',detail='',pattern=NULL WHERE id=$0",other.Id);
   File.WriteAllBytes(Path.Combine(paths.Framework,"data","ONRows0.json"),sample);

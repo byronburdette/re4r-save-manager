@@ -103,7 +103,7 @@ public partial class ArchiveWindow{
    }
   }catch(Exception){/* An unreadable local preference must not block capture. */}
   Closed+=(_,_)=>{
-   try{Library.Write(pref,JsonSerializer.SerializeToUtf8Bytes(new{list=compact,size=Zoom.Value,sort=SortBox.SelectedIndex}));}
+   try{Library.Write(pref,JsonSerializer.SerializeToUtf8Bytes(new{list=compact,size=Zoom.Value,sort=inBin?savedSort:SortBox.SelectedIndex}));}
    catch(IOException){}catch(UnauthorizedAccessException){}
   };
   View(useList);
@@ -164,7 +164,8 @@ public partial class ArchiveWindow{
  }
  void RefreshList(){
   Install.IsEnabled=!File.Exists(lib.Plugin);Install.Content=Install.IsEnabled?"Enable REFramework":"REFramework connected";
-  all=lib.List().Select(e=>new Card(e,Photo(e.Pattern),lib.Live(e))).ToList();
+  BinHeader();
+  all=lib.List(inBin).Select(e=>new Card(e,Photo(e.Pattern),lib.Live(e))).ToList();
   rebuilding=true;
   CampaignOptions();
   Options(ChapterBox,"All chapters",all.OrderBy(c=>c.ChapterNo).Select(c=>c.ChapterLabel));
@@ -197,6 +198,7 @@ public partial class ArchiveWindow{
   Reset.IsEnabled=favorites||tokens.Length>0||Filters.Any(b=>b.SelectedIndex>0);
   var next=shown.Find(c=>c.Save.Id==Selected?.Id)??shown.FirstOrDefault();
   SelectCard(next);ArrangeCards(true,!background);
+  Empty.Text=inBin&&all.Count==0?"The Recycle Bin is empty.":"No saves match these filters.";
   Empty.Visibility=shown.Count==0?Visibility.Visible:Visibility.Collapsed;
   CountText.Text=$"{shown.Count:N0} of {all.Count:N0} saves";
   ShowStatus();
@@ -245,6 +247,14 @@ public partial class ArchiveWindow{
   }
   if(previous!=e1.Id)Inspector.ScrollToTop();
   Star.Content=e1.Star?"★":"☆";Star.Foreground=e1.Star?accent:Brushes.White;
+  RemoveVersion.IsEnabled=!card.Live;
+  RemoveVersion.Content=inBin?"Delete forever":"Delete";
+  RemoveVersion.ToolTip=inBin?"Permanently delete this archived version":"Move to Recycle Bin  •  Delete";
+  if(inBin){
+   Restore.IsEnabled=true;Restore.Content="Recover";
+   Hint.Text="Recover returns this version to the archive. Game files stay unchanged.";
+   return;
+  }
   Restore.IsEnabled=!card.Live&&e1.Slot>0;
   Restore.Content=card.Live?"Current version":e1.Slot==0?"Autosave • archive only":"Restore to "+e1.SlotName;
   Hint.Text=card.Live?"This version is already in the game.":"Close RE4R and disable Steam Cloud to restore.";

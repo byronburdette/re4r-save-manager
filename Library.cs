@@ -50,7 +50,7 @@ sealed partial class Library:IDisposable{
  public Library(string root,Paths config){
   Root=root;paths=config;
   if(!Directory.Exists(paths.Saves))throw new DirectoryNotFoundException(paths.Saves);
-  db=Open(Path.Combine(root,"Archive.sqlite"));EnsureCampaigns();Exec("CREATE TABLE IF NOT EXISTS annotations(save_id INTEGER PRIMARY KEY REFERENCES saves(id), tags TEXT NOT NULL, notes TEXT NOT NULL)");Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE INDEX IF NOT EXISTS slot_time ON saves(slot,stamp); CREATE INDEX IF NOT EXISTS cards ON saves(stamp DESC,id DESC,slot,sha,detail,fields,pattern,source,label,star)");
+  db=Open(Path.Combine(root,"Archive.sqlite"));EnsureCampaigns();Exec("CREATE TABLE IF NOT EXISTS recycled(save_id INTEGER PRIMARY KEY REFERENCES saves(id),deleted_at INTEGER NOT NULL);");Exec("CREATE TABLE IF NOT EXISTS annotations(save_id INTEGER PRIMARY KEY REFERENCES saves(id), tags TEXT NOT NULL, notes TEXT NOT NULL)");Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE INDEX IF NOT EXISTS slot_time ON saves(slot,stamp); CREATE INDEX IF NOT EXISTS cards ON saves(stamp DESC,id DESC,slot,sha,detail,fields,pattern,source,label,star)");
  }
  static SqliteConnection Open(string f){
   var c=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=f,Pooling=false,Mode=SqliteOpenMode.ReadWrite}.ToString());
@@ -70,8 +70,8 @@ sealed partial class Library:IDisposable{
   using var a=Cmd("INSERT OR REPLACE INTO annotations(save_id,tags,notes) VALUES($0,$1,$2)",id,tags,notes);
   a.Transaction=tx;a.ExecuteNonQuery();tx.Commit();
  }
- public List<Entry> List(){
-  using var c=Cmd("SELECT id,slot,sha,stamp,detail,fields,pattern,source,label,star, tags, notes, sc.guid, sc.history, cn.name FROM saves INDEXED BY cards LEFT JOIN annotations ON annotations.save_id=saves.id LEFT JOIN save_campaign sc ON sc.save_id=saves.id LEFT JOIN campaign_names cn ON cn.guid=sc.guid ORDER BY stamp DESC,id DESC");
+ public List<Entry> List(bool bin=false){
+  using var c=Cmd("SELECT id,slot,sha,stamp,detail,fields,pattern,source,label,star, tags, notes, sc.guid, sc.history, cn.name FROM saves INDEXED BY cards LEFT JOIN annotations ON annotations.save_id=saves.id LEFT JOIN save_campaign sc ON sc.save_id=saves.id LEFT JOIN campaign_names cn ON cn.guid=sc.guid LEFT JOIN recycled b ON b.save_id=saves.id "+(bin?"WHERE b.save_id IS NOT NULL ORDER BY b.deleted_at DESC,id DESC":"WHERE b.save_id IS NULL ORDER BY stamp DESC,id DESC"));
   using var r=c.ExecuteReader();var rows=new List<Entry>();
   while(r.Read())rows.Add(new(r.GetInt64(0),r.GetInt32(1),r.GetString(2),r.GetInt64(3),r.GetString(4),r.GetString(5),r.IsDBNull(6)?null:r.GetInt32(6),r.GetString(7),r.GetString(8),r.GetBoolean(9)){Campaign=r.IsDBNull(12)?"":r.GetString(12),History=r.IsDBNull(13)?"":r.GetString(13),CustomName=r.IsDBNull(14)?"":r.GetString(14),Tags=r.IsDBNull(10)?"":r.GetString(10),Notes=r.IsDBNull(11)?"":r.GetString(11)});
   r.Close();
@@ -165,6 +165,8 @@ sealed partial class Library:IDisposable{
    }
    if(changed){
     if(!Put(i,t,b,h))Fetch(i,h);
+    // If this version has returned to disk, put it back in the main library.
+    Exec("DELETE FROM recycled WHERE save_id=(SELECT id FROM saves WHERE slot=$0 AND sha=$1)",i,h);
     current[i]=(t,h);
    }
    seen[i]=(t,b.Length);issues.Remove(i);
