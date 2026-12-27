@@ -38,6 +38,15 @@ public partial class ArchiveWindow{
      w.trayMenu!.Items[4].PerformClick();
      await Task.Delay(250);
      Require(w.IsVisible&&w.WindowState!=WindowState.Minimized&&w.SettingsPopup.IsOpen,"tray settings");
+     var toggle=w.StartHidden;
+     var peer=new System.Windows.Automation.Peers.CheckBoxAutomationPeer(toggle);
+     var control=(System.Windows.Automation.Provider.IToggleProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle)!;
+     var mark=(FrameworkElement)toggle.Template.FindName("Check",toggle);
+     Require(mark.Visibility==Visibility.Visible,"checked state");
+     control.Toggle();
+     Require(mark.Visibility==Visibility.Collapsed&&!w.preferences.StartHidden,"unchecked state");
+     control.Toggle();
+     Require(mark.Visibility==Visibility.Visible&&w.preferences.StartHidden,"rechecked state");
      w.SettingsPopup.IsOpen=false;
      w.Close();
     }

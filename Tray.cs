@@ -40,9 +40,12 @@ public partial class ArchiveWindow{
   Library.Write(PreferencesPath,JsonSerializer.SerializeToUtf8Bytes(next));
   preferences=next;
  }
+ bool applyingOptions;
  void ApplyOptions(){
+  applyingOptions=true;
   CloseToTray.IsChecked=preferences.CloseToTray;
   StartHidden.IsChecked=preferences.StartHidden;
+  applyingOptions=false;
  }
  void ChangeOptions(){
   try{SaveDesktop(preferences with{CloseToTray=CloseToTray.IsChecked==true,StartHidden=StartHidden.IsChecked==true});}
@@ -59,11 +62,20 @@ public partial class ArchiveWindow{
    catch(Exception ex)when(ex is IOException or JsonException or UnauthorizedAccessException){preferences=new();}
   }
   ApplyOptions();
-  CloseToTray.Click+=(_,_)=>ChangeOptions();
-  StartHidden.Click+=(_,_)=>ChangeOptions();
+  foreach(var toggle in new[]{CloseToTray,StartHidden}){
+   toggle.Checked+=Changed;
+   toggle.Unchecked+=Changed;
+  }
+  void Changed(object sender,RoutedEventArgs args){if(!applyingOptions)ChangeOptions();}
   try{StartWindows.IsChecked=AutoStart();}
   catch(UnauthorizedAccessException){StartWindows.IsEnabled=false;}
-  StartWindows.Click+=(_,_)=>ChangeAutoStart();
+  StartWindows.Checked+=StartupChanged;
+  StartWindows.Unchecked+=StartupChanged;
+  void StartupChanged(object sender,RoutedEventArgs args){
+   if(applyingOptions)return;
+   applyingOptions=true;
+   try{ChangeAutoStart();}finally{applyingOptions=false;}
+  }
   try{
    normalIcon=TrayIcon("Archive.ico");
    warningIcon=TrayIcon("Attention.ico");
