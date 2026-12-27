@@ -22,13 +22,28 @@ public partial class ArchiveWindow{
   if(all.Any(c=>c.Save.Campaign.StartsWith("3877ca6f"))){
    void ScopeBy(System.Windows.Controls.ComboBox box,string prefix)=>box.SelectedItem=box.Items.Cast<Scope>().Single(s=>prefix==""?s.Key=="":s.Key?.StartsWith(prefix)==true);
    ScopeBy(CampaignBox,"3877ca6f");Assert(shown.Any(c=>c.Save.Slot==18)&&shown.All(c=>c.Save.Slot!=19),"fresh A");
+   var oldCampaign=CampaignName.Text;
+   CampaignName.Text="First run";OriginName.Clear();DoTestCommit();
+   ScopeBy(LineageBox,"3877ca6f");
+   Assert(!LineageBox.SelectedItem.ToString()!.Contains("First run"),"no origin inheritance");
+   OriginName.Text="Family A";DoTestCommit();
+   Assert(CampaignName.Text=="First run"&&LineageBox.SelectedItem.ToString()!.Contains("Family A"),"same GUID separate names");
+   CampaignName.Text=oldCampaign;DoTestCommit();
+   Assert(OriginName.Text=="Family A","campaign rename independent");
+   OriginName.Clear();DoTestCommit();
+   Assert(CampaignName.Text==oldCampaign,"origin clear independent");
    ScopeBy(CampaignBox,"74e83c39");Assert(shown.Any(c=>c.Save.Slot==19)&&shown.All(c=>c.Save.Slot!=18),"fresh B");
    ScopeBy(CampaignBox,"4325f61c");Assert(shown.Count==2,"same run");
    CampaignName.Text="Reference loop";DoTestCommit();
    Assert(shown.Count==2&&shown.All(c=>c.Save.CustomName=="Reference loop"),"filter survives rename");
    ScopeBy(LineageBox,"1df46165");Assert(shown.Count==3&&shown.Any(c=>c.Save.Slot==6),"shared origin");
+   Assert(!LineageBox.SelectedItem.ToString()!.Contains("Reference loop"),"no descendant fallback");
+   OriginName.Text="Reference family";DoTestCommit();
+   Assert(shown.Count==3&&shown.All(c=>c.Save.OriginName=="Reference family"),"shared origin name");
+   Assert(shown.Single(c=>c.Save.Slot==6).Save.CustomName!="Reference loop","distinct child names");
    Snapshot("Family");
    RunBox.SelectedItem="Playthrough 3";Assert(shown.Count==1,"lineage intersection");
+   ResetBrowser();Query.Text="Reference family";Assert(shown.Count==3,"origin search");
    ResetBrowser();Query.Text="Reference loop";Assert(shown.Count==2,"search shared name");
    ResetBrowser();ScopeBy(CampaignBox,"");Assert(shown.All(c=>c.Save.Campaign=="")&&Naming.Visibility==Visibility.Collapsed,"unknown");
    ResetBrowser();

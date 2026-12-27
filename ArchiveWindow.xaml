@@ -120,10 +120,13 @@
   <TextBlock Name="Facts" TextWrapping="Wrap" Foreground="#B3C3C7" FontSize="13"/>
   <TextBlock TextTrimming="CharacterEllipsis" Name="When" Foreground="#B3C3C7" FontSize="13"/>
   <TextBlock Name="Family" Foreground="#DCBE89" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"/>
-  <StackPanel Name="Naming"><TextBlock Style="{StaticResource caption}" Text="Campaign name  ·  shared across this run"/><TextBox Name="CampaignName" MaxLength="80" ToolTip="Clear to use the default campaign ID"/></StackPanel>
+  <StackPanel Name="Naming"><TextBlock Style="{StaticResource caption}" Text="Campaign name  ·  shared across this run"/><TextBox Name="CampaignName" MaxLength="80" ToolTip="Clear to use the default campaign ID"/>
+   <TextBlock Style="{StaticResource caption}" Text="Origin name  ·  shared across this lineage"/>
+   <TextBox Name="OriginName" MaxLength="80" ToolTip="Clear to use the origin ID"/>
+  </StackPanel>
   <TextBlock Style="{StaticResource caption}" Text="Personal label"/><TextBox Name="Label" MaxLength="250"/>
   <TextBlock Style="{StaticResource caption}" Text="Tags  ·  separate with commas"/><TextBox Name="Tags" MaxLength="1000"/>
-  <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Name="Update" Content="Saved" Padding="10,4" Margin="0" FontSize="12" ToolTip="Save campaign name, label, tags and notes  •  Ctrl+S"/><TextBlock Text="Reference notes" Foreground="#ABB9BB" FontSize="12" VerticalAlignment="Center"/></DockPanel><TextBox Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="58" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
+  <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Name="Update" Content="Saved" Padding="10,4" Margin="0" FontSize="12" ToolTip="Save campaign and origin names, label, tags and notes  •  Ctrl+S"/><TextBlock Text="Reference notes" Foreground="#ABB9BB" FontSize="12" VerticalAlignment="Center"/></DockPanel><TextBox Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="58" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
 
  </StackPanel>
 </ScrollViewer>

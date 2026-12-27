@@ -2,13 +2,16 @@ using System.Text.Json;
 
 sealed partial class Library{
  void EnsureCampaigns()=>Exec("""
+CREATE TABLE IF NOT EXISTS origin_names(guid TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS campaign_names(guid TEXT PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS save_campaign(save_id INTEGER PRIMARY KEY REFERENCES saves(id), guid TEXT NOT NULL, history TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS by_campaign ON save_campaign(guid);
 """);
- public void RenameCampaign(string guid,string name){
-  if(name.Length==0)Exec("DELETE FROM campaign_names WHERE guid=$0",guid);
-  else Exec("INSERT OR REPLACE INTO campaign_names(guid,name) VALUES($0,$1)",guid,name);
+ void SaveName(Microsoft.Data.Sqlite.SqliteTransaction tx,bool origin,string guid,string name){
+  string table=origin?"origin_names":"campaign_names";
+  using var cmd=name.Length==0?Cmd($"DELETE FROM {table} WHERE guid=$0",guid)
+   :Cmd($"INSERT OR REPLACE INTO {table}(guid,name) VALUES($0,$1)",guid,name);
+  cmd.Transaction=tx;cmd.ExecuteNonQuery();
  }
  bool LinkCampaign(long id,JsonElement root,JsonElement row){
   if(!root.TryGetProperty("campaign",out var c)||c.ValueKind!=JsonValueKind.Object)return false;

@@ -8,6 +8,7 @@ record Paths(string Saves,string Framework);
 record Entry(long Id,int Slot,string Sha,long Stamp,string Detail,string Fields,int? Pattern,string Source,string Label,bool Star){
  public string Campaign {get;init;}="";
  public string History {get;init;}="";
+ public string OriginName {get;init;}="";
  public string CustomName {get;init;}="";
  public int CampaignRound=>History.Length==0?1:History.Count(c=>c==',')+2;
  public string Origin=>History.Length==0?Campaign:History.Split(',')[0];
@@ -63,17 +64,22 @@ sealed partial class Library:IDisposable{
   return c;
  }
  public void Exec(string sql,params object?[] a){using var c=Cmd(sql,a);c.ExecuteNonQuery();}
- public void Annotate(long id,string label,string tags,string notes){
+ public void Annotate(long id,string label,string tags,string notes,Entry? prior=null,string? campaign=null,string? origin=null){
   using var tx=db.BeginTransaction();
   using var c=Cmd("UPDATE saves SET label=$0 WHERE id=$1",label,id);c.Transaction=tx;
   if(c.ExecuteNonQuery()!=1)throw new InvalidDataException("Version unavailable");
   using var a=Cmd("INSERT OR REPLACE INTO annotations(save_id,tags,notes) VALUES($0,$1,$2)",id,tags,notes);
-  a.Transaction=tx;a.ExecuteNonQuery();tx.Commit();
+  a.Transaction=tx;a.ExecuteNonQuery();
+  if(prior!=null&&prior.Campaign!=""){
+   if(campaign!=null&&campaign!=prior.CustomName)SaveName(tx,false,prior.Campaign,campaign);
+   if(origin!=null&&origin!=prior.OriginName)SaveName(tx,true,prior.Origin,origin);
+  }
+  tx.Commit();
  }
  public List<Entry> List(bool bin=false){
-  using var c=Cmd("SELECT id,slot,sha,stamp,detail,fields,pattern,source,label,star, tags, notes, sc.guid, sc.history, cn.name FROM saves INDEXED BY cards LEFT JOIN annotations ON annotations.save_id=saves.id LEFT JOIN save_campaign sc ON sc.save_id=saves.id LEFT JOIN campaign_names cn ON cn.guid=sc.guid LEFT JOIN recycled b ON b.save_id=saves.id "+(bin?"WHERE b.save_id IS NOT NULL ORDER BY b.deleted_at DESC,id DESC":"WHERE b.save_id IS NULL ORDER BY stamp DESC,id DESC"));
+  using var c=Cmd("SELECT id,slot,sha,stamp,detail,fields,pattern,source,label,star, tags, notes, sc.guid, sc.history, cn.name, roots.name FROM saves INDEXED BY cards LEFT JOIN annotations ON annotations.save_id=saves.id LEFT JOIN save_campaign sc ON sc.save_id=saves.id LEFT JOIN campaign_names cn ON cn.guid=sc.guid LEFT JOIN origin_names roots ON roots.guid=CASE WHEN sc.history='' THEN sc.guid ELSE substr(sc.history,1,32) END LEFT JOIN recycled b ON b.save_id=saves.id "+(bin?"WHERE b.save_id IS NOT NULL ORDER BY b.deleted_at DESC,id DESC":"WHERE b.save_id IS NULL ORDER BY stamp DESC,id DESC"));
   using var r=c.ExecuteReader();var rows=new List<Entry>();
-  while(r.Read())rows.Add(new(r.GetInt64(0),r.GetInt32(1),r.GetString(2),r.GetInt64(3),r.GetString(4),r.GetString(5),r.IsDBNull(6)?null:r.GetInt32(6),r.GetString(7),r.GetString(8),r.GetBoolean(9)){Campaign=r.IsDBNull(12)?"":r.GetString(12),History=r.IsDBNull(13)?"":r.GetString(13),CustomName=r.IsDBNull(14)?"":r.GetString(14),Tags=r.IsDBNull(10)?"":r.GetString(10),Notes=r.IsDBNull(11)?"":r.GetString(11)});
+  while(r.Read())rows.Add(new(r.GetInt64(0),r.GetInt32(1),r.GetString(2),r.GetInt64(3),r.GetString(4),r.GetString(5),r.IsDBNull(6)?null:r.GetInt32(6),r.GetString(7),r.GetString(8),r.GetBoolean(9)){Campaign=r.IsDBNull(12)?"":r.GetString(12),History=r.IsDBNull(13)?"":r.GetString(13),OriginName=r.IsDBNull(15)?"":r.GetString(15),CustomName=r.IsDBNull(14)?"":r.GetString(14),Tags=r.IsDBNull(10)?"":r.GetString(10),Notes=r.IsDBNull(11)?"":r.GetString(11)});
   r.Close();
   // Older libraries may have fields but no stored thumbnail.
   for(int i=0;i<rows.Count;i++){

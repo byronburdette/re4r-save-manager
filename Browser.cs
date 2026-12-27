@@ -47,7 +47,7 @@ sealed class Card:INotifyPropertyChanged{
   Update(e);
  }
  public void Update(Entry e){
-  Save=e;Search=$"{e.Search} {e.CampaignTitle} {e.Campaign} {e.History} {e.Tags} {e.Notes} {Info} {Goal} {Mode}";
+  Save=e;Search=$"{e.Search} {e.CampaignTitle} {e.OriginName} {e.Campaign} {e.History} {e.Tags} {e.Notes} {Info} {Goal} {Mode}";
   PropertyChanged?.Invoke(this,new(null));
  }
 }
@@ -89,7 +89,7 @@ public partial class ArchiveWindow{
    if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F){Query.Focus();Query.SelectAll();e.Handled=true;}
    if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S){Do(()=>{});e.Handled=true;}
   };
-  foreach(var t in new[]{Label,Tags,Notes,CampaignName})t.TextChanged+=(_,_)=>{if(!rebuilding&&selected!=null){editing=true;Update.Content="Save changes";}};
+  foreach(var t in new[]{Label,Tags,Notes,CampaignName,OriginName})t.TextChanged+=(_,_)=>{if(!rebuilding&&selected!=null){editing=true;Update.Content="Save changes";}};
   Update.Click+=(_,_)=>Do(()=>{});
   Closing+=(_,e)=>{try{Commit();}catch(Exception problem){e.Cancel=true;MessageBox.Show(problem.Message,"Could not save notes");}};
   var pref=Path.Combine(lib.Root,"Browse.json");
@@ -112,11 +112,12 @@ public partial class ArchiveWindow{
   if(!editing||selected==null)return;
   var tags=string.Join(", ",Tags.Text.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase));
   var e=selected.Save with{Label=Label.Text.Trim(),Tags=tags,Notes=Notes.Text};
-  lib.Annotate(e.Id,e.Label,e.Tags,e.Notes);
-  if(e.Campaign!=""&&CampaignName.Text.Trim()!=e.CustomName){
-   e=e with{CustomName=CampaignName.Text.Trim()};
-   lib.RenameCampaign(e.Campaign,e.CustomName);
-   foreach(var c in all.Where(c=>c.Save.Campaign==e.Campaign))c.Update(c.Save with{CustomName=e.CustomName});
+  string campaign=CampaignName.Text.Trim(),origin=OriginName.Text.Trim();
+  lib.Annotate(e.Id,e.Label,e.Tags,e.Notes,e,campaign,origin);
+  if(e.Campaign!=""&&(campaign!=e.CustomName||origin!=e.OriginName)){
+   e=e with{CustomName=campaign,OriginName=origin};
+   foreach(var c in all.Where(c=>c.Save.Origin==e.Origin))
+    c.Update(c.Save with{OriginName=origin,CustomName=c.Save.Campaign==e.Campaign?campaign:c.Save.CustomName});
    rebuilding=true;
    try{CampaignOptions();}finally{rebuilding=false;}
   }
@@ -151,8 +152,8 @@ public partial class ArchiveWindow{
    var options=new List<Scope>{new(null,title)};
    foreach(var group in known.GroupBy(key)){
     var id=group.Key;
-    var named=group.FirstOrDefault(e=>e.Campaign==id&&e.CustomName!="")??group.FirstOrDefault(e=>e.CustomName!="");
-    var name=named==null?"":named.CustomName+"   ·   ";
+    var label=box==LineageBox?group.First().OriginName:group.First().CustomName;
+    var name=label==""?"":label+"   ·   ";
     var prefix=box==LineageBox?"Origin ":"Run "+group.First().CampaignRound+"   ·   ";
     options.Add(new(id,$"{name}{prefix}{id[..8]}    ({group.Count()})"));
    }
@@ -235,11 +236,12 @@ public partial class ArchiveWindow{
   Family.ToolTip=e1.Campaign==""?"No verified campaign ID for this version":string.Join("\n→ ",e1.History.Split(',',StringSplitOptions.RemoveEmptyEntries).Append(e1.Campaign));
   // Metadata can arrive while the user is already typing a note.
   if(keepDraft&&previousCampaign!=e1.Campaign){
-   rebuilding=true;CampaignName.Text=e1.CustomName;rebuilding=false;
+   rebuilding=true;CampaignName.Text=e1.CustomName;OriginName.Text=e1.OriginName;rebuilding=false;
   }
   if(!keepDraft){
   rebuilding=true;
   CampaignName.Text=e1.CustomName;
+  OriginName.Text=e1.OriginName;
   if(Label.Text!=e1.Label)Label.Text=e1.Label;
   if(Tags.Text!=e1.Tags)Tags.Text=e1.Tags;
   if(Notes.Text!=e1.Notes)Notes.Text=e1.Notes;

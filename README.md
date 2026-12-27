@@ -58,7 +58,7 @@ The app checks the corresponding on-disk slot again before recycling or permanen
 
 Keep the archive open during play with the updated ONArchive.lua installed. New Main Story save events can supply the native campaign GUID and ordered New Game Plus history. A campaign includes all branches of the same run. A lineage includes every identified run sharing the earliest campaign GUID. Playthrough is a number within that history and can repeat in other campaigns.
 
-Select a save, type a Campaign name and press Ctrl+S. Clear the name to restore the default. The name follows that GUID across slots and is included in library exports. Campaign and Lineage switch between one run and its family. Either works with the other search controls. Hover over the campaign and origin IDs in the inspector for the full chain.
+Select a save and edit Campaign name for one run or Origin name for its entire lineage. Press Ctrl+S. The names are independent even on the first playthrough. Clearing either name restores its ID in the corresponding filter. Both names are searchable and included in library exports. Campaign and Lineage switch between one run and its family. Either works with the other search controls. Hover over the campaign and origin IDs in the inspector for the full chain.
 
 Unclassified saves lack a verified identity. Loading alone does not classify an old version. Saving again can identify the new version. Save capture continues independently when identity data is unavailable.
 
