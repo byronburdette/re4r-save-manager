@@ -89,9 +89,9 @@ public partial class ArchiveWindow{
   };
   PreviewKeyDown+=(_,e)=>{
    if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.F){Query.Focus();Query.SelectAll();e.Handled=true;}
-   if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S){Do(()=>{});e.Handled=true;}
+   if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S){if(editing)Do(()=>{});e.Handled=true;}
   };
-  foreach(var t in new[]{Label,Tags,Notes,CampaignName,OriginName})t.TextChanged+=(_,_)=>{if(!rebuilding&&selected!=null){editing=true;Update.Content="Save changes";}};
+  foreach(var t in new[]{Label,Tags,Notes,CampaignName,OriginName})t.TextChanged+=(_,_)=>{if(!rebuilding&&selected!=null)CheckEdits();};
   Update.Click+=(_,_)=>Do(()=>{});
   Closing+=(_,e)=>{try{Commit();}catch(Exception problem){e.Cancel=true;MessageBox.Show(problem.Message,"Could not save notes");}};
   var pref=Path.Combine(lib.Root,"Browse.json");
@@ -110,9 +110,18 @@ public partial class ArchiveWindow{
   };
   View(useList);
  }
+ string NormalizedTags()=>string.Join(", ",Tags.Text.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase));
+ void CheckEdits(){
+  var e=Selected;
+  OriginHint.Visibility=OriginName.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+  CampaignHint.Visibility=CampaignName.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+  editing=e!=null&&(Notes.Text!=e.Notes||Label.Text.Trim()!=e.Label||NormalizedTags()!=e.Tags||
+   (e.Campaign!=""&&(CampaignName.Text.Trim()!=e.CustomName||OriginName.Text.Trim()!=e.OriginName)));
+  Update.IsEnabled=editing;
+ }
  void Commit(){
   if(!editing||selected==null)return;
-  var tags=string.Join(", ",Tags.Text.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase));
+  var tags=NormalizedTags();
   var e=selected.Save with{Label=Label.Text.Trim(),Tags=tags,Notes=Notes.Text};
   string campaign=CampaignName.Text.Trim(),origin=OriginName.Text.Trim();
   lib.Annotate(e.Id,e.Label,e.Tags,e.Notes,e,campaign,origin);
@@ -123,7 +132,7 @@ public partial class ArchiveWindow{
    rebuilding=true;
    try{CampaignOptions();}finally{rebuilding=false;}
   }
-  selected.Update(e);editing=false;Update.Content="Saved";
+  selected.Update(e);editing=false;Update.IsEnabled=false;
   rebuilding=true;
   try{Options(TagBox,"All tags",all.SelectMany(c=>c.Labels).Order(StringComparer.OrdinalIgnoreCase));}
   finally{rebuilding=false;}
@@ -198,7 +207,7 @@ public partial class ArchiveWindow{
    4=>cards.OrderBy(c=>c.Save.Slot).ThenByDescending(c=>c.Save.Stamp),
    _=>cards
   }).ToList();
-  Stars.Foreground=favorites?accent:Brushes.White;Stars.Content=favorites?"★  Favorites":"☆  Favorites";
+  Stars.Foreground=favorites?accent:Brushes.White;Stars.Tag=favorites?"\uE735":"\uE734";
   UpdateFilterBar();
   Reset.IsEnabled=favorites||tokens.Length>0||Filters.Any(b=>b.SelectedIndex>0);
   var next=shown.Find(c=>c.Save.Id==Selected?.Id)??shown.FirstOrDefault();
@@ -229,15 +238,23 @@ public partial class ArchiveWindow{
   card.Chosen=true;
   var e1=card.Save;
   Preview.Source=card.Image;Scene.Text=e1.Place;Summary.Text=e1.SlotName+"    /    "+card.ChapterLabel;
-  Evidence.Text=e1.Pattern is int n&&card.Image==null?$"Native image {n:00} unavailable":e1.Pattern is int imageId?$"Native image {imageId:00}    /    {(e1.Source=="Native menu"||e1.Source=="Menu observation"?e1.Source:"Game image table")}":"Native image pending";
+  Missing.Visibility=card.Image==null?Visibility.Visible:Visibility.Collapsed;
+  var source=e1.Source is "Native menu" or "Menu observation"?"Observed in the game menu":"Matched from the game image table";
+  PreviewArea.ToolTip=e1.Pattern is int id?$"Thumbnail {id:00}  ·  {source}\n{e1.Sha}":e1.Sha;
+  Description.Visibility=card.Goal==""?Visibility.Collapsed:Visibility.Visible;
   Description.Text=card.Goal;
   Facts.Text=card.Mode+"    ·    "+card.Info;
   var playtime=e1.Detail.Split('\n').FirstOrDefault(s=>TimeSpan.TryParse(s.Trim(),out _)&&s.Contains(':'));
   When.Text=e1.Date+(playtime==null?"":"    ·    "+playtime.Trim()+" played");
-  Description.ToolTip=e1.Detail;Facts.ToolTip=e1.Detail;Evidence.ToolTip=e1.Sha;
+  Description.ToolTip=e1.Detail;Facts.ToolTip=e1.Detail;
   Naming.Visibility=e1.Campaign==""?Visibility.Collapsed:Visibility.Visible;
-  Family.Text=e1.Campaign==""?"Campaign unclassified":$"Campaign {e1.Campaign[..8]}    /    Origin {e1.Origin[..8]}";
-  Family.ToolTip=e1.Campaign==""?"No verified campaign ID for this version":string.Join("\n→ ",e1.History.Split(',',StringSplitOptions.RemoveEmptyEntries).Append(e1.Campaign));
+  Family.Visibility=e1.Campaign==""?Visibility.Visible:Visibility.Collapsed;
+  if(e1.Campaign!=""){
+   OriginHint.Text=e1.Origin[..8];CampaignHint.Text=e1.Campaign[..8];
+   var chain=string.Join("\n→ ",e1.History.Split(',',StringSplitOptions.RemoveEmptyEntries).Append(e1.Campaign));
+   OriginName.ToolTip=$"Shared across the entire lineage\n{chain}";
+   CampaignName.ToolTip=$"Shared across this run\n{e1.Campaign}";
+  }
   // Metadata can arrive while the user is already typing a note.
   if(keepDraft&&previousCampaign!=e1.Campaign){
    rebuilding=true;CampaignName.Text=e1.CustomName;OriginName.Text=e1.OriginName;rebuilding=false;
@@ -249,21 +266,24 @@ public partial class ArchiveWindow{
   if(Label.Text!=e1.Label)Label.Text=e1.Label;
   if(Tags.Text!=e1.Tags)Tags.Text=e1.Tags;
   if(Notes.Text!=e1.Notes)Notes.Text=e1.Notes;
-  rebuilding=false;editing=false;Update.Content="Saved";
+  rebuilding=false;editing=false;Update.IsEnabled=false;
   }
+  CheckEdits();
   if(previous!=e1.Id)Inspector.ScrollToTop();
-  Star.Content=e1.Star?"★":"☆";Star.Foreground=e1.Star?accent:Brushes.White;
+  Star.Content=e1.Star?"\uE735":"\uE734";Star.Foreground=e1.Star?accent:Brushes.White;
   RemoveVersion.IsEnabled=!card.Live;
   RemoveVersion.Content=inBin?"Delete forever":"Delete";
   RemoveVersion.ToolTip=inBin?"Permanently delete this archived version":"Move to Recycle Bin  •  Delete";
+  Restore.Tag=inBin?"\uE7A7":card.Live?"\uE73E":e1.Slot==0?"\uE8B7":"\uE777";
   if(inBin){
    Restore.IsEnabled=true;Restore.Content="Recover";
-   Hint.Text="Recover returns this version to the archive. Game files stay unchanged.";
+   Hint.Visibility=Visibility.Visible;Hint.Text="Recover returns this version to the archive. Game files stay unchanged.";
    return;
   }
   Restore.IsEnabled=!card.Live&&e1.Slot>0;
   Restore.Content=card.Live?"Current version":e1.Slot==0?"Autosave • archive only":"Restore to "+e1.SlotName;
-  Hint.Text=card.Live?"This version is already in the game.":"Close RE4R and disable Steam Cloud to restore.";
+  Hint.Visibility=card.Live||e1.Slot==0?Visibility.Collapsed:Visibility.Visible;
+  Hint.Text="Close RE4R and disable Steam Cloud to restore.";
  }
  void ShowStatus()=>Status.Text=monitor is {Status.Length:>0}?monitor.Status:"Watching saves    /    Keep the archive open during play";
 }

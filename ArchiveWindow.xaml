@@ -11,10 +11,16 @@
    </Track></Grid>
   </ControlTemplate></Setter.Value></Setter>
  </Style>
+ <DataTemplate x:Key="actionIcon">
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+   <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding Tag,RelativeSource={RelativeSource AncestorType=Button}}"/>
+   <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+  </StackPanel>
+ </DataTemplate>
  <Style TargetType="Button">
   <Setter Property="Foreground" Value="#F4F4EF"/><Setter Property="Background" Value="#303A3E"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="13,9"/><Setter Property="Margin" Value="0,0,8,0"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-   <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5" x:Name="body"><ContentPresenter HorizontalAlignment="Center"/></Border>
+   <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5" x:Name="body"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value=".76"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="body" Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers>
   </ControlTemplate></Setter.Value></Setter>
  </Style>
@@ -30,7 +36,7 @@
   </ControlTemplate></Setter.Value></Setter>
  </Style>
  <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="White"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="choice" Background="#222B2E" Padding="12,8"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="choice" Property="Background" Value="#455459"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
- <Style TargetType="TextBlock" x:Key="caption"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#ABB9BB"/><Setter Property="Margin" Value="0,10,0,4"/></Style>
+ <Style TargetType="TextBlock" x:Key="caption"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#ABB9BB"/><Setter Property="Margin" Value="0,6,0,3"/></Style>
  <DataTemplate x:Key="picture">
   <Grid Background="#101619" ClipToBounds="True">
    <TextBlock Text="Image pending" Foreground="#93A1A5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -74,10 +80,10 @@
 </Window.Resources>
 <Grid Margin="24,13,16,10" UseLayoutRounding="True">
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-<DockPanel Margin="0,0,0,11"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Name="EmptyBin" Content="Empty bin" Foreground="#FFB5A1" Visibility="Collapsed"/>
-<Button Name="Bin" Content="Recycle Bin"/>
-<Button Name="Backup" Content="Create Full Backup" ToolTip="Copy and verify the complete live save folder"/><Button Name="Export" Content="Export library"/>
-<Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" FontFamily="Segoe MDL2 Assets" FontSize="16" Content="&#xE713;" Width="38" Padding="0,10,0,0"/>
+<DockPanel Margin="0,0,0,11"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Name="EmptyBin" Tag="&#xE74D;" ContentTemplate="{StaticResource actionIcon}" Content="Empty bin" Foreground="#FFB5A1" Visibility="Collapsed"/>
+<Button Name="Bin" Tag="&#xE74D;" ContentTemplate="{StaticResource actionIcon}" Content="Recycle Bin"/>
+<Button Name="Backup" Tag="&#xE8F1;" ContentTemplate="{StaticResource actionIcon}" Content="Create Full Backup" ToolTip="Copy and verify the complete live save folder"/><Button Name="Export" Tag="&#xEDE1;" ContentTemplate="{StaticResource actionIcon}" Content="Export library"/>
+<Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" FontFamily="Segoe MDL2 Assets" FontSize="16" Content="&#xE713;" Width="38" Padding="0"/>
 <Popup Name="SettingsPopup" PlacementTarget="{Binding ElementName=SettingsButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True" VerticalOffset="6">
  <Border Background="#20292C" CornerRadius="6" BorderThickness="1" BorderBrush="#47575B" Padding="16" Width="265">
   <StackPanel><TextBlock Text="Game integration" FontWeight="SemiBold" Foreground="#DCBE89" FontSize="15"/>
@@ -96,9 +102,9 @@
   <ComboBox Grid.Column="3" Name="CampaignBox" Margin="0" ToolTip="One playthrough, including its branches"/>
  </Grid>
  <DockPanel Height="36" Margin="0,9,0,0">
-  <Button DockPanel.Dock="Right" Name="Reset" Content="Clear filters" Padding="12,7" Margin="8,0,0,0" Background="#20282B"/>
-  <Button DockPanel.Dock="Right" Name="MoreFilters" Padding="12,7" Margin="8,0,0,0" Width="120" Content="Filters  ▾"/>
-  <Button DockPanel.Dock="Right" Name="Stars" Content="☆  Favorites" Padding="12,7" Margin="10,0,0,0"/>
+  <Button DockPanel.Dock="Right" Name="Reset" Tag="&#xE894;" ContentTemplate="{StaticResource actionIcon}" Content="Clear filters" Padding="12,7" Margin="8,0,0,0" Background="#20282B"/>
+  <Button DockPanel.Dock="Right" Name="MoreFilters" Tag="&#xE71C;" ContentTemplate="{StaticResource actionIcon}" Padding="12,7" Margin="8,0,0,0" Width="133" Content="Filters  ▾"/>
+  <Button DockPanel.Dock="Right" Name="Stars" Tag="&#xE734;" ContentTemplate="{StaticResource actionIcon}" Content="Favorites" Padding="12,7" Margin="10,0,0,0"/>
   <Grid><TextBox Name="Query" Padding="35,6,64,6" VerticalContentAlignment="Center"/><TextBlock Text="Search saves, locations, tags and notes" Margin="36,0,70,0" Foreground="#96A5AA" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=Query}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE721;" Foreground="#B2C1C3" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
    <TextBlock Text="Ctrl + F" HorizontalAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="#94A3A6" FontSize="12" IsHitTestVisible="False"/></Grid>
  </DockPanel>
@@ -121,8 +127,8 @@
  <WrapPanel Name="Chips" Visibility="Collapsed" Margin="0,3,0,0"/>
  <Border BorderBrush="#334043" BorderThickness="0,1,0,0" Margin="0,11,0,0" Padding="0,9,0,10">
   <DockPanel Height="34">
-   <Button DockPanel.Dock="Right" Name="ListView" Content="☰  List" Margin="0" Padding="13,6"/>
-   <Button DockPanel.Dock="Right" Name="GridView" Content="▦  Grid" Margin="0,0,3,0" Padding="13,6"/>
+   <Button DockPanel.Dock="Right" Name="ListView" Tag="&#xEA37;" ContentTemplate="{StaticResource actionIcon}" Content="List" Margin="0" Padding="13,6"/>
+   <Button DockPanel.Dock="Right" Name="GridView" Tag="&#xE80A;" ContentTemplate="{StaticResource actionIcon}" Content="Grid" Margin="0,0,3,0" Padding="13,6"/>
    <StackPanel Name="ScaleTools" DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,17,0">
     <TextBlock FontSize="12" Text="Thumbnail size" VerticalAlignment="Center" Foreground="#ACBBBC"/>
     <Slider Name="Zoom" Width="110" Margin="10,0,0,0" Minimum="180" Maximum="380" Value="253" VerticalAlignment="Center" ToolTip="Thumbnail size" IsMoveToPointEnabled="True">
@@ -154,31 +160,60 @@
  </DataTemplate></ListBox.ItemTemplate>
 </ListBox>
 <TextBlock Name="Empty" Text="No saves match these filters." Visibility="Collapsed" Foreground="#B7C3C4" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="18"/>
-<Border Grid.Column="1" Background="#192124" Margin="14,0,8,0" CornerRadius="6" Padding="15">
+<Border Grid.Column="1" Background="#192124" Margin="14,0,8,0" CornerRadius="6" Padding="13">
 <Grid Name="Panel"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <ScrollViewer Name="Inspector" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
- <StackPanel Margin="0,0,5,0">
-  <Image Name="Preview" Stretch="Uniform" MaxHeight="146"/>
-  <TextBlock Name="Evidence" Foreground="#A4B4B8" FontSize="11" Margin="0,4,0,4"/>
-  <DockPanel><Button Name="Star" DockPanel.Dock="Right" Padding="8,0" FontSize="20" Margin="0" ToolTip="Toggle favorite"/><TextBlock Name="Summary" Foreground="#DCBE89" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/></DockPanel>
-  <TextBlock Name="Scene" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
-  <TextBlock Name="Description" Foreground="#D1DADD" TextWrapping="Wrap" Margin="0,1,0,6"/>
-  <TextBlock Name="Facts" TextWrapping="Wrap" Foreground="#B3C3C7" FontSize="13"/>
-  <TextBlock TextTrimming="CharacterEllipsis" Name="When" Foreground="#B3C3C7" FontSize="13"/>
-  <TextBlock Name="Family" Foreground="#DCBE89" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"/>
-  <StackPanel Name="Naming"><TextBlock Style="{StaticResource caption}" Text="Campaign name  ·  shared across this run"/><TextBox Name="CampaignName" MaxLength="80" ToolTip="Clear to use the default campaign ID"/>
-   <TextBlock Style="{StaticResource caption}" Text="Origin name  ·  shared across this lineage"/>
-   <TextBox Name="OriginName" MaxLength="80" ToolTip="Clear to use the origin ID"/>
-  </StackPanel>
-  <TextBlock Style="{StaticResource caption}" Text="Personal label"/><TextBox Name="Label" MaxLength="250"/>
-  <TextBlock Style="{StaticResource caption}" Text="Tags  ·  separate with commas"/><TextBox Name="Tags" MaxLength="1000"/>
-  <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Name="Update" Content="Saved" Padding="10,4" Margin="0" FontSize="12" ToolTip="Save campaign and origin names, label, tags and notes  •  Ctrl+S"/><TextBlock Text="Reference notes" Foreground="#ABB9BB" FontSize="12" VerticalAlignment="Center"/></DockPanel><TextBox Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="58" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
-
+ <StackPanel Margin="0,0,6,0">
+  <StackPanel.Resources>
+   <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Padding" Value="9,5"/></Style>
+  </StackPanel.Resources>
+  <Grid Background="#101619" ClipToBounds="True" Height="128" Name="PreviewArea">
+   <TextBlock Name="Missing" Text="Preview unavailable" Foreground="#94A3A6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+   <Image Name="Preview" Stretch="UniformToFill"/>
+   <Border Height="58" VerticalAlignment="Bottom">
+    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00101517" Offset="0"/><GradientStop Color="#F5101517" Offset="1"/></LinearGradientBrush></Border.Background>
+   </Border>
+   <TextBlock Name="Summary" Foreground="#FFE1A7" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Bottom" Margin="10,0,8,8"/>
+   <Button Name="Star" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#DB121A1D" Width="32" Height="32" Padding="0" FontFamily="Segoe MDL2 Assets" FontSize="17" Margin="7" ToolTip="Toggle favorite" AutomationProperties.Name="Toggle favorite"/>
+  </Grid>
+  <TextBlock Name="Scene" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,7,0,0"/>
+  <TextBlock Name="Description" Foreground="#D1DADD" TextWrapping="Wrap" Margin="0,0,0,5"/>
+  <TextBlock Name="Facts" TextWrapping="Wrap" Foreground="#B3C3C7" FontSize="12"/>
+  <TextBlock TextTrimming="CharacterEllipsis" Name="When" Foreground="#B3C3C7" FontSize="12" Margin="0,2,0,0"/>
+  <Border Height="1" Background="#374347" Margin="0,8,0,0"/>
+  <TextBlock Name="Family" Foreground="#DCBE89" TextWrapping="Wrap" FontSize="12" Margin="0,9,0,0" Text="Campaign unclassified"/>
+  <Grid Name="Naming">
+   <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="9"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <StackPanel>
+    <TextBlock Style="{StaticResource caption}" Text="Origin name" Foreground="#DCBE89"/>
+    <Grid><TextBox Name="OriginName" MaxLength="80" AutomationProperties.Name="Origin name"/>
+     <TextBlock Name="OriginHint" IsHitTestVisible="False" Margin="11,0" VerticalAlignment="Center" Foreground="#94A3A6" FontSize="12"/>
+    </Grid>
+   </StackPanel>
+   <StackPanel Grid.Column="2">
+    <TextBlock Style="{StaticResource caption}" Text="Campaign name" Foreground="#DCBE89"/>
+    <Grid><TextBox Name="CampaignName" MaxLength="80" AutomationProperties.Name="Campaign name"/>
+     <TextBlock Name="CampaignHint" IsHitTestVisible="False" Margin="11,0" VerticalAlignment="Center" Foreground="#94A3A6" FontSize="12"/>
+    </Grid>
+   </StackPanel>
+  </Grid>
+  <TextBlock Style="{StaticResource caption}" Text="Personal label"/><TextBox Name="Label" MaxLength="250" AutomationProperties.Name="Personal label"/>
+  <DockPanel Margin="0,6,0,3"><TextBlock Text="Separate with commas" Foreground="#94A3A6" FontSize="11" DockPanel.Dock="Right"/><TextBlock Text="Tags" Foreground="#ABB9BB" FontSize="12"/></DockPanel>
+  <TextBox Name="Tags" MaxLength="1000" AutomationProperties.Name="Tags"/>
+  <TextBlock Style="{StaticResource caption}" Text="Reference notes"/>
+  <TextBox Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Reference notes"/>
  </StackPanel>
 </ScrollViewer>
-<StackPanel Grid.Row="1" Margin="0,8,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-<Button Name="Restore" Background="#DCBE89" Foreground="#14191C" FontWeight="SemiBold" Margin="0"/>
-<Button Grid.Column="1" Name="RemoveVersion" Content="Delete" Padding="10,9" Foreground="#FFB5A1" Margin="6,0,0,0"/>
+<StackPanel Grid.Row="1" Margin="0,8,0,0">
+  <Button Name="Update" Tag="&#xE74E;" ContentTemplate="{StaticResource actionIcon}" Content="Save changes" IsEnabled="False" Padding="10,7" Margin="0,0,0,7" FontWeight="SemiBold" ToolTip="Save changes to the archive  •  Ctrl+S" >
+   <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="#A9D6C2"/><Setter Property="Foreground" Value="#111B19"/>
+    <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Background" Value="#374649"/><Setter Property="Foreground" Value="#D0DADC"/></Trigger></Style.Triggers>
+   </Style></Button.Style>
+  </Button>
+  <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<Button Name="Restore" Tag="&#xE7A7;" ContentTemplate="{StaticResource actionIcon}" Background="#DCBE89" Foreground="#14191C" FontWeight="SemiBold" Margin="0"/>
+<Button Grid.Column="1" Name="RemoveVersion" Tag="&#xE74D;" ContentTemplate="{StaticResource actionIcon}" Content="Delete" Padding="10,9" Foreground="#FFB5A1" Margin="6,0,0,0"/>
 </Grid><TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#AEBBC0" FontSize="12" Margin="0,5,0,0"/></StackPanel>
 </Grid></Border>
 </Grid>

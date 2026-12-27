@@ -53,6 +53,7 @@ public partial class ArchiveWindow{
  }
  void BinHeader(){
   int count=lib.BinCount();
+  Bin.Tag=inBin?"\uE72B":"\uE74D";
   Bin.Content=inBin?"Back to archive":$"Recycle Bin  ({count})";
   BrowserTitle.Text=inBin?"Recycle Bin":"Save archive";
   EmptyBin.Visibility=inBin?Visibility.Visible:Visibility.Collapsed;

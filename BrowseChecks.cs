@@ -49,7 +49,9 @@ public partial class ArchiveWindow{
    OriginName.Text="Reference family";DoTestCommit();
    Assert(shown.Count==3&&shown.All(c=>c.Save.OriginName=="Reference family"),"shared origin name");
    Assert(shown.Single(c=>c.Save.Slot==6).Save.CustomName!="Reference loop","distinct child names");
-   Snapshot("Family");
+   Notes.Text+="Test annotation";Assert(Update.IsEnabled,"dirty notes");
+   Snapshot("Family");Notes.Text=selected!.Save.Notes;Assert(!Update.IsEnabled,"reverted");
+
    RunBox.SelectedItem="Playthrough 3";Assert(shown.Count==1,"lineage intersection");
    ResetBrowser();Query.Text="Reference family";Assert(shown.Count==3,"origin search");
    ResetBrowser();Query.Text="Reference loop";Assert(shown.Count==2,"search shared name");
@@ -59,11 +61,15 @@ public partial class ArchiveWindow{
   int n=columns;Zoom.Value=375;Layout();Assert(columns<n,"resize");Zoom.Value=253;
   var original=selected!;var old=original.Save;
   try{
+   Assert(!Update.IsEnabled,"no edits");
+   Notes.Text=old.Notes+"x";Assert(Update.IsEnabled,"notes edited");
+   Notes.Text=old.Notes;Assert(!Update.IsEnabled,"notes reverted");
    Tags.Text="interior, Combat, combat";Notes.Text="Test sight lines\nLeft stairwell";Label.Text="Test capture";
    RefreshList();Assert(Notes.Text.Contains("stairwell")&&editing,"draft during capture");
    var second=shown.First(c=>c.Save.Id!=old.Id);SelectCard(second);Assert(TagBox.Items.Contains("Combat"),"tag available after switching");
    SelectCard(shown.Single(c=>c.Save.Id==old.Id));Assert(Notes.Text.Contains("stairwell"),"draft saved after switching");
    DoTestCommit();
+   Assert(!Update.IsEnabled,"disabled after saving");
    var rec=lib.List().Single(e=>e.Id==old.Id);
    Assert(rec.Tags=="interior, Combat"&&rec.Notes.Contains("stairwell")&&rec.Label==Label.Text,"saved");
    Query.Text="sight Combat";Assert(shown.Count==1,"keyword search");Query.Clear();
@@ -73,6 +79,7 @@ public partial class ArchiveWindow{
    SlotBox.SelectedItem="Slot 13";Assert(shown.All(c=>c.Save.Slot==13)&&shown.Count>0,"slot");
    Assert(Chips.Children.Count==5&&FilterPanel.Visibility==Visibility.Collapsed,"collapsed filters");
    Click(MoreFilters);Width=990;Height=620;Snapshot("Filters");
+   Assert(Update.TranslatePoint(new Point(),Panel).Y+Update.ActualHeight<=Panel.ActualHeight&&Update.ActualHeight>0,"save button stays visible");
    Assert(FilterPanel.Visibility==Visibility.Visible&&Rows.ActualHeight>180,"expanded at minimum");
    Click(MoreFilters);
    Click((System.Windows.Controls.Button)Chips.Children[0]);
