@@ -1,17 +1,19 @@
 using System.IO;
 using System.Text.Json;
 static class Checks{
- public static int Run(string app){
+ public static int Run(string app,bool syntheticLibrary=false){
   string root=Path.Combine(app,"Tests",Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(root);
   var paths=new Paths(Path.Combine(root,"saves"),Path.Combine(root,"framework"));
   foreach(var p in new[]{paths.Saves,Path.Combine(paths.Framework,"autorun"),Path.Combine(paths.Framework,"data")})Directory.CreateDirectory(p);
-  foreach(var f in new[]{"Archive.sqlite","Observer.lua"})File.Copy(Path.Combine(app,f),Path.Combine(root,f));
+  File.Copy(Path.Combine(app,"Observer.lua"),Path.Combine(root,"Observer.lua"));
+  if(syntheticLibrary)Bootstrap.Create(app,root,true);
+  else File.Copy(Path.Combine(app,"Archive.sqlite"),Path.Combine(root,"Archive.sqlite"));
   using var lib=new Library(root,paths);
   void Check(bool value){if(!value)throw new Exception("Check failed");}
   var records=lib.List();
   var reference=Path.Combine(app,"Result.json");
-  if(File.Exists(reference)){
+  if(!syntheticLibrary&&File.Exists(reference)){
    using var report=JsonDocument.Parse(File.ReadAllText(reference));
    var seen=new HashSet<int>();
    foreach(var ch in report.RootElement.GetProperty("matrix").EnumerateObject()){
@@ -33,9 +35,9 @@ static class Checks{
   using var db=new Microsoft.Data.Sqlite.SqliteConnection("Data Source="+Path.Combine(root,"Archive.sqlite")+";Pooling=False");
   db.Open();using var cmd=db.CreateCommand();
   byte[] Bytes(Entry e){cmd.CommandText="select bytes from saves where id="+e.Id;return (byte[])cmd.ExecuteScalar()!;}
-  if(File.Exists(Path.Combine(app,"browser.check")))new ArchiveWindow(lib).BrowserChecks();
+  if(syntheticLibrary||File.Exists(Path.Combine(app,"browser.check")))new ArchiveWindow(lib).BrowserChecks();
   var replay=Path.Combine(app,"Replay");
-  if(Directory.Exists(replay)){
+  if(!syntheticLibrary&&Directory.Exists(replay)){
    foreach(var f in Directory.GetFiles(replay,"ONRows*.json"))File.Copy(f,Path.Combine(paths.Framework,"data",Path.GetFileName(f)));
    foreach(var v in records.Where(e=>e.Id>=20&&e.Id<=24))Library.Write(lib.Name(v.Slot),Bytes(v),v.Stamp);
    lib.Scan();Check(lib.Feed());
@@ -60,6 +62,14 @@ static class Checks{
   }
   Check(lib.List().Count==records.Count+50);
   b[^2]=133;Library.Write(target,b);
+  // A paused writer can expose a correct header and complete block count.
+  var unfinished=(byte[])b.Clone();unfinished[^10]^=27;
+  using(var writer=new FileStream(target,FileMode.Create,FileAccess.Write,FileShare.ReadWrite)){
+   writer.Write(unfinished);writer.Flush(true);
+   lib.Scan(true);
+   Check(!lib.List().Any(e=>e.Sha==Library.Hash(unfinished))&&lib.Warning.Contains("Slot 13"));
+   writer.Position=0;writer.Write(b);writer.Flush(true);
+  }
   var first=lib.Prepare(original);
   Check(!first.Archived&&first.Message.Contains("will be archived"));
   Check(lib.List().Count==records.Count+50);
@@ -80,6 +90,20 @@ static class Checks{
   try{lib.Restore(stale);throw new Exception("Stale confirmation accepted");}catch(IOException){}
   Check(Library.Hash(File.ReadAllBytes(target))==other.Sha);
   Library.Write(target,Bytes(other),other.Stamp);
+  // Simulate interruptions before and after the atomic move, then a blocked menu write.
+  var pending=Path.Combine(root,"restore-pending.json");
+  var menu=Path.Combine(paths.Framework,"data","ONArchive13.json");
+  void IntentFor(Entry entry)=>Library.Write(pending,JsonSerializer.SerializeToUtf8Bytes(new{entry.Slot,entry.Sha,entry.Stamp}));
+  var prior=File.ReadAllBytes(menu);
+  IntentFor(original);
+  using(var restart=new Library(root,paths))restart.RecoverRestore();
+  Check(!File.Exists(pending)&&prior.SequenceEqual(File.ReadAllBytes(menu))&&Library.Hash(File.ReadAllBytes(target))==other.Sha);
+  IntentFor(other);File.Delete(menu);Directory.CreateDirectory(menu);
+  try{lib.RecoverRestore();throw new Exception("Blocked menu write accepted");}catch(IOException){}
+  Check(File.Exists(pending));
+  Directory.Delete(menu);
+  using(var restart=new Library(root,paths)){restart.RecoverRestore();restart.RecoverRestore();}
+  Check(!File.Exists(pending)&&prior.SequenceEqual(File.ReadAllBytes(menu)));
   var sub=Directory.CreateDirectory(Path.Combine(paths.Saves,"sub"));
   File.WriteAllText(Path.Combine(sub.FullName,"test.txt"),"extra");
   var backup=lib.FullBackup();
@@ -106,6 +130,9 @@ static class Checks{
   lib.Restore(lib.Prepare(other));
   // Three rapid overwrites were captured before the event reader ran.
   var dataDir=Path.Combine(paths.Framework,"data");
+  var invalid=Path.Combine(dataDir,"ONMeta31.json");
+  Library.Write(invalid,"{\"revision\":2,\"row\":{}}"u8.ToArray(),DateTime.UtcNow.AddMinutes(-3).Ticks);
+  Check(!lib.CaptureEvents()&&lib.Warning.Contains("ONMeta31"));
   var testStart=DateTime.UtcNow.AddSeconds(-40);
   for(int j=0;j<3;j++){
    var sampleBytes=Bytes(original);sampleBytes[^8]=(byte)(231+j);
@@ -124,6 +151,7 @@ static class Checks{
   Library.Write(Path.Combine(dataDir,"ONRows0.json"),early);
   Check(!lib.Feed());
   Check(lib.CaptureEvents());Check(!lib.CaptureEvents());
+  File.Delete(invalid);lib.CaptureEvents();Check(!lib.Warning.Contains("ONMeta31"));
   var captured=lib.List().Where(v=>v.Stamp>=testStart.Ticks&&v.Stamp<=testStart.AddMilliseconds(1200).Ticks).OrderBy(v=>v.Stamp).ToList();
   Check(captured.Count==3&&captured.All(e=>e.Pattern==21&&e.Source=="Save event"&&e.Mode=="PROFESSIONAL"));
   Check(captured[0].Campaign.Length==32&&captured.Skip(1).All(e=>e.Campaign==""));
@@ -175,9 +203,15 @@ static class Checks{
   Check(lib.List().Count==initial+25);
   lib.Restore(lib.Prepare(other));
   lib.Export(Path.Combine(root,"export.sqlite"));
+  lib.Exec("UPDATE saves SET fields='{' WHERE id=$0",original.Id);
+  Check(lib.List().Single(v=>v.Id==original.Id).Fields=="");
   lib.Exec("UPDATE saves SET bytes=zeroblob(50) WHERE id=$0",original.Id);
   try{lib.Restore(lib.Prepare(original));throw new Exception("Corruption accepted");}catch(InvalidDataException){}
   Check(Library.Hash(File.ReadAllBytes(target))==other.Sha);
+  var rejected=Path.Combine(root,"corrupt-export.sqlite");
+  try{lib.Export(rejected);throw new Exception("Corrupt export accepted");}catch(InvalidDataException){}
+  Check(!File.Exists(rejected));
+  lib.Exec("UPDATE pictures SET png=zeroblob(20) WHERE pattern=5");
   var w=new ArchiveWindow(lib);w.Measure(new System.Windows.Size(1160,800));w.Arrange(new System.Windows.Rect(0,0,1160,800));w.UpdateLayout();w.Close();
   File.WriteAllText(Path.Combine(app,"test.log"),"PASS "+root);
   return 0;

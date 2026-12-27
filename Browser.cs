@@ -214,6 +214,7 @@ public partial class ArchiveWindow{
   bool keepDraft=editing&&card!=null&&Selected?.Id==card.Save.Id;
   if(!keepDraft)try{Commit();}catch(Exception e){Status.Text=e.Message;return;}
   long? previous=Selected?.Id;
+  var previousCampaign=Selected?.Campaign;
   if(selected!=null)selected.Chosen=false;
   selected=card;
   Panel.Visibility=card==null?Visibility.Collapsed:Visibility.Visible;
@@ -221,7 +222,7 @@ public partial class ArchiveWindow{
   card.Chosen=true;
   var e1=card.Save;
   Preview.Source=card.Image;Scene.Text=e1.Place;Summary.Text=e1.SlotName+"    /    "+card.ChapterLabel;
-  Evidence.Text=e1.Pattern is int n?$"Native image {n:00}    /    {(e1.Source=="Native menu"||e1.Source=="Menu observation"?e1.Source:"Game image table")}":"Native image pending";
+  Evidence.Text=e1.Pattern is int n&&card.Image==null?$"Native image {n:00} unavailable":e1.Pattern is int imageId?$"Native image {imageId:00}    /    {(e1.Source=="Native menu"||e1.Source=="Menu observation"?e1.Source:"Game image table")}":"Native image pending";
   Description.Text=card.Goal;
   Facts.Text=card.Mode+"    ·    "+card.Info;
   var playtime=e1.Detail.Split('\n').FirstOrDefault(s=>TimeSpan.TryParse(s.Trim(),out _)&&s.Contains(':'));
@@ -230,6 +231,10 @@ public partial class ArchiveWindow{
   Naming.Visibility=e1.Campaign==""?Visibility.Collapsed:Visibility.Visible;
   Family.Text=e1.Campaign==""?"Campaign unclassified":$"Campaign {e1.Campaign[..8]}    /    Origin {e1.Origin[..8]}";
   Family.ToolTip=e1.Campaign==""?"No verified campaign ID for this version":string.Join("\n→ ",e1.History.Split(',',StringSplitOptions.RemoveEmptyEntries).Append(e1.Campaign));
+  // Metadata can arrive while the user is already typing a note.
+  if(keepDraft&&previousCampaign!=e1.Campaign){
+   rebuilding=true;CampaignName.Text=e1.CustomName;rebuilding=false;
+  }
   if(!keepDraft){
   rebuilding=true;
   CampaignName.Text=e1.CustomName;

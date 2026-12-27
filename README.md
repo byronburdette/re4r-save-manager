@@ -2,6 +2,40 @@
 
 Run RE4Archive.exe on Windows with .NET 11 Desktop Runtime. Keep it open while playing. Minimize it to keep capturing. Closing it stops capture. A background thread listens for file changes independently of the window, checks the configured save folder roughly every 100 ms and periodically rechecks file contents. It reads changed files twice and validates the header and observed PC block size. A failed slot is retried independently. The status line reports capture issues. This does not prove a file will load. It cannot recover a save overwritten before capture or while closed. No waiting or confirmation is required when you save in RE4R. The watcher records distinct file contents per slot.
 
+## Build and test on Windows
+
+Use the .NET 11 SDK with Windows Desktop support. Close RE4R for the restore checks. From the repository root in PowerShell, run
+
+~~~powershell
+dotnet build -c Release
+Set-Location .\bin\Release\net11.0-windows
+$test = Start-Process .\RE4Archive.exe -ArgumentList '--self-test' -Wait -PassThru
+Get-Content .\test.log
+if ($test.ExitCode) { throw 'Self-test failed' }
+~~~
+
+The self-test uses synthetic buffers in a new Tests subdirectory. It exercises the browser, monitoring, duplicate handling, interrupted restores, and export verification. Never put test files in a game folder. The separate developer option --test requires a specific private regression fixture.
+
+## First launch from source
+
+Use a separate writable installation folder for the build output. Your library, machine configuration, game files and native artwork are excluded from this repository. If you already have a verified export, use the portable library instructions below. For a new library, optionally place your own native atlas images in Pictures, named 00.png through 31.png by pattern number. Missing artwork leaves blank previews. Run the following once from the installation folder.
+
+~~~powershell
+$init = Start-Process .\RE4Archive.exe -ArgumentList '--init' -Wait -PassThru
+if ($init.ExitCode) { Get-Content .\test.log; throw 'Initialization failed' }
+~~~
+
+Initialization refuses to overwrite Archive.sqlite. Create Paths.json beside the executable using your actual local directories. The Saves directory should contain the numbered main story files. Framework points to the reframework directory containing autorun and data.
+
+~~~json
+{
+  "Saves": "D:/Steam/userdata/YOUR_ACCOUNT/2050650/remote/win64_save",
+  "Framework": "D:/SteamLibrary/steamapps/common/YOUR_GAME_DIRECTORY/reframework"
+}
+~~~
+
+Start RE4Archive.exe normally. Keep a separate verified backup before first use. Steam Cloud should stay disabled for restores. This is an unofficial utility for a specific PC game build.
+
 ## Find a reference
 
 Use Grid for native thumbnails and List for a compact timeline. The size slider changes how many thumbnails fit per row. The app remembers the view, size and sort order in Browse.json on this computer.

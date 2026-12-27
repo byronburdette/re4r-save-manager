@@ -49,10 +49,14 @@ public partial class ArchiveWindow:Window{
  void Do(Action a){
   try{lock(lib){Commit();a();RefreshList();}}catch(Exception e){MessageBox.Show(e.Message,"Archive");}
  }
+ readonly HashSet<int> missingPictures=new();
  BitmapImage? Photo(int? n){
   if(n is not int id)return null;
-  if(!pics.TryGetValue(id,out var image)){
+  if(missingPictures.Contains(id))return null;
+  if(!pics.TryGetValue(id,out var image))try{
    using var s=new MemoryStream(lib.Picture(id));image=new();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.StreamSource=s;image.EndInit();image.Freeze();pics[id]=image;
+  }catch(Exception ex)when(ex is InvalidDataException or IOException or NotSupportedException or ArgumentException or FormatException or System.Runtime.InteropServices.COMException){
+   missingPictures.Add(id);return null;
   }
   return image;
  }
@@ -61,6 +65,8 @@ public partial class ArchiveWindow:Window{
    SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
    var root=AppContext.BaseDirectory;
    if(args.Length==1&&args[0]=="--test")return Checks.Run(root);
+   if(args.Length==1&&args[0]=="--self-test")return Checks.Run(root,true);
+   if(args.Length==1&&args[0]=="--init"){Bootstrap.Create(root,root,false);return 0;}
    using var mutex=new Mutex(true,@"Local\ONRE4Archive",out bool first);
    if(!first)throw new IOException("Archive is already open.");
    using var lib=new Library(root,JsonSerializer.Deserialize<Paths>(File.ReadAllText(Path.Combine(root,"Paths.json")))!);

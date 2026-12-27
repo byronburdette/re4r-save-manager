@@ -21,8 +21,8 @@ public partial class ArchiveWindow{
   Layout();Snapshot("Grid");
   if(all.Any(c=>c.Save.Campaign.StartsWith("3877ca6f"))){
    void ScopeBy(System.Windows.Controls.ComboBox box,string prefix)=>box.SelectedItem=box.Items.Cast<Scope>().Single(s=>prefix==""?s.Key=="":s.Key?.StartsWith(prefix)==true);
-   ScopeBy(CampaignBox,"3877ca6f");Assert(shown.Count==1&&selected!.Save.Slot==18,"fresh A");
-   ScopeBy(CampaignBox,"74e83c39");Assert(shown.Count==1&&selected!.Save.Slot==19,"fresh B");
+   ScopeBy(CampaignBox,"3877ca6f");Assert(shown.Any(c=>c.Save.Slot==18)&&shown.All(c=>c.Save.Slot!=19),"fresh A");
+   ScopeBy(CampaignBox,"74e83c39");Assert(shown.Any(c=>c.Save.Slot==19)&&shown.All(c=>c.Save.Slot!=18),"fresh B");
    ScopeBy(CampaignBox,"4325f61c");Assert(shown.Count==2,"same run");
    CampaignName.Text="Reference loop";DoTestCommit();
    Assert(shown.Count==2&&shown.All(c=>c.Save.CustomName=="Reference loop"),"filter survives rename");

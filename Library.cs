@@ -78,7 +78,9 @@ sealed partial class Library:IDisposable{
   // Older libraries may have fields but no stored thumbnail.
   for(int i=0;i<rows.Count;i++){
    var e=rows[i];
-   if(e.Pattern==null&&e.Fields!=""&&ThumbnailMap.Resolve(JsonSerializer.Deserialize<JsonElement>(e.Fields)) is int id)
+   if(e.Fields=="")continue;
+   if(!TryFields(e.Fields,e.Slot,out var parsed)){rows[i]=e with{Fields=""};continue;}
+   if(e.Pattern==null&&ThumbnailMap.Resolve(parsed) is int id)
     rows[i]=e with{Pattern=id};
   }
   // Derive only evidence-backed display values. Keep the exact file description separate.
@@ -154,6 +156,13 @@ sealed partial class Library:IDisposable{
    var second=Read(f.FullName,false);
    if(second.stamp!=t||!second.bytes.AsSpan().SequenceEqual(b))throw new IOException("Save in progress");
    var changed=current.GetValueOrDefault(i)!=(t,h);
+   // Two reads can agree while the game is paused halfway through a write.
+   // Probe only at commit time, releasing the handle before any database work.
+   if(changed){
+    using var probe=File.OpenHandle(f.FullName,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
+    if(RandomAccess.GetLength(probe)!=b.Length||File.GetLastWriteTimeUtc(probe).Ticks!=t)
+     throw new IOException("Save still changing");
+   }
    if(changed){
     if(!Put(i,t,b,h))Fetch(i,h);
     current[i]=(t,h);
@@ -290,7 +299,7 @@ sealed partial class Library:IDisposable{
    using var r=cmd.ExecuteReader();
    if(!r.Read())throw new InvalidDataException("Missing restore record");
    var fields=r.GetString(0);var detail=r.GetString(1);
-   object payload=fields!=""&&detail!=""?new {slot=intent.Slot,stamp=(new DateTime(intent.Stamp,DateTimeKind.Utc).ToLocalTime().Ticks/10000000).ToString(),detail,row=JsonSerializer.Deserialize<JsonElement>(fields)}:new {slot=-1};
+   object payload=TryFields(fields,intent.Slot,out var validated)&&detail!=""?new {slot=intent.Slot,stamp=(new DateTime(intent.Stamp,DateTimeKind.Utc).ToLocalTime().Ticks/10000000).ToString(),detail,row=validated}:new {slot=-1};
    try{Write(Data($"ONArchive{intent.Slot}.json"),JsonSerializer.SerializeToUtf8Bytes(payload));}
    catch(Exception ex){throw new IOException("Save restored. Menu update pending. Close RE4R and retry the archive. "+ex.Message,ex);}
   }
@@ -301,7 +310,7 @@ sealed partial class Library:IDisposable{
  JsonDocument? Report(FileInfo file,int key){
   try{
    var doc=JsonDocument.Parse(File.ReadAllBytes(file.FullName));
-   if(doc.RootElement.ValueKind!=JsonValueKind.Object){doc.Dispose();throw new JsonException();}
+   if(!ValidReport(doc.RootElement,key)){doc.Dispose();throw new JsonException();}
    issues.Remove(key);return doc;
   }catch(Exception e)when(e is JsonException or IOException or UnauthorizedAccessException){
    issues[key]="Retrying incomplete metadata • "+file.Name;return null;
@@ -317,10 +326,12 @@ sealed partial class Library:IDisposable{
   bool changed=false;
   var folder=Data("");
   if(!Directory.Exists(folder))return false;
+  foreach(var key in issues.Keys.Where(k=>k>=100&&k<132).ToArray())
+   if(!File.Exists(Data($"ONMeta{key-100:00}.json")))issues.Remove(key);
   foreach(var path in Directory.EnumerateFiles(folder,"ONMeta??.json")){
    var f=new FileInfo(path);long tick=f.LastWriteTimeUtc.Ticks;
    if(feeds.GetValueOrDefault(path)==tick)continue;
-   if(!int.TryParse(Path.GetFileNameWithoutExtension(path)[6..],out var seq))continue;
+   if(!int.TryParse(Path.GetFileNameWithoutExtension(path)[6..],out var seq)||seq is <0 or >31)continue;
    using var doc=Report(f,100+seq);if(doc==null)continue;
    var root=doc.RootElement;
    if(root.GetProperty("revision").GetInt32()!=2)continue;
@@ -346,15 +357,14 @@ sealed partial class Library:IDisposable{
    if(File.GetLastWriteTimeUtc(path).Ticks!=tick)continue;
    if(oldFields!=""&&!SameRow(oldFields,r)){feeds[path]=tick;continue;}
    if(oldFields!=""||oldDetail=="")changed|=LinkCampaign(id,root,r);
-   feeds[path]=tick;
-   if(oldDetail!="")continue;
+   if(oldDetail!=""){feeds[path]=tick;continue;}
    string detail=root.TryGetProperty("detail",out var d)?d.GetString()??"":"";
    var lines=detail.Replace("\r","").Split('\n');
    if(!lines.Contains("Times Saved: "+r.GetProperty("SaveCount"))||
       !lines.Contains("Number of Playthroughs: "+(r.GetProperty("MainCampaignClearCount").GetInt32()+1)))detail="";
-   if(oldFields!=""&&detail=="")continue;
+   if(oldFields!=""&&detail==""){feeds[path]=tick;continue;}
    Exec("UPDATE saves SET fields=$0,detail=$1,pattern=COALESCE(pattern,$2),source='Save event' WHERE id=$3",r.GetRawText(),detail,ThumbnailMap.Resolve(r),id);
-   changed=true;
+   feeds[path]=tick;changed=true;
   }
   return changed;
  }
@@ -397,7 +407,10 @@ sealed partial class Library:IDisposable{
    foreach(var prop in doc.RootElement.EnumerateObject()){
     var x=prop.Value;
     if(!int.TryParse(prop.Name,out int i)||!current.TryGetValue(i,out var now))continue;
-    var stamp=long.Parse(x.GetProperty("stamp").GetString()!);
+    if(x.ValueKind!=JsonValueKind.Object||!x.TryGetProperty("stamp",out var ts)||ts.ValueKind!=JsonValueKind.String||
+       !long.TryParse(ts.GetString(),out long stamp)||stamp<0||stamp>DateTime.MaxValue.Ticks||
+       !x.TryGetProperty("row",out var incoming)||!ValidRow(incoming,i)||
+       !x.TryGetProperty("description",out var description)||description.ValueKind!=JsonValueKind.String)continue;
     var seconds=new DateTime(now.stamp,DateTimeKind.Utc).ToLocalTime().Ticks/TimeSpan.TicksPerSecond;
     var delta=seconds-stamp/TimeSpan.TicksPerSecond;
     if(delta is <0 or >1)continue;
@@ -412,7 +425,7 @@ sealed partial class Library:IDisposable{
     }
     int? observed=null;
     var key=new DateTime(stamp).ToString("MM/dd/yyyy HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture);
-    if(x.TryGetProperty("observed",out var observations)&&observations.ValueKind==JsonValueKind.Object&&observations.TryGetProperty(key,out var uv)&&uv.TryGetInt32(out int image)&&image>=0&&image<32)observed=image;
+    if(x.TryGetProperty("observed",out var observations)&&observations.ValueKind==JsonValueKind.Object&&observations.TryGetProperty(key,out var uv)&&uv.ValueKind==JsonValueKind.Number&&uv.TryGetInt32(out int image)&&image>=0&&image<32)observed=image;
     var detail=x.GetProperty("description").GetString()!;
     if(rec.Detail!=""&&rec.Detail!=detail)continue;
     if(rec.Fields!=""&&rec.Detail!=""){
