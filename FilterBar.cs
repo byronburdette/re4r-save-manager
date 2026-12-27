@@ -28,11 +28,8 @@ public partial class ArchiveWindow{
   foreach(var box in active){
    string value=(box==TagBox?"Tag · ":"")+box.SelectedItem;
    var text=new TextBlock{Text=value,MaxWidth=154,TextTrimming=TextTrimming.CharacterEllipsis};
-   var panel=new StackPanel{Orientation=Orientation.Horizontal};
-   panel.Children.Add(text);
-   panel.Children.Add(new TextBlock{Text="×",Margin=new Thickness(9,0,0,0),Foreground=accent});
-   var chip=new Button{Content=panel,Padding=new Thickness(10,4,10,4),Margin=new Thickness(0,6,7,0),
-    FontSize=12,Background=normal,ToolTip="Remove "+value};
+   var chip=new Wpf.Ui.Controls.Button{Content=text,Icon=new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Dismiss16),Padding=new Thickness(10,4,10,4),Margin=new Thickness(0,6,7,0),
+    FontSize=12,ToolTip="Remove "+value};
    System.Windows.Automation.AutomationProperties.SetName(chip,"Remove "+value);
    chip.Click+=(_,_)=>box.SelectedIndex=0;
    Chips.Children.Add(chip);

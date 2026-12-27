@@ -10,6 +10,8 @@ A background thread listens for file changes independently of the window, checks
 
 ## Build and test on Windows
 
+The desktop interface uses WPF UI for its dark theme, controls and Fluent icons. NuGet restores the library during build. Keep Wpf.Ui.dll and Wpf.Ui.Abstractions.dll with the other build output when updating the app.
+
 Use the .NET 11 SDK with Windows Desktop support. Close RE4R for the restore checks. From the repository root in PowerShell, run
 
 ~~~powershell

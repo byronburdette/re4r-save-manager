@@ -10,7 +10,8 @@ public partial class ArchiveWindow{
   File.WriteAllText(Path.Combine(root,"Desktop.json"),"""{"CloseToTray":true,"StartHidden":true,"Explained":true}""");
   using var store=new Library(root,paths);
   using var signal=new EventWaitHandle(false,EventResetMode.AutoReset);
-  var ui=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
+  var ui=CreateApplication();
+  ui.ShutdownMode=ShutdownMode.OnMainWindowClose;
   var w=new ArchiveWindow(store);
   ui.MainWindow=w;
   w.StartDesktop(signal);
@@ -38,15 +39,20 @@ public partial class ArchiveWindow{
      w.trayMenu!.Items[4].PerformClick();
      await Task.Delay(250);
      Require(w.IsVisible&&w.WindowState!=WindowState.Minimized&&w.SettingsPopup.IsOpen,"tray settings");
+     var popup=(FrameworkElement)w.SettingsPopup.Child;
+     var image=new System.Windows.Media.Imaging.RenderTargetBitmap((int)popup.ActualWidth,(int)popup.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+     image.Render(popup);
+     var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
+     png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+     using(var output=File.Create(Path.Combine(root,"Settings.png")))png.Save(output);
      var toggle=w.StartHidden;
-     var peer=new System.Windows.Automation.Peers.CheckBoxAutomationPeer(toggle);
+     var peer=System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(toggle)!;
      var control=(System.Windows.Automation.Provider.IToggleProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle)!;
-     var knob=(FrameworkElement)toggle.Template.FindName("Knob",toggle);
-     Require(knob.HorizontalAlignment==HorizontalAlignment.Right,"checked state");
+     Require(toggle.IsChecked==true,"checked state");
      control.Toggle();
-     Require(knob.HorizontalAlignment==HorizontalAlignment.Left&&!w.preferences.StartHidden,"unchecked state");
+     Require(toggle.IsChecked==false&&!w.preferences.StartHidden,"unchecked state");
      control.Toggle();
-     Require(knob.HorizontalAlignment==HorizontalAlignment.Right&&w.preferences.StartHidden,"rechecked state");
+     Require(toggle.IsChecked==true&&w.preferences.StartHidden,"rechecked state");
      w.SettingsPopup.IsOpen=false;
      w.Close();
     }

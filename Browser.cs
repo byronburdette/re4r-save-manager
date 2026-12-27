@@ -59,7 +59,6 @@ public partial class ArchiveWindow{
  bool rebuilding,editing,compact;
  int columns;
  readonly Brush accent=new SolidColorBrush(Color.FromRgb(220,190,137));
- readonly Brush normal=new SolidColorBrush(Color.FromRgb(44,52,55));
  ComboBox[] Filters=>[ChapterBox,LocationBox,ModeBox,RunBox,TagBox,SlotBox,CampaignBox,LineageBox];
  void SetupBrowser(){
   Width=Math.Min(1360,SystemParameters.WorkArea.Width-30);
@@ -113,8 +112,6 @@ public partial class ArchiveWindow{
  string NormalizedTags()=>string.Join(", ",Tags.Text.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase));
  void CheckEdits(){
   var e=Selected;
-  OriginHint.Visibility=OriginName.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
-  CampaignHint.Visibility=CampaignName.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
   editing=e!=null&&(Notes.Text!=e.Notes||Label.Text.Trim()!=e.Label||NormalizedTags()!=e.Tags||
    (e.Campaign!=""&&(CampaignName.Text.Trim()!=e.CustomName||OriginName.Text.Trim()!=e.OriginName)));
   Update.IsEnabled=editing;
@@ -144,7 +141,7 @@ public partial class ArchiveWindow{
   compact=list;ScaleTools.Visibility=list?Visibility.Collapsed:Visibility.Visible;
   foreach(var b in new[]{GridView,ListView}){
    bool active=(b==ListView)==list;
-   b.Background=active?accent:normal;b.Foreground=active?Brushes.Black:Brushes.White;
+   b.Appearance=active?Wpf.Ui.Controls.ControlAppearance.Primary:Wpf.Ui.Controls.ControlAppearance.Secondary;
   }
   ArrangeCards(true,true);
  }
@@ -207,7 +204,7 @@ public partial class ArchiveWindow{
    4=>cards.OrderBy(c=>c.Save.Slot).ThenByDescending(c=>c.Save.Stamp),
    _=>cards
   }).ToList();
-  Stars.Foreground=favorites?accent:Brushes.White;Stars.Tag=favorites?"\uE735":"\uE734";
+  Stars.Foreground=favorites?accent:Brushes.White;Stars.Icon=new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Star24){Filled=favorites};
   UpdateFilterBar();
   Reset.IsEnabled=favorites||tokens.Length>0||Filters.Any(b=>b.SelectedIndex>0);
   var next=shown.Find(c=>c.Save.Id==Selected?.Id)??shown.FirstOrDefault();
@@ -249,7 +246,7 @@ public partial class ArchiveWindow{
   Naming.Visibility=e1.Campaign==""?Visibility.Collapsed:Visibility.Visible;
   Family.Visibility=e1.Campaign==""?Visibility.Visible:Visibility.Collapsed;
   if(e1.Campaign!=""){
-   OriginHint.Text=e1.Origin[..8];CampaignHint.Text=e1.Campaign[..8];
+   OriginName.PlaceholderText=e1.Origin[..8];CampaignName.PlaceholderText=e1.Campaign[..8];
    var chain=string.Join("\n→ ",e1.History.Split(',',StringSplitOptions.RemoveEmptyEntries).Append(e1.Campaign));
    OriginName.ToolTip=$"Shared across the entire lineage\n{chain}";
    CampaignName.ToolTip=$"Shared across this run\n{e1.Campaign}";
@@ -269,11 +266,11 @@ public partial class ArchiveWindow{
   }
   CheckEdits();
   if(previous!=e1.Id)Inspector.ScrollToTop();
-  Star.Content=e1.Star?"\uE735":"\uE734";Star.Foreground=e1.Star?accent:Brushes.White;
+  Star.Icon=new Wpf.Ui.Controls.SymbolIcon(Wpf.Ui.Controls.SymbolRegular.Star24){Filled=e1.Star};Star.Foreground=e1.Star?accent:Brushes.White;
   RemoveVersion.IsEnabled=!card.Live;
   RemoveVersion.Content=inBin?"Delete forever":"Delete";
   RemoveVersion.ToolTip=inBin?"Permanently delete this archived version":"Move to Recycle Bin  •  Delete";
-  Restore.Tag=inBin?"\uE7A7":card.Live?"\uE73E":e1.Slot==0?"\uE8B7":"\uE777";
+  Restore.Icon=new Wpf.Ui.Controls.SymbolIcon(inBin?Wpf.Ui.Controls.SymbolRegular.ArrowUndo24:card.Live?Wpf.Ui.Controls.SymbolRegular.Checkmark24:e1.Slot==0?Wpf.Ui.Controls.SymbolRegular.LockClosed24:Wpf.Ui.Controls.SymbolRegular.ArrowDownload24);
   if(inBin){
    Restore.IsEnabled=true;Restore.Content="Recover";
    Hint.Visibility=Visibility.Visible;Hint.Text="Recover returns this version to the archive. Game files stay unchanged.";

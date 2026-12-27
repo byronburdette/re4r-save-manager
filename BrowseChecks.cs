@@ -37,25 +37,35 @@ public partial class ArchiveWindow{
    LineageBox.SelectedIndex=0;
    Assert(CampaignBox.SelectedIndex==0&&CampaignBox.Items.Count>2,"clear origin");
    ScopeBy(CampaignBox,"74e83c39");Assert(shown.Any(c=>c.Save.Slot==19)&&shown.All(c=>c.Save.Slot!=18),"fresh B");
+   // Metadata backfills can add older versions to this lineage.
+   var family=all.Where(c=>c.Save.Origin.StartsWith("1df46165")).ToArray();
+   var run=family.Where(c=>c.Save.Campaign.StartsWith("4325f61c")).ToArray();
+   bool Matches(IEnumerable<Card> expected)=>shown.Select(c=>c.Save.Id).ToHashSet().SetEquals(expected.Select(c=>c.Save.Id));
+   Assert(run.Length>=2&&family.Length>run.Length,"lineage fixture");
    ScopeBy(LineageBox,"1df46165");
-   Assert(CampaignBox.Items.Count==3&&shown.Count==3,"origin change");
-   ScopeBy(CampaignBox,"4325f61c");Assert(shown.Count==2,"same run");
+   Assert(CampaignBox.Items.Count==1+family.Select(c=>c.Save.Campaign).Distinct().Count()&&Matches(family),"origin change");
+   ScopeBy(CampaignBox,"4325f61c");Assert(Matches(run),"same run");
    CampaignName.Text="Reference loop";DoTestCommit();
-   Assert(shown.Count==2&&shown.All(c=>c.Save.CustomName=="Reference loop"),"filter survives rename");
+   Assert(Matches(run)&&shown.All(c=>c.Save.CustomName=="Reference loop"),"filter survives rename");
    Click(Bin);Click(Bin);
-   Assert(shown.Count==2&&LineageBox.SelectedIndex>0&&CampaignBox.SelectedIndex>0,"bin return");
-   CampaignBox.SelectedIndex=0;Assert(shown.Count==3&&shown.Any(c=>c.Save.Slot==6),"shared origin");
+   Assert(Matches(run)&&LineageBox.SelectedIndex>0&&CampaignBox.SelectedIndex>0,"bin return");
+   CampaignBox.SelectedIndex=0;Assert(Matches(family)&&shown.Any(c=>c.Save.Slot==6),"shared origin");
    Assert(!LineageBox.SelectedItem.ToString()!.Contains("Reference loop"),"no descendant fallback");
    OriginName.Text="Reference family";DoTestCommit();
-   Assert(shown.Count==3&&shown.All(c=>c.Save.OriginName=="Reference family"),"shared origin name");
+   Assert(Matches(family)&&shown.All(c=>c.Save.OriginName=="Reference family"),"shared origin name");
    Assert(shown.Single(c=>c.Save.Slot==6).Save.CustomName!="Reference loop","distinct child names");
    Notes.Text+="Test annotation";Assert(Update.IsEnabled,"dirty notes");
    Snapshot("Family");Notes.Text=selected!.Save.Notes;Assert(!Update.IsEnabled,"reverted");
 
-   RunBox.SelectedItem="Playthrough 3";Assert(shown.Count==1,"lineage intersection");
-   ResetBrowser();Query.Text="Reference family";Assert(shown.Count==3,"origin search");
-   ResetBrowser();Query.Text="Reference loop";Assert(shown.Count==2,"search shared name");
-   ResetBrowser();ScopeBy(CampaignBox,"");Assert(shown.All(c=>c.Save.Campaign=="")&&Naming.Visibility==Visibility.Collapsed,"unknown");
+   RunBox.SelectedItem="Playthrough 3";Assert(Matches(family.Where(c=>c.Run==3)),"lineage intersection");
+   ResetBrowser();Query.Text="Reference family";Assert(Matches(family),"origin search");
+   ResetBrowser();Query.Text="Reference loop";Assert(Matches(run),"search shared name");
+   ResetBrowser();
+   var unknown=all.Where(c=>c.Save.Campaign=="").ToList();
+   if(unknown.Count>0){
+    ScopeBy(CampaignBox,"");
+    Assert(Matches(unknown)&&Naming.Visibility==Visibility.Collapsed,"unknown");
+   }else Assert(!CampaignBox.Items.Cast<Scope>().Any(s=>s.Key==""),"no unclassified campaigns");
    ResetBrowser();
   }
   int n=columns;Zoom.Value=375;Layout();Assert(columns<n,"resize");Zoom.Value=253;

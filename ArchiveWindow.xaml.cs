@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -13,8 +14,18 @@ public partial class ArchiveWindow:Window{
  Library.MonitorLoop? monitor;
  readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(100)};
  Entry? Selected=>selected?.Save;
+ static Application CreateApplication(){
+  var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+  var dictionaries=app.Resources.MergedDictionaries;
+  dictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary{Theme=Wpf.Ui.Appearance.ApplicationTheme.Dark});
+  dictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
+  Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(Color.FromRgb(220,190,137),
+   Color.FromRgb(236,209,163),Color.FromRgb(220,190,137),Color.FromRgb(196,158,98));
+  return app;
+ }
  internal ArchiveWindow(Library store){
-  lib=store;InitializeComponent();
+  lib=store;
+  InitializeComponent();
   SetupBrowser();
   SetupBin();
   Star.Click+=(_,_)=>Do(()=>{if(Selected is Entry e)lib.Exec("UPDATE saves SET star=1-star WHERE id=$0",e.Id);});
@@ -70,9 +81,10 @@ public partial class ArchiveWindow:Window{
    SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
    var root=AppContext.BaseDirectory;
    if(args.Length==1&&args[0] is "--tray-test" or "--hidden-test")return TrayChecks(root,args[0]=="--hidden-test");
-   if(args.Length==1&&args[0]=="--test")return Checks.Run(root);
-   if(args.Length==1&&args[0]=="--load-test")return Checks.Run(root,true,true);
-   if(args.Length==1&&args[0]=="--self-test")return Checks.Run(root,true);
+   if(args.Length==1&&args[0] is "--test" or "--load-test" or "--self-test"){
+    CreateApplication();
+    return Checks.Run(root,args[0]!="--test",args[0]=="--load-test");
+   }
    if(args.Length==1&&args[0]=="--init"){Bootstrap.Create(root,root,false);return 0;}
    using var activate=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\ONRE4Archive.Show");
    using var mutex=new Mutex(true,@"Local\ONRE4Archive",out bool first);
@@ -80,7 +92,7 @@ public partial class ArchiveWindow:Window{
    using var lib=new Library(root,JsonSerializer.Deserialize<Paths>(File.ReadAllText(Path.Combine(root,"Paths.json")))!);
    try{lib.RecoverRestore();}catch(Exception ex){MessageBox.Show(ex.Message,"Restore recovery");}
    lib.Scan(true);
-   var app=new Application();var window=new ArchiveWindow(lib);
+   var app=CreateApplication();var window=new ArchiveWindow(lib);
    app.MainWindow=window;
    app.ShutdownMode=ShutdownMode.OnMainWindowClose;
    app.SessionEnding+=(_,_)=>window.exiting=true;
