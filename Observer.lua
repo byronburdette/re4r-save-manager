@@ -1,0 +1,431 @@
+-- Main story. Read file details separately from the global menu cache.
+local fields={"SlotIndex","ChapterID","Difficulty","SaveCount","MainCampaignClearCount","Stage","Purpose","SaveSlotProgressNo","LastSaveGimmickCotextID","JustChapterCleared","JustMainCampaignCleared"}
+local key="<Info>k__BackingField"
+local plans,rows={},{}
+for i=1,20 do
+ local ok,p=pcall(json.load_file,"ONArchive"..i..".json")
+ if ok and p and p.slot==i and p.row and p.row.SlotIndex==i then plans[i]=p end
+end
+local function info(o)
+ local r={}
+ for _,k in ipairs(fields) do r[k]=o:get_field(k) end
+ return r
+end
+local function check(o,r)
+ for _,k in ipairs(fields) do assert(r[k]~=nil and o:get_field(k)==r[k],k) end
+end
+local function make(o,r)
+ local t="chainsaw.gui.SaveSlotInfo"
+ local c=assert(sdk.create_instance(t,true))
+ c:add_ref()
+ assert(c:get_reference_count()>0,"new row not retained")
+ sdk.find_type_definition(t):get_method(".ctor(chainsaw.gui.SaveSlotInfo)"):call(c,o)
+ assert(c:get_address()~=o:get_address())
+ for _,k in ipairs(fields) do
+  if r[k]~=o:get_field(k) then c:set_field(k,r[k]) end
+ end
+ check(c,r)
+ return c
+end
+local frame,prior,since,done=0,nil,0,false
+local dirty,seq,depth,active,failed=false,0,0,{},false
+local function issue(e)
+ if not failed then log.error("ONArchive "..tostring(e)) end
+ failed=true
+end
+-- A copy lives only for the current draw. Never read a cached game object later.
+local diag={revision=2,slots={},visible={},screens={}}
+local diagDirty=true
+local function note(i)
+ local key=tostring(i)
+ if not diag.slots[key] then diag.slots[key]={draws=0,swaps=0,restores=0,errors=0} end
+ return diag.slots[key]
+end
+local function restore(a)
+ a.d:call("set_Info",a.o)
+ assert(a.d:get_field(key):get_address()==a.o:get_address(),"original row not restored")
+ a.stat.restores=a.stat.restores+1
+end
+local function apply(i,d,o,p,stat)
+ local c=make(o,p.row)
+ local refs=c:get_reference_count()
+ assert(refs>0,"temporary row not retained")
+ local item={d=d,o=o,c=c,stat=stat}
+ active[#active+1]=item
+ d:call("set_Info",c)
+ assert(d:get_field(key):get_address()==c:get_address(),"temporary row not installed")
+ check(c,p.row)
+ stat.swaps=stat.swaps+1
+ stat.refs=refs
+ return c
+end
+-- The manual list can omit the autosave. Never treat a UI index as a slot ID.
+local function screen(m,source)
+ local mode=tostring(m:get_field("<CurrMode>k__BackingField"))
+ local campaign=tostring(m:get_field("<CurrCampaignIdentifier>k__BackingField"))
+ local fs=m:get_field("_CurrSaveFileDetails")
+ local ds=m:get_field("_CurrSaveSlotDetails")
+ local nf=fs and fs:call("get_Count") or 0
+ local nd=ds and ds:call("get_Count") or 0
+ local id=table.concat({mode,campaign,nf,nd},"/")
+ local view=diag.screens[id]
+ if not view then
+  view={mode=mode,campaign=campaign,files=nf,details=nd,draw=0,late=0,visible={},mapped={},first=frame}
+  diag.screens[id]=view;diagDirty=true
+ end
+ view[source]=view[source]+1
+ view.last=frame
+ return view,fs,ds,id
+end
+local function scan(args)
+ if failed then return end
+ local m=sdk.to_managed_object(args[2])
+ local view,fs,ds=screen(m,"draw")
+ if not fs or not ds or view.files>21 or view.details>21 then return end
+ local files,positions={},{}
+ for j=0,view.files-1 do
+  local wrapper=fs:call("get_Item",j)
+  local f=wrapper and wrapper:get_field("<SaveFileDetail>k__BackingField")
+  if f and not f:call("get_EmptyData") and not f:call("get_DataCrashed") then
+   local slot=f:call("get_Slot")
+   if slot and slot>=0 and slot<=20 then
+    if positions[slot]~=nil then files[slot]=nil else files[slot]=f;positions[slot]=j end
+   end
+  end
+ end
+ for j=0,view.details-1 do
+  local d=ds:call("get_Item",j)
+  local o=d and d:get_field(key)
+  local i=o and o:get_field("SlotIndex")
+  local f=i and files[i]
+  if f and o then
+   local stamp=f:call("get_LastUpdateTimeStamp")
+   local detail=f:call("get_Detail")
+   local k=tostring(i)
+   local p=plans[i]
+   if p then
+    local stat=note(i)
+    stat.draws=stat.draws+1
+    stat.frame=frame
+    stat.matched=p.detail==detail and tostring(stamp//10000000)==p.stamp
+    stat.original=info(o)
+    diagDirty=true
+    if stat.matched then
+     local n=#active
+     local ok,c=pcall(apply,i,d,o,p,stat)
+     if ok then o=c
+     else
+      stat.errors=stat.errors+1
+      stat.lastError=tostring(c)
+      if stat.errors==1 then log.error("ONArchive slot "..k.." "..tostring(c)) end
+      if #active>n then
+       restore(active[n+1])
+       active[n+1]=nil
+      end
+     end
+    end
+    stat.display=info(o)
+    view.mapped[k]={fileIndex=positions[i],detailIndex=j,matched=stat.matched,
+     originalChapter=stat.original.ChapterID,originalCount=stat.original.SaveCount,
+     chapter=stat.display.ChapterID,count=stat.display.SaveCount,frame=frame}
+   end
+   if detail and (not rows[k] or rows[k].stamp~=tostring(stamp) or rows[k].description~=detail or rows[k].row.SaveCount~=o:get_field("SaveCount") or rows[k].row.ChapterID~=o:get_field("ChapterID")) then
+    done=false;since=frame
+    rows[k]={stamp=tostring(stamp),description=detail,row=info(o)}
+    dirty=true
+   end
+  end
+ end
+end
+local function finish()
+ for j=#active,1,-1 do
+  local ok,e=pcall(restore,active[j])
+  active[j]=nil
+  if not ok then issue(e) end
+ end
+end
+sdk.hook(sdk.find_type_definition("chainsaw.SaveLoadMenuGuiBehavior"):get_method("draw"),function(args)
+ depth=depth+1
+ if depth==1 then
+  local ok,e=pcall(scan,args)
+  if not ok then finish();issue(e) end
+ end
+end,function(ret)
+ if depth==1 then finish() end
+ depth=depth-1
+ return ret
+end)
+re.on_frame(function()
+ if dirty then
+  seq=seq+1
+  local ok,v=pcall(json.dump_file,"ONRows"..(seq%2)..".json",rows)
+  dirty=not ok or v==false
+ end
+end)
+-- Observe only stable menu items. Match by native date, time and count in the desktop app.
+local function collect(o,depth,t)
+ if not o or depth>10 then return end
+ local name=o:call("get_Name")
+ if name=="m_time" or name=="m_date" or name=="m_saves" then
+  t[name]=o:call("get_Message")
+ elseif name=="m_chapter" or name=="m_area_purpose" or name=="m_rounds_num" then
+  local ok,x=pcall(function()return o:call("get_Message") end)
+  if ok and type(x)=="string" then t[name]=x end
+ elseif name=="image_chp" then t.pattern=o:call("get_UVPatternNo") end
+ local c=o:call("get_Child")
+ for _=1,60 do
+  if not c then break end
+  collect(c,depth+1,t)
+  c=c:call("get_Next")
+ end
+end
+local lastRead,lastView,lastSeen=-100,nil,-100
+local function inspect(a)
+ local m=sdk.to_managed_object(a[2])
+ local view,fs,ds,id=screen(m,"late")
+ local index=m:get_field("<CurrSelectedIndex>k__BackingField")
+ if lastView~=id or frame-lastSeen>5 or prior~=index then prior=index;since=frame;done=false;lastView=id end
+ lastSeen=frame
+ if (done and frame-lastRead<90) or frame-since<12 then return end
+ lastRead=frame
+ done=true
+ -- Record list identities independently of draw, including menus that bypass it.
+ local layout={files={},details={},selected=index,at=frame}
+ view.layout=layout
+ diagDirty=true
+ for j=0,math.min(32,view.files)-1 do
+  local w=fs:call("get_Item",j)
+  local f=w and w:get_field("<SaveFileDetail>k__BackingField")
+  if f then
+   local i=f:call("get_Slot")
+   local v={slot=i}
+   if plans[i] then
+    v.stamp=tostring(f:call("get_LastUpdateTimeStamp")//10000000)
+    v.detailMatch=plans[i].detail==f:call("get_Detail")
+    v.stampMatch=plans[i].stamp==v.stamp
+   end
+   layout.files[tostring(j)]=v
+  end
+ end
+ for j=0,math.min(32,view.details)-1 do
+  local d=ds:call("get_Item",j)
+  local o=d and d:get_field(key)
+  if o then layout.details[tostring(j)]={slot=o:get_field("SlotIndex"),count=o:get_field("SaveCount")} end
+ end
+ local list=m:get_field("_ScrollList")
+ if not list then return end
+ local c=list:call("get_Child")
+ for _=1,40 do
+  if not c then break end
+  if c:get_type_definition():get_full_name()=="via.gui.SelectItem" then
+   local t={}
+   collect(c,0,t)
+   if t.m_date and t.m_time and t.m_saves and t.pattern then
+    local dateKey=t.m_date.." "..t.m_time
+    if #dateKey==19 then
+     diag.visible[dateKey]=t
+     view.visible[dateKey]=t
+     diagDirty=true
+    end
+    for _,v in pairs(rows) do
+     local count=v.description:match("Times Saved: (%d+)")
+     if count and t.m_saves:match("(%d+)%s*$")==count and t.pattern>=0 and t.pattern<32 then
+      v.observed=v.observed or {}
+      local k=t.m_date.." "..t.m_time
+      if v.observed[k]==nil then v.observed[k]=t.pattern;dirty=true
+      elseif v.observed[k]~=t.pattern and v.observed[k]~=-1 then v.observed[k]=-1;dirty=true end
+     end
+    end
+   end
+  end
+  c=c:call("get_Next")
+ end
+end
+local warned=false
+sdk.hook(sdk.find_type_definition("chainsaw.SaveLoadMenuGuiBehavior"):get_method("lateUpdateOnActive"),function(a)
+ local ok,e=pcall(inspect,a)
+ if not ok and not warned then log.error("ONArchive image "..tostring(e));warned=true end
+end,function(ret)return ret end)
+local lastFlush=-100
+re.on_frame(function()
+ frame=frame+1
+ if diagDirty and (failed or frame-lastFlush>=15) then
+  diag.stopped=failed
+  diag.frame=frame
+  json.dump_file("ONMenuCheck.json",diag)
+  lastFlush=frame
+  diagDirty=false
+ end
+end)
+-- Read-only save-time observations. Store plain Lua values only across frames.
+local trace={revision=3,types={},hooks={},calls={},errors={},events={}}
+local traceDirty=true
+local function reportError(name,e)
+ if trace.errors[name]==nil then trace.errors[name]=tostring(e);traceDirty=true end
+end
+local function describe(name)
+ local t=sdk.find_type_definition(name)
+ if not t then return end
+ local item={fields={},methods={}}
+ trace.types[name]=item
+ for _,f in ipairs(t:get_fields()) do item.fields[f:get_name()]=f:get_type():get_full_name() end
+ for _,method in ipairs(t:get_methods()) do
+  local p={}
+  for _,v in ipairs(method:get_param_types()) do p[#p+1]=v:get_full_name() end
+  item.methods[method:get_name().."("..table.concat(p,",")..")"]=method:get_return_type():get_full_name()
+ end
+end
+for _,n in ipairs({"share.SaveDataManager","share.GameSaveRequestArgs","chainsaw.ChainsawGameSaveRequestArgs","chainsaw.SaveFlowController","chainsaw.SaveSlotInfoManager","chainsaw.SaveDataSlot","via.storage.saveService.SaveService","chainsaw.SaveDataDetailSettingUserdata","chainsaw.GameSaveSlotDetailContents.GameSaveSlotDetailContents_Ver0x07"}) do
+ local ok,e=pcall(describe,n)
+ if not ok then reportError(n,e) end
+end
+local function record(item)
+ table.insert(trace.events,item)
+ if #trace.events>64 then table.remove(trace.events,1) end
+ traceDirty=true
+end
+local function watch(class,name,fn)
+ local ok,e=pcall(function()
+  local method=assert(sdk.find_type_definition(class):get_method(name))
+  sdk.hook(method,function(a)
+   trace.calls[name]=(trace.calls[name] or 0)+1
+   local success,err=pcall(fn,a)
+   if not success then reportError(name,err) end
+  end,function(ret)return ret end)
+  trace.hooks[name]=true
+ end)
+ if not ok then reportError(name,e) end
+end
+local function guid(v)
+ if not v then return nil end
+ local function valid(s)
+  if type(s)~="string" then return end
+  local h=s:lower():gsub("[{}%-]","")
+  if #h==32 and not h:find("[^0-9a-f]") then return h end
+ end
+ local id=valid(tostring(v))
+ if id then return id end
+ local ok,s=pcall(function()return v:call("ToString()")end)
+ if ok and valid(s) then return valid(s) end
+ local ok2,s2=pcall(function()return v:call("ToString")end)
+ if ok2 and valid(s2) then return valid(s2) end
+ reportError("guid format",type(v).." "..tostring(s2))
+end
+
+-- Consume each serialized identity once, including autosave events.
+local identity
+local function serialized(ret)
+ local obj=sdk.to_managed_object(ret)
+ if not obj or obj:get_type_definition():get_full_name()~="chainsaw.CampaignManager.GameData" then return end
+ local info=obj:get_field("_MainCampaignGameClearInfo")
+ local past=info and info:get_field("_ClearedCampaignGuids")
+ if not past then return end
+ local n=past:call("get_Count")
+ if n<0 or n>1000 then return end
+ local ids={}
+ for i=0,n-1 do ids[i+1]=assert(guid(past:call("get_Item",i))) end
+ identity={guid=assert(guid(obj:get_field("_CurrentCampaignUniqueGuid"))),history=table.concat(ids,","),
+  count=obj:get_field("_SaveCount"),difficulty=obj:get_field("_CurrentDifficulty"),clears=n,frame=frame}
+end
+local connected,why=pcall(function()
+ local method=assert(sdk.find_type_definition("chainsaw.CampaignManager"):get_method("saveGameSaveData"))
+ sdk.hook(method,function() identity=nil end,function(ret)
+  identity=nil
+  local ok,e=pcall(serialized,ret)
+  if not ok then reportError("campaign",e) end
+  return ret
+ end)
+end)
+if not connected then reportError("campaign hook",why) end
+local pending,details,serial={},{},0
+local function captureFile(file,source)
+ if not file then return end
+ local slot=file:call("get_Slot")
+ local text=file:call("get_Detail")
+ if type(text)~="string" or #text>2048 or not text:find("Times Saved: ",1,true) then return end
+ local item={source=source,frame=frame,slot=slot,text=text,stamp=tostring(file:call("get_LastUpdateTimeStamp"))}
+ record(item)
+ details[#details+1]=item
+ if #details>16 then table.remove(details,1) end
+end
+-- Observe the file description passed to the save service. Never invoke a setter.
+watch("via.storage.saveService.SaveService","setSaveFileDetail",function(a)
+ captureFile(sdk.to_managed_object(a[3]),"service")
+end)
+local attempts={}
+local function readList(ev)
+ local mgr=sdk.get_managed_singleton("share.SaveDataManager")
+ if not mgr then reportError("manager","not available");return end
+ local list=mgr:call("getSaveFileDetailList",0,20)
+ if not list then reportError("list","no list");return end
+ local n=list:call("get_Count")
+ trace.listCount=n
+ if n<1 or n>21 then return end
+ for i=0,n-1 do
+  local d=list:call("get_Item",i)
+  local f=d and d:get_field("<SaveFileDetail>k__BackingField")
+  if f and f:call("get_Slot")==ev.row.SlotIndex and not f:call("get_EmptyData") and not f:call("get_DataCrashed") then
+   local text=f:call("get_Detail")
+   if type(text)~="string" then return end
+   local stamp=tostring(f:call("get_LastUpdateTimeStamp"))
+   local count=tonumber(text:match("Times Saved: (%d+)"))
+   record({source="file list",frame=frame,slot=ev.row.SlotIndex,count=count,stamp=stamp})
+   if count~=ev.row.SaveCount or tonumber(text:match("Number of Playthroughs: (%d+)"))~=ev.row.MainCampaignClearCount+1 then return end
+   local k=tostring(ev.row.SlotIndex)
+   rows[k]={stamp=stamp,description=text,row=ev.row}
+   dirty=true
+   ev.listDetail=text
+   return true
+  end
+ end
+end
+watch("chainsaw.SaveLoadMenuGuiManager","addSaveSlotInfo",function(a)
+ local r=info(sdk.to_managed_object(a[3]))
+ local id=identity;identity=nil
+ if r.SlotIndex<0 or r.SlotIndex>20 then return end
+ -- A natural overwrite ends any earlier restoration override in this session.
+ plans[r.SlotIndex]=nil
+ serial=serial+1
+ local event={revision=2,sequence=serial,frame=frame,row=r}
+ if id and frame-id.frame<=120 and id.count==r.SaveCount and id.clears==r.MainCampaignClearCount and id.difficulty==r.Difficulty then
+  event.campaign=id
+ end
+ record(event)
+ pending[#pending+1]=event
+ attempts[r.SlotIndex]=event
+end)
+re.on_frame(function()
+ for j=1,#pending do
+  local event=pending[j]
+  local r=event.row
+  local candidate=event.detail
+  for _,v in ipairs(details) do
+   if not v.used and v.slot==r.SlotIndex and math.abs(event.frame-v.frame)<=120 and
+      tonumber(v.text:match("Times Saved: (%d+)"))==r.SaveCount and
+      tonumber(v.text:match("Number of Playthroughs: (%d+)"))==r.MainCampaignClearCount+1 then
+    v.used=true
+    if candidate and candidate~=v.text then candidate=nil;break end
+    candidate=v.text
+   end
+  end
+  event.detail=candidate
+  local ok,result=pcall(json.dump_file,string.format("ONMeta%02d.json",event.sequence%32),event)
+  if ok and result~=false then event.sent=true
+  elseif frame-event.frame>120 then reportError("event","write failed");event.sent=true end
+ end
+ for j=#pending,1,-1 do if pending[j].sent then table.remove(pending,j) end end
+ for slot,event in pairs(attempts) do
+  local elapsed=frame-event.frame
+  if elapsed==1 or elapsed==6 or elapsed==24 or elapsed==60 then
+   local ok,found=pcall(readList,event)
+   traceDirty=true
+   if not ok then reportError("readList",found) end
+   if not ok or found then attempts[slot]=nil end
+  end
+  if elapsed>=60 then attempts[slot]=nil end
+ end
+ if traceDirty and frame>1 then
+  local ok,v=pcall(json.dump_file,"ONMetaReport.json",trace)
+  traceDirty=not ok or v==false
+ end
+end)

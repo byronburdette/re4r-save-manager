@@ -1,0 +1,69 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+public partial class ArchiveWindow{
+ internal void BrowserChecks(){
+  void Assert(bool ok,string name){if(!ok)throw new Exception("Browser test failed "+name);}
+  void Layout(){
+   Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+   UpdateLayout();
+  }
+  void Snapshot(string name){
+   Layout();var v=(FrameworkElement)Content;
+   var bmp=new RenderTargetBitmap((int)ActualWidth,(int)ActualHeight,96,96,PixelFormats.Pbgra32);bmp.Render(v);
+   var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmp));
+   using var file=File.Create(Path.Combine(lib.Root,name+".png"));enc.Save(file);
+  }
+  Width=1360;Height=920;ShowInTaskbar=false;ShowActivated=false;Opacity=0;Show();
+  Layout();Snapshot("Grid");
+  if(all.Any(c=>c.Save.Campaign.StartsWith("3877ca6f"))){
+   void ScopeBy(System.Windows.Controls.ComboBox box,string prefix)=>box.SelectedItem=box.Items.Cast<Scope>().Single(s=>prefix==""?s.Key=="":s.Key?.StartsWith(prefix)==true);
+   ScopeBy(CampaignBox,"3877ca6f");Assert(shown.Count==1&&selected!.Save.Slot==18,"fresh A");
+   ScopeBy(CampaignBox,"74e83c39");Assert(shown.Count==1&&selected!.Save.Slot==19,"fresh B");
+   ScopeBy(CampaignBox,"4325f61c");Assert(shown.Count==2,"same run");
+   CampaignName.Text="Reference loop";DoTestCommit();
+   Assert(shown.Count==2&&shown.All(c=>c.Save.CustomName=="Reference loop"),"filter survives rename");
+   ScopeBy(LineageBox,"1df46165");Assert(shown.Count==3&&shown.Any(c=>c.Save.Slot==6),"shared origin");
+   Snapshot("Family");
+   RunBox.SelectedItem="Playthrough 3";Assert(shown.Count==1,"lineage intersection");
+   ResetBrowser();Query.Text="Reference loop";Assert(shown.Count==2,"search shared name");
+   ResetBrowser();ScopeBy(CampaignBox,"");Assert(shown.All(c=>c.Save.Campaign=="")&&Naming.Visibility==Visibility.Collapsed,"unknown");
+   ResetBrowser();
+  }
+  int n=columns;Zoom.Value=375;Layout();Assert(columns<n,"resize");Zoom.Value=253;
+  var original=selected!;var old=original.Save;
+  try{
+   Tags.Text="interior, Combat, combat";Notes.Text="Test sight lines\nLeft stairwell";Label.Text="Test capture";
+   RefreshList();Assert(Notes.Text.Contains("stairwell")&&editing,"draft during capture");
+   var second=shown.First(c=>c.Save.Id!=old.Id);SelectCard(second);Assert(TagBox.Items.Contains("Combat"),"tag available after switching");
+   SelectCard(shown.Single(c=>c.Save.Id==old.Id));Assert(Notes.Text.Contains("stairwell"),"draft saved after switching");
+   DoTestCommit();
+   var rec=lib.List().Single(e=>e.Id==old.Id);
+   Assert(rec.Tags=="interior, Combat"&&rec.Notes.Contains("stairwell")&&rec.Label==Label.Text,"saved");
+   Query.Text="sight Combat";Assert(shown.Count==1,"keyword search");Query.Clear();
+   TagBox.SelectedItem="Combat";Assert(shown.Count==1,"tag filter");ResetBrowser();
+   ChapterBox.SelectedItem="Chapter 3";LocationBox.SelectedItem="Merchant Hideout";ModeBox.SelectedItem="Professional";RunBox.SelectedItem="Playthrough 3";
+   Assert(shown.Count>0&&shown.All(c=>c.Save.Chapter=="Chapter 3"&&c.Run==3&&c.Location=="Merchant Hideout"),"combination");
+   SlotBox.SelectedItem="Slot 13";Assert(shown.All(c=>c.Save.Slot==13)&&shown.Count>0,"slot");
+   Query.Text="doesnotexist358030909";Assert(shown.Count==0&&Selected==null,"empty");
+   ResetBrowser();SortBox.SelectedIndex=2;Assert(shown.Select(c=>c.ChapterNo).SequenceEqual(shown.Select(c=>c.ChapterNo).Order()),"campaign sort");
+   SortBox.SelectedIndex=1;Assert(shown.First().Save.Stamp<=shown.Last().Save.Stamp,"oldest");
+   SortBox.SelectedIndex=0;View(true);Width=1000;Height=695;Snapshot("List");
+   lib.Export(Path.Combine(lib.Root,"browse-export.sqlite"));
+   ResetBrowser();View(false);Width=1360;Height=920;
+   var sample=selected!.Save;var photo=selected.Image;
+   for(int i=1;i<=5000;i++)all.Add(new Card(sample with{Id=-i,Label="Stress reference "+i},photo,false));
+   Filter();Layout();
+   Assert(shown.Count>=5000&&Rows.Items.Count>=1000,"large gallery");
+   Rows.ScrollIntoView(Rows.Items[Rows.Items.Count-1]);Layout();
+   Assert(Rows.ItemContainerGenerator.ContainerFromIndex(0)==null,"offscreen rows virtualized");
+   Query.Text="Stress reference 4999";Assert(shown.Count==1,"large search");
+   Query.Clear();RefreshList();
+  }finally{lib.Annotate(old.Id,old.Label,old.Tags,old.Notes);Close();}
+ }
+ void DoTestCommit(){Commit();RefreshList();}
+}
+

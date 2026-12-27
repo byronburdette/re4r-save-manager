@@ -1,0 +1,75 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+public partial class ArchiveWindow:Window{
+ readonly Library lib;
+ readonly Dictionary<int,BitmapImage> pics=new();
+ List<Card> all=new();
+ bool favorites;
+ Library.MonitorLoop? monitor;
+ readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(100)};
+ Entry? Selected=>selected?.Save;
+ internal ArchiveWindow(Library store){
+  lib=store;InitializeComponent();
+  SetupBrowser();
+  Star.Click+=(_,_)=>Do(()=>{if(Selected is Entry e)lib.Exec("UPDATE saves SET star=1-star WHERE id=$0",e.Id);});
+  Backup.Click+=(_,_)=>Do(()=>{
+   var folder=lib.FullBackup();
+   if(MessageBox.Show(this,"Verified the full save folder backup.\n\n"+folder+"\n\nOpen the backup folder?","Backup complete",MessageBoxButton.YesNo,MessageBoxImage.Information)==MessageBoxResult.Yes)
+    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder){UseShellExecute=true});
+  });
+  Export.Click+=(_,_)=>Do(()=>{
+   var dialog=new SaveFileDialog{InitialDirectory=lib.Root,FileName=$"Archive-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite",Filter="SQLite library|*.sqlite"};
+   if(dialog.ShowDialog()==true){Commit();lib.Export(dialog.FileName);MessageBox.Show("Verified library copy saved to "+dialog.FileName);}
+  });
+  Install.Click+=(_,_)=>Do(()=>{
+   if(MessageBox.Show("Add ONArchive.lua to REFramework autorun? It reads menu metadata and temporarily corrects matching restored rows during drawing. Close RE4R first.","Enable integration",MessageBoxButton.YesNo)==MessageBoxResult.Yes)lib.Install();
+  });
+  Restore.Click+=(_,_)=>Do(()=>{
+   if(Selected is not Entry e)return;
+   var plan=lib.Prepare(e);
+   if(plan.CurrentHash==e.Sha){lib.Scan(true);MessageBox.Show("This save is already in "+e.SlotName+".");return;}
+   string warning=!File.Exists(lib.Plugin)||e.Detail==""||e.Fields==""?"\nMenu correction unavailable. The game may show the previous save's details.":"";
+   if(MessageBox.Show($"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep Steam Cloud off and RE4R closed until this finishes.{warning}","Restore original slot",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes){
+    lib.Restore(plan);MessageBox.Show("Verified "+e.SlotName+". Use Load Game to select it.");
+   }
+  });
+  timer.Tick+=(_,_)=>{
+   try{if(monitor?.Update()==true)RefreshList();else ShowStatus();}
+   catch(Exception ex){Status.Text="Display error • "+ex.Message;}
+  };
+  RefreshList();
+  Loaded+=(_,_)=>{monitor??=new Library.MonitorLoop(lib);timer.Start();};
+  Closed+=(_,_)=>{timer.Stop();monitor?.Dispose();};
+ }
+ void Do(Action a){
+  try{lock(lib){Commit();a();RefreshList();}}catch(Exception e){MessageBox.Show(e.Message,"Archive");}
+ }
+ BitmapImage? Photo(int? n){
+  if(n is not int id)return null;
+  if(!pics.TryGetValue(id,out var image)){
+   using var s=new MemoryStream(lib.Picture(id));image=new();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.StreamSource=s;image.EndInit();image.Freeze();pics[id]=image;
+  }
+  return image;
+ }
+ [STAThread] public static int Main(string[] args){
+  try{
+   SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+   var root=AppContext.BaseDirectory;
+   if(args.Length==1&&args[0]=="--test")return Checks.Run(root);
+   using var mutex=new Mutex(true,@"Local\ONRE4Archive",out bool first);
+   if(!first)throw new IOException("Archive is already open.");
+   using var lib=new Library(root,JsonSerializer.Deserialize<Paths>(File.ReadAllText(Path.Combine(root,"Paths.json")))!);
+   try{lib.RecoverRestore();}catch(Exception ex){MessageBox.Show(ex.Message,"Restore recovery");}
+   lib.Scan(true);
+   var app=new Application();var window=new ArchiveWindow(lib);
+   app.Run(window);lock(lib)lib.Dispose();return 0;
+  }catch(Exception e){
+   if(args.Length>0)File.WriteAllText(Path.Combine(AppContext.BaseDirectory,"test.log"),e.ToString());else MessageBox.Show(e.Message,"RE4R Archive");return 1;
+  }
+ }
+}

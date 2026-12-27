@@ -1,0 +1,132 @@
+<Window x:Class="ArchiveWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RE4R    /    Save archive" Background="#101517" Foreground="#F1F0E9" Width="1160" Height="800" MinWidth="990" MinHeight="620" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+<Window.Resources>
+ <local:HeightRatio x:Key="ratio"/>
+ <Style TargetType="ScrollBar">
+  <Setter Property="Width" Value="10"/><Setter Property="Background" Value="#101719"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+   <Grid Background="{TemplateBinding Background}"><Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+    <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0"/></Track.DecreaseRepeatButton>
+    <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#566468" CornerRadius="4" Margin="2,0"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+    <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0"/></Track.IncreaseRepeatButton>
+   </Track></Grid>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="Button">
+  <Setter Property="Foreground" Value="#F4F4EF"/><Setter Property="Background" Value="#303A3E"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="13,9"/><Setter Property="Margin" Value="0,0,8,0"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="5" x:Name="body"><ContentPresenter HorizontalAlignment="Center"/></Border>
+   <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value=".76"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="body" Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="TextBox"><Setter Property="Padding" Value="10,7"/><Setter Property="Background" Value="#1C2427"/><Setter Property="Foreground" Value="White"/><Setter Property="CaretBrush" Value="White"/><Setter Property="BorderBrush" Value="#445054"/></Style>
+ <Style TargetType="ComboBox">
+  <Setter Property="Foreground" Value="#E7E9E7"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,0,7,0"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+   <Grid><ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}">
+   <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="#20282B" BorderBrush="#394347" BorderThickness="1" CornerRadius="4" Padding="9,8"><DockPanel><Path DockPanel.Dock="Right" Data="M0,0 L4,4 L8,0" Stroke="#A9B4B9" VerticalAlignment="Center" Margin="5,0,0,0"/><TextBlock Foreground="#E7E9E7" TextTrimming="CharacterEllipsis" Text="{Binding SelectedItem,RelativeSource={RelativeSource AncestorType=ComboBox}}"/></DockPanel></Border></ControlTemplate></ToggleButton.Template>
+   </ToggleButton>
+   <Popup Name="PART_Popup" StaysOpen="False" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True"><Border Background="#222B2E" BorderBrush="#536064" BorderThickness="1" MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="330"><ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer></Border></Popup>
+   </Grid>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ComboBoxItem"><Setter Property="Foreground" Value="White"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBoxItem"><Border x:Name="choice" Background="#222B2E" Padding="12,8"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="choice" Property="Background" Value="#455459"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="TextBlock" x:Key="caption"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#ABB9BB"/><Setter Property="Margin" Value="0,10,0,4"/></Style>
+ <DataTemplate x:Key="picture">
+  <Grid Background="#101619" ClipToBounds="True">
+   <TextBlock Text="Image pending" Foreground="#93A1A5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+   <Image Source="{Binding Image}" Stretch="UniformToFill"/>
+   <Border Name="live" Background="#E0152421" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="9" CornerRadius="3" Padding="7,3" Visibility="Collapsed"><TextBlock Text="●   CURRENT" Foreground="#B0E4C9" FontSize="10" FontWeight="SemiBold"/></Border>
+   <TextBlock Name="fav" Visibility="Collapsed" Text="★" Foreground="#FFD488" FontSize="20" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8,2,10,0"/>
+  </Grid>
+  <DataTemplate.Triggers><DataTrigger Binding="{Binding Live}" Value="True"><Setter TargetName="live" Property="Visibility" Value="Visible"/></DataTrigger><DataTrigger Binding="{Binding Save.Star}" Value="True"><Setter TargetName="fav" Property="Visibility" Value="Visible"/></DataTrigger></DataTemplate.Triggers>
+ </DataTemplate>
+ <DataTemplate x:Key="tile">
+  <Grid>
+   <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <ContentControl x:Name="photo" Content="{Binding}" ContentTemplate="{StaticResource picture}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Height="{Binding ActualWidth,RelativeSource={RelativeSource Self},Converter={StaticResource ratio}}"/>
+   <StackPanel Grid.Row="1" Margin="12,10,10,12">
+    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Heading}" Foreground="#B0BCBE" FontSize="11"/><TextBlock Text="{Binding Chapter}" Foreground="#DCBE89" FontWeight="SemiBold" FontSize="11"/></DockPanel>
+    <TextBlock Text="{Binding Save.Title}" Foreground="#F3F4ED" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,3,0,3"/>
+    <TextBlock Text="{Binding Save.Date}" Foreground="#ADBBBD" FontSize="12" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Text="{Binding Info}" Foreground="#B9C6C8" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Text="{Binding Save.CampaignTitle}" Foreground="#DCBE89" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+    <TextBlock Name="tag" Text="{Binding TagLine}" Foreground="#AFD9C6" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" FontSize="12"/>
+   </StackPanel>
+  </Grid>
+  <DataTemplate.Triggers><DataTrigger Binding="{Binding TagLine}" Value="{x:Null}"><Setter TargetName="tag" Property="Visibility" Value="Collapsed"/></DataTrigger></DataTemplate.Triggers>
+ </DataTemplate>
+ <DataTemplate x:Key="line">
+  <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <ContentControl Content="{Binding}" ContentTemplate="{StaticResource picture}" Height="88" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+   <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center"><TextBlock Text="{Binding ListSummary}" Foreground="#DCBE89" FontSize="12" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Save.Title}" FontSize="18" FontWeight="SemiBold" Foreground="#F3F4ED" TextTrimming="CharacterEllipsis" Margin="0,2"/><TextBlock Foreground="#ADBABC" FontSize="12" TextTrimming="CharacterEllipsis"><Run Text="{Binding Save.Date,Mode=OneWay}"/><Run Text="   ·   "/><Run Text="{Binding Info,Mode=OneWay}"/></TextBlock><TextBlock Text="{Binding TagLine}" Foreground="#AFD9C6" FontSize="12" TextTrimming="CharacterEllipsis"/></StackPanel>
+  </Grid>
+ </DataTemplate>
+ <Style x:Key="pick" TargetType="Button">
+  <Setter Property="Margin" Value="0,0,12,12"/><Setter Property="Cursor" Value="Hand"/><Setter Property="ContentTemplate" Value="{StaticResource tile}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Name="frame" BorderThickness="2" CornerRadius="5" BorderBrush="#263035" Background="#1D2528"><ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top"/></Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="frame" Property="BorderBrush" Value="#778989"/></Trigger>
+    <DataTrigger Binding="{Binding Chosen}" Value="True"><Setter TargetName="frame" Property="BorderBrush" Value="#E2BE82"/><Setter TargetName="frame" Property="Background" Value="#302F29"/></DataTrigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+  <Style.Triggers><DataTrigger Binding="{Binding DataContext.Compact,RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter Property="ContentTemplate" Value="{StaticResource line}"/></DataTrigger></Style.Triggers>
+ </Style>
+</Window.Resources>
+<Grid Margin="26,18,20,14" UseLayoutRounding="True">
+<Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<DockPanel Margin="0,0,0,16"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><Button Name="Install" Content="Enable REFramework"/><Button Name="Backup" Content="Create Full Backup" ToolTip="Copy and verify the complete live save folder"/><Button Name="Export" Content="Export library"/></StackPanel>
+<StackPanel><TextBlock Foreground="#DCBE89" FontSize="11" FontWeight="SemiBold" Text="RE4R     /     MAIN STORY"/><TextBlock FontSize="29" FontWeight="SemiBold" Text="Save archive"/></StackPanel></DockPanel>
+<Grid Grid.Row="1" Margin="0,0,0,16">
+ <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+ <DockPanel Margin="0,0,0,9">
+  <Button DockPanel.Dock="Right" Name="ListView" Content="☰  List"/><Button DockPanel.Dock="Right" Name="GridView" Content="▦  Grid" Margin="0,0,4,0"/>
+  <Slider Name="Zoom" DockPanel.Dock="Right" Width="100" Margin="10,0,18,0" Minimum="180" Maximum="380" Value="253" VerticalAlignment="Center" ToolTip="Thumbnail size"/>
+  <TextBlock DockPanel.Dock="Right" FontSize="12" Text="Size" VerticalAlignment="Center" Foreground="#ACBBBC"/>
+  <ComboBox DockPanel.Dock="Right" Name="SortBox" SelectedIndex="0" Width="162" Margin="0,0,18,0" ToolTip="Sort saves"><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Newest first</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Oldest first</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Campaign order</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Location</sys:String><sys:String xmlns:sys="clr-namespace:System;assembly=mscorlib">Slot number</sys:String></ComboBox>
+  <Button DockPanel.Dock="Right" Name="Stars" Content="☆  Favorites" Margin="10,0,10,0"/>
+  <Grid><TextBox Name="Query" Padding="12,8" VerticalContentAlignment="Center"/><TextBlock Text="Search saves, campaigns and notes    Ctrl+F" Margin="12,0" Foreground="#96A5AA" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text,ElementName=Query}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></Grid>
+ </DockPanel>
+ <DockPanel Grid.Row="1"><Button DockPanel.Dock="Right" Name="Reset" Content="Clear filters"/><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="1.3*"/><ColumnDefinition/><ColumnDefinition Width="1.08*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+ <ComboBox Name="ChapterBox"/><ComboBox Grid.Column="1" Name="LocationBox"/><ComboBox Grid.Column="2" Name="ModeBox"/><ComboBox Grid.Column="3" Name="RunBox"/><ComboBox Grid.Column="4" Name="SlotBox"/><ComboBox Grid.Column="5" Name="TagBox"/>
+ </Grid></DockPanel>
+ <Grid Grid.Row="2" Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <TextBlock Text="Campaign" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="#DCBE89"/>
+  <ComboBox Grid.Column="1" Name="CampaignBox" ToolTip="One run, including its branches"/>
+  <TextBlock Grid.Column="2" Text="Lineage" VerticalAlignment="Center" Margin="14,0,12,0" Foreground="#DCBE89"/>
+  <ComboBox Grid.Column="3" Name="LineageBox" ToolTip="All runs descended from the same New Game"/>
+ </Grid>
+</Grid>
+<Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="344"/></Grid.ColumnDefinitions>
+<ListBox Name="Rows" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible" VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling" HorizontalContentAlignment="Stretch">
+ <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value></Setter></Style></ListBox.ItemContainerStyle>
+ <ListBox.ItemTemplate><DataTemplate>
+  <ItemsControl ItemsSource="{Binding Cards}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding Columns}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+   <ItemsControl.ItemTemplate><DataTemplate><Button Content="{Binding}" Style="{StaticResource pick}" Click="Pick" ToolTip="{Binding Save.Detail}"/></DataTemplate></ItemsControl.ItemTemplate>
+  </ItemsControl>
+ </DataTemplate></ListBox.ItemTemplate>
+</ListBox>
+<TextBlock Name="Empty" Text="No saves match these filters." Visibility="Collapsed" Foreground="#B7C3C4" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="18"/>
+<Border Grid.Column="1" Background="#192124" Margin="14,0,8,0" CornerRadius="6" Padding="15">
+<Grid Name="Panel"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+<ScrollViewer Name="Inspector" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+ <StackPanel Margin="0,0,5,0">
+  <Image Name="Preview" Stretch="Uniform" MaxHeight="146"/>
+  <TextBlock Name="Evidence" Foreground="#A4B4B8" FontSize="11" Margin="0,4,0,4"/>
+  <DockPanel><Button Name="Star" DockPanel.Dock="Right" Padding="8,0" FontSize="20" Margin="0" ToolTip="Toggle favorite"/><TextBlock Name="Summary" Foreground="#DCBE89" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"/></DockPanel>
+  <TextBlock Name="Scene" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
+  <TextBlock Name="Description" Foreground="#D1DADD" TextWrapping="Wrap" Margin="0,1,0,6"/>
+  <TextBlock Name="Facts" TextWrapping="Wrap" Foreground="#B3C3C7" FontSize="13"/>
+  <TextBlock TextTrimming="CharacterEllipsis" Name="When" Foreground="#B3C3C7" FontSize="13"/>
+  <TextBlock Name="Family" Foreground="#DCBE89" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12"/>
+  <StackPanel Name="Naming"><TextBlock Style="{StaticResource caption}" Text="Campaign name  ·  shared across this run"/><TextBox Name="CampaignName" MaxLength="80" ToolTip="Clear to use the default campaign ID"/></StackPanel>
+  <TextBlock Style="{StaticResource caption}" Text="Personal label"/><TextBox Name="Label" MaxLength="250"/>
+  <TextBlock Style="{StaticResource caption}" Text="Tags  ·  separate with commas"/><TextBox Name="Tags" MaxLength="1000"/>
+  <DockPanel Margin="0,6,0,4"><Button DockPanel.Dock="Right" Name="Update" Content="Saved" Padding="10,4" Margin="0" FontSize="12" ToolTip="Save campaign name, label, tags and notes  •  Ctrl+S"/><TextBlock Text="Reference notes" Foreground="#ABB9BB" FontSize="12" VerticalAlignment="Center"/></DockPanel><TextBox Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="58" MaxHeight="140" VerticalScrollBarVisibility="Auto"/>
+
+ </StackPanel>
+</ScrollViewer>
+<StackPanel Grid.Row="1" Margin="0,8,0,0"><Button Name="Restore" Background="#DCBE89" Foreground="#14191C" FontWeight="SemiBold" Margin="0"/><TextBlock Name="Hint" TextWrapping="Wrap" Foreground="#AEBBC0" FontSize="12" Margin="0,5,0,0"/></StackPanel>
+</Grid></Border>
+</Grid>
+<DockPanel Grid.Row="3" Margin="0,10,8,0"><TextBlock Name="CountText" DockPanel.Dock="Right" Foreground="#D3BE9D"/><TextBlock Name="Status" Foreground="#9BD1B8" TextTrimming="CharacterEllipsis"/></DockPanel>
+</Grid></Window>

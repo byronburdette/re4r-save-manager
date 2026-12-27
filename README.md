@@ -1,0 +1,49 @@
+# RE4R Save Archive · Main Story preview
+
+Run RE4Archive.exe on Windows with .NET 11 Desktop Runtime. Keep it open while playing. Minimize it to keep capturing. Closing it stops capture. A background thread listens for file changes independently of the window, checks the configured save folder roughly every 100 ms and periodically rechecks file contents. It reads changed files twice and validates the header and observed PC block size. A failed slot is retried independently. The status line reports capture issues. This does not prove a file will load. It cannot recover a save overwritten before capture or while closed. No waiting or confirmation is required when you save in RE4R. The watcher records distinct file contents per slot.
+
+## Find a reference
+
+Use Grid for native thumbnails and List for a compact timeline. The size slider changes how many thumbnails fit per row. The app remembers the view, size and sort order in Browse.json on this computer.
+
+Press Ctrl+F to search by location, goal, date, label, tag, notes or hash. Each space-separated term must match. Combine chapter, location, difficulty, playthrough, slot, tag and favorite filters. Clear filters resets the search. Campaign order groups saves by chapter, then the native progression index, playthrough and save count. This is an approximation when saves span different runs.
+
+Labels, comma-separated tags, favorites and multiline notes belong to the selected archived version. Press Ctrl+S or Save changes. Switching versions or closing normally also saves edits. Export library includes the annotations in the portable database. Current marks the version whose bytes match the active slot.
+
+## Campaigns and lineage
+
+Keep the archive open during play with the updated ONArchive.lua installed. New Main Story save events can supply the native campaign GUID and ordered New Game Plus history. A campaign includes all branches of the same run. A lineage includes every identified run sharing the earliest campaign GUID. Playthrough is a number within that history and can repeat in other campaigns.
+
+Select a save, type a Campaign name and press Ctrl+S. Clear the name to restore the default. The name follows that GUID across slots and is included in library exports. Campaign and Lineage switch between one run and its family. Either works with the other search controls. Hover over the campaign and origin IDs in the inspector for the full chain.
+
+Unclassified saves lack a verified identity. Loading alone does not classify an old version. Saving again can identify the new version. Save capture continues independently when identity data is unavailable.
+
+## Connect the game
+
+With RE4R closed, click Enable REFramework. This copies Observer.lua to reframework\autorun\ONArchive.lua. Launch the game and open Main Story → Load Game. Scroll normally. The bridge reads native menu metadata and writes ONRows and ONMeta JSON reports under reframework\data. The date and count parser currently expects the English menu and US date format. The row image reader is experimental. Unknown images remain pending. Game image table uses the native selection results measured for all 16 Main Story chapters at progress values 0, 1 and 2. Normal and chapter-clear results agree. The measured campaign completion image is 16. Direct menu observations take priority. Unmeasured inputs stay pending unless the menu supplies the image. The table is specific to this game build. Native menu images use the extracted main campaign UV atlas.
+
+To disable the integration close RE4R and remove only ONArchive.lua from autorun. The desktop watcher can still archive files. Previously restored slots can show stale menu labels without the bridge.
+
+## Save-time metadata trial
+
+Keep the archive app open during play. The observer rotates through 32 event files so consecutive saves to one slot can be matched separately. Save contents stay in SQLite. Event records include the game fields and, when observed and matched, the original menu description. For incomplete descriptions the app shows location, objective, chapter and difficulty where the fields map to a unique known value. It keeps the original description empty until captured. Full menu correction on restore still requires the original description. The observer also records a bounded diagnostic report in ONMetaReport.json during testing.
+
+## Restore
+
+Keep Steam Cloud off for this workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
+
+For records with native fields and file descriptions, the app writes an ONArchiveN.json plan if the bridge is installed. It applies only when slot, timestamp and game description match. The bridge temporarily substitutes the menu row while drawing and restores it afterward. This does not change the global menu cache. Use Load Game and check the slot. If anything looks unexpected, close without saving and keep the backups. Earlier experimental slots 12 and 13 may still show stale game labels.
+
+## Create Full Backup
+
+Close RE4R and click Create Full Backup to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder under App\Backups. Previous backups are kept. Use Export library separately to preserve your SQLite history and labels.
+
+## Interrupted restore
+
+The app records a pending restore on D before replacing a slot. It checks the file hash and timestamp before publishing a matching menu correction. If the process stops during replacement, reopen the manager with RE4R closed before launching the game. It will check the pending record against the live file and archive. A natural overwrite expires the temporary menu correction for that slot.
+
+## Portable library
+
+Use Export library to move the archive. The running database uses SQLite write-ahead logging. Leave the associated -wal and -shm files in place and never copy just the open database. The verified export is self-contained.
+
+Export library writes a new verified SQLite copy, including save bytes, metadata, labels, favorites and main campaign pictures. Keep a separate backup. On another PC use the same Steam account and a compatible game build. Close the app, preserve any existing library, put the exported copy beside RE4Archive.exe as Archive.sqlite and update Paths.json for that computer. Install REFramework and enable integration separately. Cross-PC loading has not been tested. Machine paths, raw rollback folders and active bridge plans are separate from the library.

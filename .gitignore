@@ -1,0 +1,9 @@
+# Runtime data, research, experiments, and local build artifacts are private by default.
+/*
+!/.gitignore
+!/*.cs
+!/*.xaml
+!/Archive.csproj
+!/Observer.lua
+!/README.md
+!/schema.sql

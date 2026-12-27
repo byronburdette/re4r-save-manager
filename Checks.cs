@@ -1,0 +1,186 @@
+using System.IO;
+using System.Text.Json;
+static class Checks{
+ public static int Run(string app){
+  string root=Path.Combine(app,"Tests",Guid.NewGuid().ToString("N"));
+  Directory.CreateDirectory(root);
+  var paths=new Paths(Path.Combine(root,"saves"),Path.Combine(root,"framework"));
+  foreach(var p in new[]{paths.Saves,Path.Combine(paths.Framework,"autorun"),Path.Combine(paths.Framework,"data")})Directory.CreateDirectory(p);
+  foreach(var f in new[]{"Archive.sqlite","Observer.lua"})File.Copy(Path.Combine(app,f),Path.Combine(root,f));
+  using var lib=new Library(root,paths);
+  void Check(bool value){if(!value)throw new Exception("Check failed");}
+  var records=lib.List();
+  var reference=Path.Combine(app,"Result.json");
+  if(File.Exists(reference)){
+   using var report=JsonDocument.Parse(File.ReadAllText(reference));
+   var seen=new HashSet<int>();
+   foreach(var ch in report.RootElement.GetProperty("matrix").EnumerateObject()){
+    foreach(var state in new[]{"normal","chapterClear"})
+     foreach(var progress in ch.Value.GetProperty(state).EnumerateObject()){
+      int expected=progress.Value.GetInt32();
+      Check(ThumbnailMap.Resolve(int.Parse(ch.Name),int.Parse(progress.Name),false)==expected);
+      seen.Add(expected);
+     }
+   }
+   Check(ThumbnailMap.Resolve(25400,0,true)==16);seen.Add(16);
+   Check(seen.Count==32&&seen.All(id=>lib.Picture(id).Length>0));
+   Check(ThumbnailMap.Resolve(21300,3,false)==null&&ThumbnailMap.Resolve(99999,0,false)==null);
+   foreach(var e in records.Where(e=>e.Fields!=""&&e.Source=="Native menu"))
+    Check(ThumbnailMap.Resolve(JsonSerializer.Deserialize<JsonElement>(e.Fields))==e.Pattern);
+  }
+  var slot=records.Where(x=>x.Slot==13).OrderBy(x=>x.Stamp).ToList();
+  var original=slot.First(x=>x.Detail.Contains("CHAPTER 3"));var other=slot.First(x=>x.Detail.Contains("CHAPTER 6"));
+  using var db=new Microsoft.Data.Sqlite.SqliteConnection("Data Source="+Path.Combine(root,"Archive.sqlite")+";Pooling=False");
+  db.Open();using var cmd=db.CreateCommand();
+  byte[] Bytes(Entry e){cmd.CommandText="select bytes from saves where id="+e.Id;return (byte[])cmd.ExecuteScalar()!;}
+  if(File.Exists(Path.Combine(app,"browser.check")))new ArchiveWindow(lib).BrowserChecks();
+  var replay=Path.Combine(app,"Replay");
+  if(Directory.Exists(replay)){
+   foreach(var f in Directory.GetFiles(replay,"ONRows*.json"))File.Copy(f,Path.Combine(paths.Framework,"data",Path.GetFileName(f)));
+   foreach(var v in records.Where(e=>e.Id>=20&&e.Id<=24))Library.Write(lib.Name(v.Slot),Bytes(v),v.Stamp);
+   lib.Scan();Check(lib.Feed());
+   foreach(var v in lib.List().Where(e=>e.Id>=20&&e.Id<=24)){
+    Check(v.Id switch{
+     20=>v.Place=="Merchant Hideout"&&v.Pattern==21,
+     21=>v.Place=="Gorge"&&v.Pattern==5,
+     22=>v.Place=="Village Path"&&v.Pattern==17,
+     _=>v.MatchedPlace=="Merchant Hideout"&&v.Pattern==21});
+    Check(v.Id<23?v.Source=="Native menu"&&v.Detail!="":v.Source=="Save event"&&v.Detail=="");
+   }
+   File.WriteAllText(Path.Combine(app,"replay.log"),"All five records passed");
+  }
+  var b=Bytes(other);var target=lib.Name(13);
+  var guard=Path.Combine(paths.Saves,"data00-1.bin");File.WriteAllText(guard,"unchanged");
+  lib.Install();
+  var start=DateTime.UtcNow.AddMinutes(-10);
+  for(int i=0;i<50;i++){
+   b[^1]=(byte)i;b[^2]=132;
+   Library.Write(target,b,start.AddSeconds(i).Ticks);
+   Check(lib.Scan());Check(!lib.Scan());
+  }
+  Check(lib.List().Count==records.Count+50);
+  b[^2]=133;Library.Write(target,b);
+  var first=lib.Prepare(original);
+  Check(!first.Archived&&first.Message.Contains("will be archived"));
+  Check(lib.List().Count==records.Count+50);
+  lib.Restore(first);
+  Check(lib.List().Any(x=>x.Sha==Library.Hash(b))&&Library.Hash(File.ReadAllBytes(target))==original.Sha);
+  Check(File.GetLastWriteTimeUtc(target).Ticks==original.Stamp);
+  lib.Restore(lib.Prepare(other));Check(Library.Hash(File.ReadAllBytes(target))==other.Sha);
+  Check(File.ReadAllText(guard)=="unchanged");
+  var count=lib.List().Count;
+  for(int i=0;i<10;i++){
+   var swap=lib.Prepare(i%2==0?original:other);
+   Check(swap.Archived&&swap.Message.Contains("already archived"));
+   lib.Restore(swap);
+  }
+  Check(lib.List().Count==count&&!Directory.Exists(Path.Combine(root,"Backups")));
+  var stale=lib.Prepare(original);
+  File.SetLastWriteTimeUtc(target,File.GetLastWriteTimeUtc(target).AddSeconds(2));
+  try{lib.Restore(stale);throw new Exception("Stale confirmation accepted");}catch(IOException){}
+  Check(Library.Hash(File.ReadAllBytes(target))==other.Sha);
+  Library.Write(target,Bytes(other),other.Stamp);
+  var sub=Directory.CreateDirectory(Path.Combine(paths.Saves,"sub"));
+  File.WriteAllText(Path.Combine(sub.FullName,"test.txt"),"extra");
+  var backup=lib.FullBackup();
+  Check(File.ReadAllText(Path.Combine(backup,"sub","test.txt"))=="extra"&&File.ReadAllText(Path.Combine(backup,"data00-1.bin"))=="unchanged");
+  Check(Library.Hash(File.ReadAllBytes(Path.Combine(backup,Path.GetFileName(target))))==other.Sha);
+  Check(lib.FullBackup()!=backup);
+  Check(lib.List().Count==count);
+  var sample=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=other.Detail,row=JsonSerializer.Deserialize<JsonElement>(other.Fields),stamp=new DateTime(other.Stamp,DateTimeKind.Utc).ToLocalTime().Ticks.ToString()}}});
+  lib.Exec("UPDATE saves SET fields='',detail='',pattern=NULL WHERE id=$0",other.Id);
+  File.WriteAllBytes(Path.Combine(paths.Framework,"data","ONRows0.json"),sample);
+  Check(lib.Feed());Check(lib.List().Single(x=>x.Id==other.Id).Pattern==other.Pattern);
+  var synthetic=Bytes(other);synthetic[^3]^=41;
+  var eventTime=DateTime.UtcNow.AddMinutes(-4);
+  Library.Write(target,synthetic,eventTime.Ticks);lib.Scan();
+  var eventPath=Path.Combine(paths.Framework,"data","ONEvent13.json");
+  Library.Write(eventPath,System.Text.Encoding.UTF8.GetBytes(other.Fields),eventTime.Ticks);
+  Check(lib.CaptureEvents());Check(lib.List().Any(x=>x.Sha==Library.Hash(synthetic)&&x.Fields==other.Fields));
+  lib.Exec("UPDATE saves SET pattern=NULL WHERE sha=$0",Library.Hash(synthetic));
+  eventTime=eventTime.AddSeconds(-1);
+  var obs=new Dictionary<string,int>{{eventTime.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture),5}};
+  var feed=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=other.Detail,row=JsonSerializer.Deserialize<JsonElement>(other.Fields),stamp=eventTime.ToLocalTime().Ticks.ToString(),observed=obs}}});
+  File.WriteAllBytes(Path.Combine(paths.Framework,"data","ONRows1.json"),feed);
+  Check(lib.Feed());Check(lib.List().Any(x=>x.Sha==Library.Hash(synthetic)&&x.Pattern==5&&x.Detail==other.Detail&&x.Source=="Native menu"));
+  lib.Restore(lib.Prepare(other));
+  // Three rapid overwrites were captured before the event reader ran.
+  var dataDir=Path.Combine(paths.Framework,"data");
+  var testStart=DateTime.UtcNow.AddSeconds(-40);
+  for(int j=0;j<3;j++){
+   var sampleBytes=Bytes(original);sampleBytes[^8]=(byte)(231+j);
+   var instant=testStart.AddMilliseconds(j*600);
+   Library.Write(target,sampleBytes,instant.Ticks);
+   Check(lib.Scan());
+   var row=JsonSerializer.Deserialize<JsonElement>(original.Fields);
+   var campaign=new{guid=j==1?Guid.Empty.ToString("N"):Guid.NewGuid().ToString("N"),
+    history=string.Join(",",Enumerable.Range(0,row.GetProperty("MainCampaignClearCount").GetInt32()).Select(_=>Guid.NewGuid().ToString("N"))),
+    clears=row.GetProperty("MainCampaignClearCount").GetInt32(),count=row.GetProperty("SaveCount").GetInt32()+(j==2?1:0),difficulty=row.GetProperty("Difficulty").GetInt32()};
+   var ev=new {revision=2,sequence=j,campaign,row,detail=j==0?original.Detail:j==1?other.Detail:null};
+   Library.Write(Path.Combine(dataDir,$"ONMeta{j:00}.json"),JsonSerializer.SerializeToUtf8Bytes(ev),instant.AddMilliseconds(35).Ticks);
+  }
+  var finalStamp=testStart.AddMilliseconds(1200).AddSeconds(-1);
+  var early=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=original.Detail,row=JsonSerializer.Deserialize<JsonElement>(original.Fields),stamp=finalStamp.ToLocalTime().Ticks.ToString()}}});
+  Library.Write(Path.Combine(dataDir,"ONRows0.json"),early);
+  Check(!lib.Feed());
+  Check(lib.CaptureEvents());Check(!lib.CaptureEvents());
+  var captured=lib.List().Where(v=>v.Stamp>=testStart.Ticks&&v.Stamp<=testStart.AddMilliseconds(1200).Ticks).OrderBy(v=>v.Stamp).ToList();
+  Check(captured.Count==3&&captured.All(e=>e.Pattern==21&&e.Source=="Save event"&&e.Mode=="PROFESSIONAL"));
+  Check(captured[0].Campaign.Length==32&&captured.Skip(1).All(e=>e.Campaign==""));
+  Check(captured[0].Detail==original.Detail&&captured.Skip(1).All(e=>e.Detail==""&&e.MatchedGoal=="Cross the lake"&&e.EventSummary().Contains("Merchant Hideout")));
+  // Three competing candidates within two seconds must not be linked by time alone.
+  Check(!lib.Feed());
+  var last=Bytes(original);last[^7]^=87;
+  var at=testStart.AddSeconds(20);
+  Library.Write(target,last,at.Ticks);Check(lib.Scan());
+  var beforeEvent=JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string,object>{{"13",new{description=original.Detail,row=JsonSerializer.Deserialize<JsonElement>(original.Fields),stamp=at.AddSeconds(-1).ToLocalTime().Ticks.ToString()}}});
+  Library.Write(Path.Combine(dataDir,"ONRows0.json"),beforeEvent,at.Ticks);
+  Check(!lib.Feed());
+  Library.Write(Path.Combine(dataDir,"ONMeta04.json"),JsonSerializer.SerializeToUtf8Bytes(new{revision=2,sequence=4,row=JsonSerializer.Deserialize<JsonElement>(original.Fields)}),at.AddMilliseconds(30).Ticks);
+  Check(lib.CaptureEvents());Check(lib.Feed());
+  Check(lib.List().Single(e=>e.Sha==Library.Hash(last)).Detail==original.Detail);
+  lib.Restore(lib.Prepare(other));
+  // No Chapter 11 save or matching location is needed to resolve this image.
+  var novel=Bytes(other);novel[^6]^=121;
+  var future=at.AddSeconds(5);
+  Library.Write(target,novel,future.Ticks);Check(lib.Scan());
+  var unseen=System.Text.Json.Nodes.JsonNode.Parse(other.Fields)!;
+  unseen["ChapterID"]=24200;unseen["SaveSlotProgressNo"]=2;unseen["Stage"]=98765;
+  Library.Write(Path.Combine(dataDir,"ONMeta05.json"),JsonSerializer.SerializeToUtf8Bytes(new{revision=2,sequence=5,row=unseen}),future.AddMilliseconds(27).Ticks);
+  Check(lib.CaptureEvents());
+  cmd.CommandText="SELECT pattern FROM saves WHERE sha='"+Library.Hash(novel)+"'";
+  Check(Convert.ToInt32(cmd.ExecuteScalar())==29);
+  lib.Restore(lib.Prepare(other));
+  var auto=Bytes(original);auto[^20]^=72;
+  var autoStamp=DateTime.UtcNow.AddSeconds(-6).Ticks;
+  Library.Write(lib.Name(0),auto,autoStamp);Check(lib.Scan());
+  var fresh=System.Text.Json.Nodes.JsonNode.Parse(original.Fields)!;
+  fresh["SlotIndex"]=0;fresh["MainCampaignClearCount"]=0;fresh["SaveCount"]=0;
+  var freshId=Guid.NewGuid().ToString("N");
+  var reportAuto=new{revision=2,row=fresh,campaign=new{guid=freshId,history="",count=0,clears=0,difficulty=fresh["Difficulty"]!.GetValue<int>()}};
+  Library.Write(Path.Combine(dataDir,"ONMeta06.json"),JsonSerializer.SerializeToUtf8Bytes(reportAuto),autoStamp);
+  Check(lib.CaptureEvents()&&lib.List().Single(e=>e.Sha==Library.Hash(auto)).Origin==freshId);
+  var hidden=new ArchiveWindow(lib){ShowInTaskbar=false,ShowActivated=false,Opacity=0,WindowState=System.Windows.WindowState.Minimized};
+  hidden.Show();
+  hidden.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+  Check(hidden.IsLoaded&&hidden.WindowState==System.Windows.WindowState.Minimized);
+  int initial=lib.List().Count;
+  // Block the dispatcher deliberately, as a worst case for minimized capture.
+  Thread.Sleep(300);
+  for(int i=0;i<25;i++){
+   var small=Bytes(other);BitConverter.GetBytes(70000+i).CopyTo(small,small.Length-16);
+   Library.Write(target,small);Thread.Sleep(45);
+  }
+  Thread.Sleep(400);hidden.Close();
+  Check(lib.List().Count==initial+25);
+  lib.Restore(lib.Prepare(other));
+  lib.Export(Path.Combine(root,"export.sqlite"));
+  lib.Exec("UPDATE saves SET bytes=zeroblob(50) WHERE id=$0",original.Id);
+  try{lib.Restore(lib.Prepare(original));throw new Exception("Corruption accepted");}catch(InvalidDataException){}
+  Check(Library.Hash(File.ReadAllBytes(target))==other.Sha);
+  var w=new ArchiveWindow(lib);w.Measure(new System.Windows.Size(1160,800));w.Arrange(new System.Windows.Rect(0,0,1160,800));w.UpdateLayout();w.Close();
+  File.WriteAllText(Path.Combine(app,"test.log"),"PASS "+root);
+  return 0;
+ }
+}
+
