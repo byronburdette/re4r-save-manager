@@ -8,6 +8,10 @@ Exit stops capture after a short grace period and one last scan. The manager wai
 
 A background thread listens for file changes independently of the window, checks the configured save folder roughly every 100 ms and periodically rechecks file contents. It reads changed files twice and validates the header and observed PC block size. A failed slot is retried independently. The status line reports capture issues. This does not prove a file will load. It cannot recover a save overwritten before capture or while closed. No waiting or confirmation is required when you save in RE4R. The watcher records distinct file contents per slot.
 
+## Local icons
+
+To use personal artwork, place a multi-size Archive.ico and its warning variant Attention.ico in LocalIcons before building. Git ignores this directory. Without both files the build uses the bundled icons.
+
 ## Build and test on Windows
 
 The desktop interface uses WPF UI for its dark theme, controls and Fluent icons. NuGet restores the library during build. Keep Wpf.Ui.dll and Wpf.Ui.Abstractions.dll with the other build output when updating the app.
