@@ -122,6 +122,35 @@ sealed partial class MetadataService
    """, text, fields == "" ? row.GetRawText() : fields, image, id, sha, fields, detail);
         return update.ExecuteNonQuery() == 1;
     }
+    // The game's file description can be timestamped one second before the
+    // final write. Only attest that exact second for this launch's verified file.
+    string? ConfirmMenuTime(int slot, JsonElement item, string fields, string detail, long archived, long report)
+    {
+        var now = store.current[slot];
+        if (slot == 0 || archived != now.stamp || detail.Length == 0 || Value(item, "detail") != detail ||
+            !item.TryGetProperty("restored", out var restored) || restored.ValueKind != JsonValueKind.True ||
+            !long.TryParse(Value(item, "stamp"), out var local) || local < 0 || local > DateTime.MaxValue.Ticks ||
+            !TryFields(fields, slot, out _) || MatchTime(slot, now.sha, now.stamp, local, report) != 1)
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(store.Data($"ONArchive{slot}.json")));
+            var plan = doc.RootElement;
+            if (!Number(plan, "slot", out var expected) || expected != slot || Value(plan, "detail") != detail ||
+                !plan.TryGetProperty("row", out var row) || !ValidRow(row, slot) || !SameRow(fields, row) ||
+                !long.TryParse(Value(plan, "stamp"), out var second) ||
+                NativeTime.For(archived, new DateTime(report, DateTimeKind.Utc)).Saved != second ||
+                !StillCurrent(slot, now.sha))
+                return null;
+            return (local / TimeSpan.TicksPerSecond).ToString();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
     internal bool CaptureStartup()
     {
         foreach (var key in store.issues.Keys.Where(k => k is >= 500 and <= 520).ToArray())
@@ -143,12 +172,13 @@ sealed partial class MetadataService
                !root.TryGetProperty("slots", out var boot) || boot.ValueKind != JsonValueKind.Object)
                 return false;
             var jobs = new Dictionary<int, string>();
+            var confirmed = new Dictionary<string, object>();
             foreach (var (slot, now) in store.current)
             {
                 if (now.stamp > tick)
                     continue;
                 using var cmd = store.Cmd("""
-     SELECT id,fields,detail,sc.guid FROM saves LEFT JOIN save_campaign sc ON sc.save_id=saves.id
+     SELECT id,fields,detail,sc.guid,stamp FROM saves LEFT JOIN save_campaign sc ON sc.save_id=saves.id
      WHERE slot=$0 AND sha=$1
      """, slot, now.sha);
                 using var rd = cmd.ExecuteReader();
@@ -157,9 +187,15 @@ sealed partial class MetadataService
                 long id = rd.GetInt64(0);
                 string fields = rd.GetString(1), detail = rd.GetString(2);
                 bool missing = rd.IsDBNull(3);
+                long archived = rd.GetInt64(4);
                 rd.Close();
-                if ((fields == "" || detail == "") && boot.TryGetProperty("s" + slot, out var item) && item.ValueKind == JsonValueKind.Object)
-                    changed |= MergeStartup(slot, now.sha, item, id, fields, detail, tick);
+                if (boot.TryGetProperty("s" + slot, out var item) && item.ValueKind == JsonValueKind.Object)
+                {
+                    if (fields == "" || detail == "")
+                        changed |= MergeStartup(slot, now.sha, item, id, fields, detail, tick);
+                    else if (ConfirmMenuTime(slot, item, fields, detail, archived, tick) is string stamp)
+                        confirmed["s" + slot] = new { stamp, now.sha };
+                }
                 if (missing && StillCurrent(slot, now.sha))
                     jobs[slot] = now.sha;
             }
@@ -171,6 +207,7 @@ sealed partial class MetadataService
             {
                 session,
                 ticket,
+                confirmed,
                 slots = jobs.ToDictionary(x => "s" + x.Key, x => x.Value)
             }));
             feeds[file.FullName] = tick;

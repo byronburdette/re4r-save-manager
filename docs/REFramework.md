@@ -15,6 +15,10 @@ A menu timestamp has only second-level precision. The manager compares the save-
 
 Restore plans retain the original local timestamp and include a second value calculated with the offset at restore time. The updated observer accepts either exact second only with matching native slot and description. An older observer only understands the original timestamp. If the offset changes between restore and launch, a new correction may be needed. The manager never accepts an arbitrary one-hour difference.
 
+Starting with observer 1.1.1, a restored entry can also match exactly one second early. RE4R can record the description before the file finishes writing. Keep the manager running through title startup for this check. The manager requires an unambiguous timestamp, matching archive and disk timestamps, matching slot, native description and menu fields in the restore plan, and a fresh hash of the live file. It sends the observed second and hash in `ONMissing.json` under `confirmed.sN` for slot N. The observer checks the startup session, hash against `ONCurrentFiles.json`, and one-second difference against the plan. This exception lasts only for that script session. The displayed time remains the game's own.
+
+If the correct save loads under a stale label, compare the startup and recovery sessions, then check the confirmation and current hash before inspecting the two menu layouts. Never widen the time window to force a match.
+
 A malformed or locked report can leave individual fields pending. Other report sources continue processing independently. Avoid overwriting a customized observer when upgrading.
 
 ## Diagnostic mode for developers

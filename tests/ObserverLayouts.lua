@@ -76,6 +76,12 @@ local function trial(nf,nd,mode,misalign,invalid)
   assert(items[13][key]==orig[13] and items[17][key]==orig[17] and not failed)
  end
 end
+local job={session="launch",confirmed={s17={stamp="123455",sha="known"}}}
+confirmTimes(job,"old",{s17="known"})
+confirmTimes(job,"launch",{s17="other"})
+assert(not matchesStamp(p17,"123455"))
+confirmTimes(job,"launch",{s17="known"})
+assert(matchesStamp(p17,"123455") and not matchesStamp(p17,"123454"))
 trial(21,21,1,false)
 trial(20,20,2,false)
 p17.sessionStamp="127056"
@@ -91,7 +97,7 @@ for j=1,3 do for _,tick in ipairs(ticks) do tick() end end
 ]=]
 assert(load(observer .. "\n" .. scenarios, "@ObserverLayouts", "t", _ENV))()
 assert(healthReport.ready and not healthReport.failure and healthReport.diagnostics==debugMode)
-assert(healthReport.protocol==1 and healthReport.observer=="1.1.0" and healthReport.token==string.rep("a",32))
+assert(healthReport.protocol==1 and healthReport.observer=="1.1.1" and healthReport.token==string.rep("a",32))
 assert(writes["ONRows1.json"])
 assert((writes["ONMenuCheck.json"] or false)==debugMode)
 assert((writes["ONMetaReport.json"] or false)==debugMode)

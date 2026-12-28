@@ -158,6 +158,34 @@ public class MetadataTests : IDisposable
         Assert.Empty(store.Warning);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EarlyRestoredMenuTimeRequiresMatchingLiveBytes(bool intact)
+    {
+        var bytes = store.Fetch(sample.Slot, sample.Sha);
+        SaveFiles.Write(store.Name(sample.Slot), bytes, sample.Stamp);
+        store.Scan(true);
+        var local = NativeTime.For(sample.Stamp, DateTime.UtcNow);
+        SaveFiles.Write(store.Data("ONArchive13.json"), JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            slot = sample.Slot, stamp = local.Saved.ToString(), detail = sample.Detail,
+            row = JsonSerializer.Deserialize<JsonElement>(sample.Fields)
+        }));
+        if (!intact)
+        {
+            bytes[^1] ^= 42;
+            SaveFiles.Write(store.Name(sample.Slot), bytes, sample.Stamp);
+        }
+        var item = new { restored = true, detail = sample.Detail, stamp = ((local.Saved - 1) * TimeSpan.TicksPerSecond).ToString() };
+        SaveFiles.Write(store.Data("ONStartup.json"), JsonSerializer.SerializeToUtf8Bytes(
+            new { session = "run", slots = new { s13 = item } }), tick);
+        store.Metadata.CaptureStartup();
+        var response = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(store.Data("ONMissing.json")));
+        Assert.Equal(intact, response.GetProperty("confirmed").TryGetProperty("s13", out var proof));
+        if (intact) Assert.Equal(sample.Sha, proof.GetProperty("sha").GetString());
+    }
+
     public void Dispose()
     {
         store.Dispose();

@@ -30,3 +30,11 @@ Run both checks from the repository root. Neither requires game files, private s
 - Run `lua tests/ObserverLayouts.lua` with Lua 5.4. The harness runs the shipping observer against simulated menu objects for 2,750 draws. It covers five layouts, including reordered rows and different file and detail counts, plus six invalid input cases. It checks that the observer restores the original references after each draw.
 
 These checks cover the recorded mappings and observer logic. After a game update, verify the actual save and load screens in game as well.
+
+## Live menu check
+
+On Steam build 22377325, the original test run showed stale global metadata when the game reported a restored file one second early. Observer 1.1.1 and the manager verified the same file through [startup recovery](REFramework.md#matching-and-recovery). Load Game showed the expected chapter, objective, location, counts and thumbnail. The loaded chapter matched. The typewriter showed the same entry, including after switching tabs and reopening the list.
+
+The diagnostic Load Game trace recorded two swaps and two restores per corrected entry across two entries, zero errors and a reported reference count of one each. The five-minute diagnostic request expired before the typewriter check. The visual result there also confirms the correction works with tracing disabled.
+
+One-second process samples during a roughly one-minute normal Load Game interval ranged from 12,209 to 12,251 MiB private and 3,415 to 3,438 MiB working set. At the typewriter, private memory varied from about 11.5 to 15.2 thousand MiB across gameplay and menu transitions. Scene changes and a short trace prevent attributing that variation to native references. Leave reference ownership unchanged. Repeat with diagnostics covering both menus and many equivalent open/close cycles before drawing conclusions about long-term retention.

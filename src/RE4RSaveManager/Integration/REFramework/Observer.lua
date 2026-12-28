@@ -1,10 +1,10 @@
--- RE4R Save Manager observer 1.1.0 protocol 1
+-- RE4R Save Manager observer 1.1.1 protocol 1
 -- Main story. Read file details separately from the global menu cache.
 -- Opt in at script startup only. See docs/REFramework.md.
 local okConfig,config=pcall(json.load_file,"RE4RDiagnostics.json")
 local expires=okConfig and type(config)=="table" and tonumber(config.expires) or 0
 local diagnostics=expires>os.time() and expires<=os.time()+3600
-local health={observer="1.1.0",protocol=1,session=tostring({}).."-"..os.time(),ready=false}
+local health={observer="1.1.1",protocol=1,session=tostring({}).."-"..os.time(),ready=false}
 local lastHealth=-1
 local function unhealthy(stage)
  if not health.failure then health.failure=stage;lastHealth=-1 end
@@ -27,8 +27,21 @@ for i=1,20 do
  local ok,p=pcall(json.load_file,"ONArchive"..i..".json")
  if ok and p and p.slot==i and p.row and p.row.SlotIndex==i then plans[i]=p end
 end
+local verified={}
 local function matchesStamp(plan,value)
- return value==plan.stamp or value==plan.sessionStamp
+ return value==plan.stamp or value==plan.sessionStamp or value==verified[plan.slot]
+end
+local function confirmTimes(job,session,hashes)
+ if job.session~=session or type(job.confirmed)~="table" or type(hashes)~="table" then return end
+ for i,p in pairs(plans) do
+  local k="s"..i
+  local proof=job.confirmed[k]
+  if type(proof)=="table" and type(proof.sha)=="string" and proof.sha==hashes[k] and
+     type(proof.stamp)=="string" and (tonumber(proof.stamp)==tonumber(p.stamp)-1 or
+      (tonumber(p.sessionStamp) and tonumber(proof.stamp)==tonumber(p.sessionStamp)-1)) then
+   verified[i]=proof.stamp
+  end
+ end
 end
 local function info(o)
  local r={}
@@ -584,6 +597,7 @@ local function recovery()
   polled=frame
   local job=json.load_file("ONMissing.json")
   if not job or job.session~=challenge then return end
+  confirmTimes(job,challenge,json.load_file("ONCurrentFiles.json"))
   if not job.slots then stopRecovery();return end
   queue=job
  end

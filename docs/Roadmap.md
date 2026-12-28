@@ -34,7 +34,7 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 
 Phase 3A verification covered 2,750 draws in each mode, production row output and both diagnostic report gates. See [diagnostic mode](REFramework.md#diagnostic-mode-for-developers).
 
-3D verification included a locked restore and Release build with 47 passing tests, including stale tokens, older and modified scripts, startup errors, incompatible replies, game restarts and upgrade conflicts. Live game checks and 3E memory measurements still require approval. See the [live test checklist](REFramework.md#live-test-checklist).
+3D verification included a locked restore and Release build with 47 passing tests, including stale tokens, older and modified scripts, startup errors, incompatible replies, game restarts and upgrade conflicts. 3E reproduced a stale restored label, fixed the one-second mismatch and verified both menus and gameplay. Release tests passed (49 .NET tests and 5,500 simulated draws). See [live measurements](Research.md#live-menu-check). The extended native retention test remains open. Obtain permission for further live testing. See the [live test checklist](REFramework.md#live-test-checklist).
 
 ## Phase 4. Responsibilities and UI (3, 9)
 

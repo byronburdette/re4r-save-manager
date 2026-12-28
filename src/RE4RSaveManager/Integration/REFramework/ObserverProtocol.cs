@@ -7,7 +7,7 @@ internal sealed record ObserverHealth(string Observer, int Protocol, string Sess
 
 internal static class ObserverProtocol
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.1.1";
     public const int Revision = 1;
     public const string Request = "RE4RRequest.json";
     public const string Response = "RE4RHealth.json";
