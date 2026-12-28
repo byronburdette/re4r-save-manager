@@ -10,11 +10,14 @@ p13,p17=plan(13,21100),plan(17,21200)
 
 for _,debugMode in ipairs({false,true}) do
 local writes={}
+local healthReport
 hooks={};ticks={};lastError=nil
 sdk={find_type_definition=function()return {get_method=function(_,k)return k end,get_fields=function()return {}end,get_methods=function()return {}end} end,hook=function(n,a,b)hooks[n]={a,b}end,to_managed_object=function(a)return a end}
 re={on_frame=function(f)table.insert(ticks,f)end}
-json={load_file=function(f)if f=="RE4RDiagnostics.json" and debugMode then return {expires=os.time()+600} end
-if f=="ONArchive13.json" then return p13 elseif f=="ONArchive17.json" then return p17 end end,dump_file=function(f)writes[f]=true end}
+json={load_file=function(f)
+if f=="RE4RRequest.json" then return {token=string.rep("a",32)} end
+if f=="RE4RDiagnostics.json" and debugMode then return {expires=os.time()+600} end
+if f=="ONArchive13.json" then return p13 elseif f=="ONArchive17.json" then return p17 end end,dump_file=function(f,v)writes[f]=true;if f=="RE4RHealth.json" then healthReport=v end end}
 log={error=function(e)lastError=e end}
 
 -- Share a chunk so the test can inspect the observer's draw diagnostics.
@@ -87,6 +90,8 @@ for j=1,3 do for _,tick in ipairs(ticks) do tick() end end
 
 ]=]
 assert(load(observer .. "\n" .. scenarios, "@ObserverLayouts", "t", _ENV))()
+assert(healthReport.ready and not healthReport.failure and healthReport.diagnostics==debugMode)
+assert(healthReport.protocol==1 and healthReport.observer=="1.1.0" and healthReport.token==string.rep("a",32))
 assert(writes["ONRows1.json"])
 assert((writes["ONMenuCheck.json"] or false)==debugMode)
 assert((writes["ONMetaReport.json"] or false)==debugMode)

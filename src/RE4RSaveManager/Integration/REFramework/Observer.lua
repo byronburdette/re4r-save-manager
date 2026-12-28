@@ -1,8 +1,25 @@
+-- RE4R Save Manager observer 1.1.0 protocol 1
 -- Main story. Read file details separately from the global menu cache.
 -- Opt in at script startup only. See docs/REFramework.md.
 local okConfig,config=pcall(json.load_file,"RE4RDiagnostics.json")
 local expires=okConfig and type(config)=="table" and tonumber(config.expires) or 0
 local diagnostics=expires>os.time() and expires<=os.time()+3600
+local health={observer="1.1.0",protocol=1,session=tostring({}).."-"..os.time(),ready=false}
+local lastHealth=-1
+local function unhealthy(stage)
+ if not health.failure then health.failure=stage;lastHealth=-1 end
+end
+-- Register before resolving game symbols so a failed startup cannot look healthy.
+re.on_frame(function()
+ local now=os.time()
+ if now>=lastHealth and now-lastHealth<5 then return end
+ lastHealth=now
+ local ok,request=pcall(json.load_file,"RE4RRequest.json")
+ if not ok or type(request)~="table" or type(request.token)~="string" or #request.token~=32 then return end
+ health.token=request.token
+ health.diagnostics=diagnostics
+ pcall(json.dump_file,"RE4RHealth.json",health)
+end)
 local fields={"SlotIndex","ChapterID","Difficulty","SaveCount","MainCampaignClearCount","Stage","Purpose","SaveSlotProgressNo","LastSaveGimmickCotextID","JustChapterCleared","JustMainCampaignCleared"}
 local key="<Info>k__BackingField"
 local plans,rows={},{}
@@ -37,6 +54,7 @@ end
 local frame,prior,since,done=0,nil,0,false
 local dirty,seq,depth,active,failed=false,0,0,{},false
 local function issue(e)
+ unhealthy("menu restore")
  if not failed then log.error("ONArchive "..tostring(e)) end
  failed=true
 end
@@ -125,6 +143,7 @@ local function scan(args)
      local ok,c=pcall(apply,i,d,o,p,stat)
      if ok then o=c
      else
+      unhealthy("menu correction")
       stat.errors=stat.errors+1
       stat.lastError=tostring(c)
       if stat.errors==1 then log.error("ONArchive slot "..k.." "..tostring(c)) end
@@ -172,6 +191,7 @@ re.on_frame(function()
   seq=seq+1
   local ok,v=pcall(json.dump_file,"ONRows"..(seq%2)..".json",rows)
   dirty=not ok or v==false
+  if dirty then unhealthy("menu write") end
  end
 end)
 -- Observe only stable menu items. Match by native date, time and count in the desktop app.
@@ -258,7 +278,7 @@ end
 local warned=false
 sdk.hook(sdk.find_type_definition("chainsaw.SaveLoadMenuGuiBehavior"):get_method("lateUpdateOnActive"),function(a)
  local ok,e=pcall(inspect,a)
- if not ok and not warned then log.error("ONArchive image "..tostring(e));warned=true end
+ if not ok and not warned then unhealthy("thumbnail read");log.error("ONArchive image "..tostring(e));warned=true end
 end,function(ret)return ret end)
 local lastFlush=-100
 re.on_frame(function()
@@ -276,6 +296,7 @@ end)
 local trace={revision=3,types={},hooks={},calls={},errors={},events={}}
 local traceDirty=true
 local function reportError(name,e)
+ unhealthy(name)
  if trace.errors[name]==nil then trace.errors[name]=tostring(e);traceDirty=true;log.error("RE4R observer "..name..": "..tostring(e)) end
 end
 local function describe(name)
@@ -293,7 +314,7 @@ end
 if diagnostics then
 for _,n in ipairs({"share.SaveDataManager","share.GameSaveRequestArgs","chainsaw.ChainsawGameSaveRequestArgs","chainsaw.SaveFlowController","chainsaw.SaveSlotInfoManager","chainsaw.SaveDataSlot","via.storage.saveService.SaveService","chainsaw.SaveDataDetailSettingUserdata","chainsaw.GameSaveSlotDetailContents.GameSaveSlotDetailContents_Ver0x07"}) do
  local ok,e=pcall(describe,n)
- if not ok then reportError(n,e) end
+ if not ok then trace.errors[n]=tostring(e) end
 end
 end
 local function record(item)
@@ -608,3 +629,4 @@ re.on_frame(function()
  local ok,e=pcall(recovery)
  if not ok then stopRecovery();reportError("title recovery",e) end
 end)
+health.ready=true

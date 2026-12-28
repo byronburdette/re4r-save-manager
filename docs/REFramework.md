@@ -39,3 +39,9 @@ Launch RE4R, open the relevant menu, and reproduce the issue. Check file modific
 ## Compatibility inventory
 
 Keep the ON prefixes on disk. Existing installations and pending corrections use these names. The script reads `ONArchive{slot}` for draw plans, `ONCurrentFiles` for hashes and `ONMissing` for recovery requests. It writes alternating `ONRows`, rotating `ONMeta00` through `ONMeta31`, `ONLoadedSave`, `ONStartup` and per-slot `ONRecovered` JSON. The desktop still accepts legacy `ONEvent{slot}` only under its strict single-candidate check. Keep this reader until older installations no longer need it. Never run the legacy ONArchive.lua alongside RE4RSaveManager.lua. The ON-prefixed single-instance objects in Program.cs still prevent duplicate managers.
+
+## Version and health contract
+
+The desktop release, observer version and protocol revision evolve independently. Update the Lua header, health payload and ObserverProtocol together. Increment the observer version when shipping script changes. Increment the protocol for incompatible communication changes. The existing journal revision 2 is independent of health protocol 1.
+
+While RE4R is running, a desktop challenge in RE4RRequest.json contains a fresh random token. Every five seconds the observer can echo it in RE4RHealth.json with the session, observer version, protocol, readiness, diagnostics flag and first failed stage. Startup failure, no reply or a stale token cannot establish a connection. The heartbeat contains no save data. A healthy reply establishes script activity, not successful capture of a particular save. Detailed errors stay in the local REFramework log.

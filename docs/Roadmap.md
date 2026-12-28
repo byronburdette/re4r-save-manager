@@ -28,6 +28,8 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 - [x] Inventory legacy identifiers, ONEvent support and diagnostic files. Document compatibility requirements before retiring anything.
 - [ ] Measure native object retention and memory over prolonged save and load menu sessions. Verify both screens and actual loads separately. Require evidence before changing reference management.
 
+- [x] 3B. Version the script and define a session health contract. The Lua harness checks both modes and token echo.
+
 ## Phase 4. Responsibilities and UI (3, 9)
 
 - [ ] Separate database access, capture, settings, migration, observer installation and metadata interpretation where they change independently. Keep straightforward constructor injection.
