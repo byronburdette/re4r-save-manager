@@ -25,3 +25,5 @@
 !/tools/*.ps1
 !/dotnet-tools.json
 /artifacts/
+
+!/tests/ObserverLayouts.lua

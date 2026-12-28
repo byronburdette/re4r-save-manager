@@ -1,0 +1,83 @@
+-- Run with Lua 5.4 from the repository root. No game or user files required.
+local function plan(slot, chapter)
+    return {slot=slot, stamp="123456", detail="fixture "..slot, row={
+        SlotIndex=slot, ChapterID=chapter, Difficulty=1, SaveCount=slot,
+        MainCampaignClearCount=0, Stage=1, Purpose=2, SaveSlotProgressNo=0,
+        LastSaveGimmickCotextID=3, JustChapterCleared=false, JustMainCampaignCleared=false
+    }}
+end
+p13,p17=plan(13,21100),plan(17,21200)
+
+hooks={};ticks={}
+sdk={find_type_definition=function()return {get_method=function(_,k)return k end,get_fields=function()return {}end,get_methods=function()return {}end} end,hook=function(n,a,b)hooks[n]={a,b}end,to_managed_object=function(a)return a end}
+re={on_frame=function(f)table.insert(ticks,f)end}
+json={load_file=function(f)if f=="ONArchive13.json" then return p13 elseif f=="ONArchive17.json" then return p17 end end,dump_file=function()end}
+log={error=function(e)lastError=e end}
+
+-- Share a chunk so the test can inspect the observer's draw diagnostics.
+local function source(path)
+    local file = assert(io.open(path, "r"))
+    local text = file:read("a")
+    file:close()
+    return text
+end
+local observer = source("src/RE4RSaveManager/Integration/REFramework/Observer.lua")
+local scenarios = [=[
+
+
+local function obj(t)
+ function t:get_field(k)return self[k]end
+ function t:set_field(k,v)self[k]=v end
+ function t:get_address()return self end
+ function t:add_ref() self.refs=1 end
+ function t:get_reference_count()return self.refs end
+ return t
+end
+sdk.create_instance=function()return obj({})end
+sdk.find_type_definition=function()return {get_method=function()return {call=function(_,c,o)for _,k in ipairs(fields) do c[k]=o[k] end end}end}end
+
+local function list(n)
+ return {call=function(s,k,i)if k=="get_Count" then return n end;assert(i>=0 and i<n);return s[i] or obj({}) end}
+end
+local function trial(nf,nd,mode,misalign,invalid)
+ local ds,fs=list(nd),list(nf)
+ local m=obj({_CurrSaveFileDetails=fs,_CurrSaveSlotDetails=ds,["<CurrMode>k__BackingField"]=mode,["<CurrCampaignIdentifier>k__BackingField"]=1})
+ local orig,items={},{}
+ for _,p in ipairs({p13,p17}) do
+  local i=p.slot
+  orig[i]=obj({SlotIndex=i,SaveCount=421,ChapterID=21300})
+  local d=obj({[key]=orig[i],call=function(s,k,v)assert(k=="set_Info");s[key]=v end})
+  items[i]=d
+  ds[i+nd-21]=d
+  local f={get_Slot=i,get_LastUpdateTimeStamp=tonumber(p.stamp)*10000000,get_Detail=p.detail,get_EmptyData=false,get_DataCrashed=false}
+  if i==17 then
+   if invalid=="wrongSlot" then f.get_Slot=16 end
+   if invalid=="wrongTime" then f.get_LastUpdateTimeStamp=0 end
+   if invalid=="empty" then f.get_EmptyData=true end
+   if invalid=="crashed" then f.get_DataCrashed=true end
+   if invalid=="changed" then f.get_Detail="Another save" end
+  end
+  local x=obj({["<SaveFileDetail>k__BackingField"]={call=function(_,k)return f[k] end}})
+  fs[misalign and 20-i or i+nf-21]=x
+  if invalid=="duplicate" and i==17 then fs[1]=x end
+ end
+ for j=1,250 do
+  hooks.draw[1]({[2]=m})
+  check(items[13][key],p13.row)
+  if invalid then assert(items[17][key]==orig[17]) else check(items[17][key],p17.row) end
+  assert(hooks.draw[2](7)==7)
+  assert(items[13][key]==orig[13] and items[17][key]==orig[17] and not failed)
+ end
+end
+trial(21,21,1,false)
+trial(20,20,2,false)
+trial(21,20,2,false)
+trial(20,21,2,true)
+trial(20,20,2,true)
+for _,x in ipairs({"empty","wrongTime","wrongSlot","crashed","changed","duplicate"}) do trial(20,20,2,true,x) end
+assert(not lastError,lastError)
+assert(diag.screens['2/1/20/20'].draw==2000)
+
+]=]
+assert(load(observer .. "\n" .. scenarios, "@ObserverLayouts", "t", _ENV))()
+print("Passed 2,750 draws across five layouts and six invalid file cases")

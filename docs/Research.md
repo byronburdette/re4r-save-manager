@@ -21,3 +21,12 @@ A SQLite backup made while the source used WAL passed integrity and payload chec
 ## Campaign identity
 
 Separate fresh starts can have the same displayed playthrough count. A load followed by a save into a different slot retained the campaign association. Use the game identifier and validate clear history. Treat the completion self-reference separately. Preserve distinct origin and campaign names even when they currently refer to the same identifier.
+
+## Reproducing the menu and thumbnail checks
+
+Run both checks from the repository root. Neither requires game files, private saves or extracted artwork.
+
+- Run `dotnet test -c Release` on Windows. The thumbnail test compares the resolver with the recorded chapter and progress pairs for all 16 chapters. It checks all 31 regular image IDs, the completion image and fallback behavior. Progress here is the game's story progress index. Saving repeatedly does not advance that index.
+- Run `lua tests/ObserverLayouts.lua` with Lua 5.4. The harness runs the shipping observer against simulated menu objects for 2,750 draws. It covers five layouts, including reordered rows and different file and detail counts, plus six invalid input cases. It checks that the observer restores the original references after each draw.
+
+These checks cover the recorded mappings and observer logic. After a game update, verify the actual save and load screens in game as well.

@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace RE4RSaveManager;
 
 // Main Story only. Measured by setChapterImage on this installation.
-// Research/ThumbnailTrial/Result.json records both starting-texture checks.
+// ThumbnailTests preserves the independently verified pattern IDs.
 // Normal and chapter-clear returned identical IDs. Zero is a real pattern.
 static class ThumbnailMap
 {
