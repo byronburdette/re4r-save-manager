@@ -8,12 +8,16 @@ namespace RE4RSaveManager;
 static class SaveFiles
 {
     public static string Hash(byte[] b) => Convert.ToHexString(SHA256.HashData(b));
-    public static void Closed()
+    internal static bool GameRunning()
     {
         var ps = Process.GetProcessesByName("re4");
         foreach (var p in ps)
             p.Dispose();
-        if (ps.Length > 0)
+        return ps.Length > 0;
+    }
+    public static void Closed()
+    {
+        if (GameRunning())
             throw new IOException("Close RE4R first.");
     }
     internal static void Validate(byte[] b)

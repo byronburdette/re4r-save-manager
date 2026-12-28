@@ -49,6 +49,7 @@ sealed class ArchiveStore : IDisposable
     {
         Root = root;
         paths = config;
+        Observer = new(root, config.Framework);
         Settings = settings ?? Settings.Defaults(root, config);
         if (!Directory.Exists(paths.Saves))
             throw new DirectoryNotFoundException(paths.Saves);
@@ -267,18 +268,11 @@ sealed class ArchiveStore : IDisposable
             return current.Remove(i);
         }
     }
+    public ObserverInstaller Observer { get; }
     public void Install()
     {
-        Closed();
-        var b = Resources.Read("Observer.lua");
-        if (File.Exists(Path.Combine(paths.Framework, "autorun", "ONArchive.lua")))
-            throw new IOException("An older ONArchive.lua is still installed. Move it out of autorun before enabling this version.");
-        if (File.Exists(Plugin))
-        {
-            if (!File.ReadAllBytes(Plugin).SequenceEqual(b))
-                throw new IOException("Different RE4RSaveManager.lua already installed");
-            return;
-        }
-        Write(Plugin, b, replace: false);
+        var result = Observer.Maintain(enable: true);
+        if (result.State != ObserverState.Installed)
+            throw new IOException(result.Message);
     }
 }
