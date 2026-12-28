@@ -1,4 +1,8 @@
 -- Main story. Read file details separately from the global menu cache.
+-- Opt in at script startup only. See docs/REFramework.md.
+local okConfig,config=pcall(json.load_file,"RE4RDiagnostics.json")
+local expires=okConfig and type(config)=="table" and tonumber(config.expires) or 0
+local diagnostics=expires>os.time() and expires<=os.time()+3600
 local fields={"SlotIndex","ChapterID","Difficulty","SaveCount","MainCampaignClearCount","Stage","Purpose","SaveSlotProgressNo","LastSaveGimmickCotextID","JustChapterCleared","JustMainCampaignCleared"}
 local key="<Info>k__BackingField"
 local plans,rows={},{}
@@ -47,7 +51,7 @@ end
 local function restore(a)
  a.d:call("set_Info",a.o)
  assert(a.d:get_field(key):get_address()==a.o:get_address(),"original row not restored")
- a.stat.restores=a.stat.restores+1
+ if diagnostics then a.stat.restores=a.stat.restores+1 end
 end
 local function apply(i,d,o,p,stat)
  local c=make(o,p.row)
@@ -58,18 +62,18 @@ local function apply(i,d,o,p,stat)
  d:call("set_Info",c)
  assert(d:get_field(key):get_address()==c:get_address(),"temporary row not installed")
  check(c,p.row)
- stat.swaps=stat.swaps+1
- stat.refs=refs
+ if diagnostics then stat.swaps=stat.swaps+1;stat.refs=refs end
  return c
 end
 -- The manual list can omit the autosave. Never treat a UI index as a slot ID.
 local function screen(m,source)
- local mode=tostring(m:get_field("<CurrMode>k__BackingField"))
- local campaign=tostring(m:get_field("<CurrCampaignIdentifier>k__BackingField"))
  local fs=m:get_field("_CurrSaveFileDetails")
  local ds=m:get_field("_CurrSaveSlotDetails")
  local nf=fs and fs:call("get_Count") or 0
  local nd=ds and ds:call("get_Count") or 0
+ if not diagnostics then return {files=nf,details=nd},fs,ds,"normal" end
+ local mode=tostring(m:get_field("<CurrMode>k__BackingField"))
+ local campaign=tostring(m:get_field("<CurrCampaignIdentifier>k__BackingField"))
  local id=table.concat({mode,campaign,nf,nd},"/")
  local view=diag.screens[id]
  if not view then
@@ -108,12 +112,15 @@ local function scan(args)
    local p=plans[i]
    if p then
     local stat=note(i)
-    stat.draws=stat.draws+1
-    stat.frame=frame
-    stat.matched=p.detail==detail and matchesStamp(p,tostring(stamp//10000000))
-    stat.original=info(o)
-    diagDirty=true
-    if stat.matched then
+    local matched=p.detail==detail and matchesStamp(p,tostring(stamp//10000000))
+    if diagnostics then
+     stat.draws=stat.draws+1
+     stat.frame=frame
+     stat.matched=matched
+     stat.original=info(o)
+     diagDirty=true
+    end
+    if matched then
      local n=#active
      local ok,c=pcall(apply,i,d,o,p,stat)
      if ok then o=c
@@ -127,10 +134,12 @@ local function scan(args)
       end
      end
     end
-    stat.display=info(o)
+    if diagnostics then
+     stat.display=info(o)
     view.mapped[k]={fileIndex=positions[i],detailIndex=j,matched=stat.matched,
      originalChapter=stat.original.ChapterID,originalCount=stat.original.SaveCount,
      chapter=stat.display.ChapterID,count=stat.display.SaveCount,frame=frame}
+    end
    end
    if detail and (not rows[k] or rows[k].stamp~=tostring(stamp) or rows[k].description~=detail or rows[k].row.SaveCount~=o:get_field("SaveCount") or rows[k].row.ChapterID~=o:get_field("ChapterID")) then
     done=false;since=frame
@@ -171,7 +180,7 @@ local function collect(o,depth,t)
  local name=o:call("get_Name")
  if name=="m_time" or name=="m_date" or name=="m_saves" then
   t[name]=o:call("get_Message")
- elseif name=="m_chapter" or name=="m_area_purpose" or name=="m_rounds_num" then
+ elseif diagnostics and (name=="m_chapter" or name=="m_area_purpose" or name=="m_rounds_num") then
   local ok,x=pcall(function()return o:call("get_Message") end)
   if ok and type(x)=="string" then t[name]=x end
  elseif name=="image_chp" then t.pattern=o:call("get_UVPatternNo") end
@@ -192,28 +201,30 @@ local function inspect(a)
  if (done and frame-lastRead<90) or frame-since<12 then return end
  lastRead=frame
  done=true
- -- Record list identities independently of draw, including menus that bypass it.
- local layout={files={},details={},selected=index,at=frame}
- view.layout=layout
- diagDirty=true
- for j=0,math.min(32,view.files)-1 do
-  local w=fs:call("get_Item",j)
-  local f=w and w:get_field("<SaveFileDetail>k__BackingField")
-  if f then
-   local i=f:call("get_Slot")
-   local v={slot=i}
-   if plans[i] then
-    v.stamp=tostring(f:call("get_LastUpdateTimeStamp")//10000000)
-    v.detailMatch=plans[i].detail==f:call("get_Detail")
-    v.stampMatch=matchesStamp(plans[i],v.stamp)
+ if diagnostics then
+  -- Record list identities independently of draw, including menus that bypass it.
+  local layout={files={},details={},selected=index,at=frame}
+  view.layout=layout
+  diagDirty=true
+  for j=0,math.min(32,view.files)-1 do
+   local w=fs:call("get_Item",j)
+   local f=w and w:get_field("<SaveFileDetail>k__BackingField")
+   if f then
+    local i=f:call("get_Slot")
+    local v={slot=i}
+    if plans[i] then
+     v.stamp=tostring(f:call("get_LastUpdateTimeStamp")//10000000)
+     v.detailMatch=plans[i].detail==f:call("get_Detail")
+     v.stampMatch=matchesStamp(plans[i],v.stamp)
+    end
+    layout.files[tostring(j)]=v
    end
-   layout.files[tostring(j)]=v
   end
- end
- for j=0,math.min(32,view.details)-1 do
-  local d=ds:call("get_Item",j)
-  local o=d and d:get_field(key)
-  if o then layout.details[tostring(j)]={slot=o:get_field("SlotIndex"),count=o:get_field("SaveCount")} end
+  for j=0,math.min(32,view.details)-1 do
+   local d=ds:call("get_Item",j)
+   local o=d and d:get_field(key)
+   if o then layout.details[tostring(j)]={slot=o:get_field("SlotIndex"),count=o:get_field("SaveCount")} end
+  end
  end
  local list=m:get_field("_ScrollList")
  if not list then return end
@@ -225,7 +236,7 @@ local function inspect(a)
    collect(c,0,t)
    if t.m_date and t.m_time and t.m_saves and t.pattern then
     local dateKey=t.m_date.." "..t.m_time
-    if #dateKey==19 then
+    if diagnostics and #dateKey==19 then
      diag.visible[dateKey]=t
      view.visible[dateKey]=t
      diagDirty=true
@@ -252,10 +263,11 @@ end,function(ret)return ret end)
 local lastFlush=-100
 re.on_frame(function()
  frame=frame+1
- if diagDirty and (failed or frame-lastFlush>=15) then
+ if diagnostics and frame%60==0 and os.time()>=expires then diagnostics=false end
+ if diagnostics and diagDirty and frame-lastFlush>=15 then
   diag.stopped=failed
   diag.frame=frame
-  json.dump_file("ONMenuCheck.json",diag)
+  pcall(json.dump_file,"ONMenuCheck.json",diag)
   lastFlush=frame
   diagDirty=false
  end
@@ -264,7 +276,7 @@ end)
 local trace={revision=3,types={},hooks={},calls={},errors={},events={}}
 local traceDirty=true
 local function reportError(name,e)
- if trace.errors[name]==nil then trace.errors[name]=tostring(e);traceDirty=true end
+ if trace.errors[name]==nil then trace.errors[name]=tostring(e);traceDirty=true;log.error("RE4R observer "..name..": "..tostring(e)) end
 end
 local function describe(name)
  local t=sdk.find_type_definition(name)
@@ -278,11 +290,14 @@ local function describe(name)
   item.methods[method:get_name().."("..table.concat(p,",")..")"]=method:get_return_type():get_full_name()
  end
 end
+if diagnostics then
 for _,n in ipairs({"share.SaveDataManager","share.GameSaveRequestArgs","chainsaw.ChainsawGameSaveRequestArgs","chainsaw.SaveFlowController","chainsaw.SaveSlotInfoManager","chainsaw.SaveDataSlot","via.storage.saveService.SaveService","chainsaw.SaveDataDetailSettingUserdata","chainsaw.GameSaveSlotDetailContents.GameSaveSlotDetailContents_Ver0x07"}) do
  local ok,e=pcall(describe,n)
  if not ok then reportError(n,e) end
 end
+end
 local function record(item)
+ if not diagnostics then return end
  table.insert(trace.events,item)
  if #trace.events>64 then table.remove(trace.events,1) end
  traceDirty=true
@@ -291,11 +306,11 @@ local function watch(class,name,fn)
  local ok,e=pcall(function()
   local method=assert(sdk.find_type_definition(class):get_method(name))
   sdk.hook(method,function(a)
-   trace.calls[name]=(trace.calls[name] or 0)+1
+   if diagnostics then trace.calls[name]=(trace.calls[name] or 0)+1 end
    local success,err=pcall(fn,a)
    if not success then reportError(name,err) end
   end,function(ret)return ret end)
-  trace.hooks[name]=true
+  if diagnostics then trace.hooks[name]=true end
  end)
  if not ok then reportError(name,e) end
 end
@@ -461,7 +476,7 @@ re.on_frame(function()
   end
   if elapsed>=60 then attempts[slot]=nil end
  end
- if traceDirty and frame>1 then
+ if diagnostics and traceDirty and frame>1 then
   local ok,v=pcall(json.dump_file,"ONMetaReport.json",trace)
   traceDirty=not ok or v==false
  end

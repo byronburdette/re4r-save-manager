@@ -16,3 +16,26 @@ A menu timestamp has only second-level precision. The manager compares the save-
 Restore plans retain the original local timestamp and include a second value calculated with the offset at restore time. The updated observer accepts either exact second only with matching native slot and description. An older observer only understands the original timestamp. If the offset changes between restore and launch, a new correction may be needed. The manager never accepts an arbitrary one-hour difference.
 
 A malformed or locked report can leave individual fields pending. Other report sources continue processing independently. Avoid overwriting a customized observer when upgrading.
+
+## Diagnostic mode for developers
+
+Normal play needs no configuration. The observer reads `RE4RDiagnostics.json` in the configured REFramework **data** folder once at script startup. This option belongs to the developer troubleshooting workflow. Get permission before starting RE4R or changing installed files. Run from the repository on the owner's D drive with the game closed. Adjust the settings path for other installations.
+
+~~~powershell
+$framework = (Get-Content -Raw -LiteralPath '..\Data\Settings.json' | ConvertFrom-Json).Storage.Framework
+$reports = Join-Path $framework 'data'
+$flag = Join-Path $reports 'RE4RDiagnostics.json'
+if (Test-Path -LiteralPath $flag) { throw 'Inspect the existing diagnostic request first.' }
+@{expires=[DateTimeOffset]::UtcNow.AddMinutes(15).ToUnixTimeSeconds()} |
+    ConvertTo-Json -Compress | Out-File -LiteralPath $flag -Encoding ascii -NoClobber
+~~~
+
+Launch RE4R, open the relevant menu, and reproduce the issue. Check file modification times before trusting reports. Requests more than one hour ahead, missing files and expired requests leave tracing off. Tracing stops after expiry at the next 60-frame check. Removing the flag prevents activation on the next launch. Close the game and remove only the flag you created. Keep diagnostic files private. Delete only test outputs you own, preserving pre-existing files.
+
+- `ONMenuCheck.json` records menu layouts, matched slots and temporary substitutions. Compare the screen's file and detail indices by slot. Check errors, stopped state and swaps versus restores. A difference during a draw needs another sample after the menu settles.
+- `ONMetaReport.json` records hook setup, calls, type information, errors and the most recent 64 events. Check whether the expected hook ran and compare the event order with the journal. The trace may contain campaign identifiers and descriptions.
+- Normal mode still reads native thumbnail patterns and writes production metadata. Never remove production messages as diagnostic cleanup. Run `lua tests/ObserverLayouts.lua` to check both modes without a game.
+
+## Compatibility inventory
+
+Keep the ON prefixes on disk. Existing installations and pending corrections use these names. The script reads `ONArchive{slot}` for draw plans, `ONCurrentFiles` for hashes and `ONMissing` for recovery requests. It writes alternating `ONRows`, rotating `ONMeta00` through `ONMeta31`, `ONLoadedSave`, `ONStartup` and per-slot `ONRecovered` JSON. The desktop still accepts legacy `ONEvent{slot}` only under its strict single-candidate check. Keep this reader until older installations no longer need it. Never run the legacy ONArchive.lua alongside RE4RSaveManager.lua. The ON-prefixed single-instance objects in Program.cs still prevent duplicate managers.

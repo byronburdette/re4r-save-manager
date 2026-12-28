@@ -28,6 +28,8 @@ Keep the reusable dependency cache in `.local/cache`. Put temporary test environ
 - Check stable releases once per process startup and on manual request only. Download in the background. Never apply a staged update without Restart to update. Never interrupt gameplay for an update. Preserve single-instance, tray and clean shutdown behavior.
 - Use short internal names. Use RE4RSaveManager for the executable, installed observer and files exported into other applications' folders. Retain compatibility identifiers where changing them would break prior installs.
 
+For observer troubleshooting, follow the time-limited diagnostic procedure and compatibility inventory in docs/REFramework.md. Keep diagnostics off during ordinary gameplay.
+
 ## Verification
 
 Use the .NET 11 Windows Desktop SDK. Set TEMP, TMP, DOTNET_CLI_HOME, NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH under the ignored .local directory. Run dotnet restore --locked-mode, dotnet build -c Release --no-restore and dotnet test -c Release --no-build on Windows with the game closed. Keep synthetic files separate from live directories. Test packaged upgrades with disposable releases, never by publishing a test release. Report which tests ran, what remains unverified, and whether the installed app or only source was updated.

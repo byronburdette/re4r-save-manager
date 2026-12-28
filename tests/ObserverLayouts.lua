@@ -8,10 +8,13 @@ local function plan(slot, chapter)
 end
 p13,p17=plan(13,21100),plan(17,21200)
 
-hooks={};ticks={}
+for _,debugMode in ipairs({false,true}) do
+local writes={}
+hooks={};ticks={};lastError=nil
 sdk={find_type_definition=function()return {get_method=function(_,k)return k end,get_fields=function()return {}end,get_methods=function()return {}end} end,hook=function(n,a,b)hooks[n]={a,b}end,to_managed_object=function(a)return a end}
 re={on_frame=function(f)table.insert(ticks,f)end}
-json={load_file=function(f)if f=="ONArchive13.json" then return p13 elseif f=="ONArchive17.json" then return p17 end end,dump_file=function()end}
+json={load_file=function(f)if f=="RE4RDiagnostics.json" and debugMode then return {expires=os.time()+600} end
+if f=="ONArchive13.json" then return p13 elseif f=="ONArchive17.json" then return p17 end end,dump_file=function(f)writes[f]=true end}
 log={error=function(e)lastError=e end}
 
 -- Share a chunk so the test can inspect the observer's draw diagnostics.
@@ -78,8 +81,14 @@ trial(20,21,2,true)
 trial(20,20,2,true)
 for _,x in ipairs({"empty","wrongTime","wrongSlot","crashed","changed","duplicate"}) do trial(20,20,2,true,x) end
 assert(not lastError,lastError)
-assert(diag.screens['2/1/20/20'].draw==2000)
+if diagnostics then assert(diag.screens['2/1/20/20'].draw==2000)
+else assert(next(diag.screens)==nil and next(trace.calls)==nil) end
+for j=1,3 do for _,tick in ipairs(ticks) do tick() end end
 
 ]=]
 assert(load(observer .. "\n" .. scenarios, "@ObserverLayouts", "t", _ENV))()
-print("Passed 2,750 draws across five layouts and six invalid file cases")
+assert(writes["ONRows1.json"])
+assert((writes["ONMenuCheck.json"] or false)==debugMode)
+assert((writes["ONMetaReport.json"] or false)==debugMode)
+end
+print("Passed 2,750 draws per mode and verified diagnostic file gating")

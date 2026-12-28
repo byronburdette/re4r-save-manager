@@ -73,7 +73,7 @@ To disable the integration close RE4R and remove only RE4RSaveManager.lua from a
 
 ## Save-time metadata
 
-Keep the archive app running during play. The observer rotates through 32 event files so consecutive saves to one slot can be matched separately. Save contents stay in SQLite. Event records include the game fields and, when observed and matched, the original menu description. For incomplete descriptions the app shows location, objective, chapter and difficulty where the fields map to a unique known value. It keeps the original description empty until captured. Full menu correction on restore still requires the original description. The observer also records a bounded diagnostic report in ONMetaReport.json during testing.
+Keep the archive app running during play. The observer rotates through 32 event files so consecutive saves to one slot can be matched separately. Save contents stay in SQLite. Event records include the game fields and, when observed and matched, the original menu description. For incomplete descriptions the app shows location, objective, chapter and difficulty where the fields map to a unique known value. It keeps the original description empty until captured. Full menu correction on restore still requires the original description. Detailed tracing requires [diagnostic mode](docs/REFramework.md#diagnostic-mode-for-developers).
 
 ## Restore
 
