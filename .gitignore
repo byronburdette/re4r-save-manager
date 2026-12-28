@@ -36,3 +36,15 @@
 
 !/.github/dependabot.yml
 !/.github/workflows/windows.yml
+
+!/LICENSE
+!/THIRD-PARTY-NOTICES.txt
+
+# Only reviewed documentation images.
+!/docs/images/gallery.png
+!/docs/images/list.png
+!/docs/images/campaign.png
+!/docs/images/details.png
+!/docs/images/settings.png
+!/docs/images/restore.png
+!/docs/images/social.png

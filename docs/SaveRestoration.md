@@ -1,6 +1,6 @@
 # Save restoration
 
-The [original-slot experiments](../README.md#why-the-destination-is-fixed) explain why the restore dialog has no destination picker. Renaming a save did not change the slot RE4R reported.
+The [original-slot experiments](Guide.md#why-the-destination-is-fixed) explain why the restore dialog has no destination picker. Renaming a save did not change the slot RE4R reported.
 
 1. RestoreService checks for a closed game, an existing manual slot and a verified archive entry. It records the current hash and timestamp for confirmation.
 2. After confirmation, the service checks the destination again. It preserves the outgoing version in SQLite, reusing an existing verified copy when possible. It leaves unrelated slots and global progress alone.

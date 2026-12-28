@@ -10,7 +10,7 @@ The game chooses a UV pattern from chapter settings and story progress. An area 
 
 A file swap loaded the intended inventory and chapter while the menu kept the previous chapter, counter and image. Reopening the menu after loading did not fix the stale row. Substituting by list position failed when the save screen and load screen used different list layouts. Match the actual slot and verify the timestamp and description. Keep the temporary row alive for the draw and restore the original reference afterward. Exercise both menus and verify the loaded state separately.
 
-The [cross-slot experiment](../README.md#why-the-destination-is-fixed) also tested a renamed copy with its original removed. The game still identified the old slot. Preserve this restriction. A menu-only session can change the system file, so a global rollback would risk unrelated progress.
+The [cross-slot experiment](Guide.md#why-the-destination-is-fixed) also tested a renamed copy with its original removed. The game still identified the old slot. Preserve this restriction. A menu-only session can change the system file, so a global rollback would risk unrelated progress.
 
 ## Capture and portability
 

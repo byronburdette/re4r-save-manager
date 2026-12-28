@@ -8,6 +8,10 @@ Use the pinned vpk tool from dotnet-tools.json. Run tools/Package.ps1 with a new
 
 To distribute an approved release, publish the portable ZIP, releases.win.json and corresponding full .nupkg together as assets of a stable GitHub release on byronburdette/re4r-save-manager. A commit or tag alone supplies no update. Keep package ID RE4RSaveManager and the win channel stable. Review release artifacts and signing before distribution. The current local build is unsigned. Do not embed GitHub tokens.
 
+### Release notes
+
+Lead with changes players will notice and any migration or backup steps. Link the [portable Windows ZIP](https://github.com/byronburdette/re4r-save-manager/releases/latest/download/RE4RSaveManager-win-Portable.zip) for the latest release. Use a tag-specific download link in historical notes. Include its SHA-256 hash, the signing status, the runtime requirement and a link to setup for that version. Identify the full package and JSON index as updater files. Keep private saves, thumbnail sets and development fixtures out of releases.
+
 ## Dependency changes
 
 Use the SDK selected by global.json. Single-file publishing adds runtime and linker dependencies, so the app has a separate packages.publish.lock.json. For an intentional dependency or SDK change, refresh and review the lock files with these commands before running the locked build and tests.
@@ -37,7 +41,7 @@ Only Restart to update requests application. Both entry points use the same hand
 
 1. Use a clean checkout. Confirm the commit, version, runtime, observer revision and upgrade notes. Run the [locked build and tests](../README.md#build-and-test-on-windows) and review dependencies with `dotnet package list --vulnerable --include-transitive`, then inspect `--deprecated` and `--outdated` separately.
 2. Run Windows checks. The default job separates non-desktop tests from the manual WPF job. Verify tray and activation on an interactive desktop. The workflow has read-only repository access and no publication step.
-3. Supply a fresh three-part version to tools/Package.ps1. It checks feed identity, filename, size and SHA-256, exact ZIP and package entries and both embedded application hashes. Review changes before expanding allowlists.
+3. Supply a fresh three-part version to tools/Package.ps1. It checks feed identity, filename, size and SHA-256, exact ZIP and package entries and both embedded application hashes. It also verifies LICENSE and THIRD-PARTY-NOTICES.txt against the repository in both distributions. Review notices when dependencies change. Review changes before expanding allowlists.
 4. Rehearse an upgrade as below. Verify the [observer upgrade and rollback](REFramework.md#script-upgrades-and-rollback) separately.
 5. Retain the approved portable ZIP, full package and index with checksums, version, commit and test results. Keep the previous working release for rollback. Discard test packages. Exclude private files and logs.
 6. Current builds are unsigned. Hash checks detect mismatches but do not establish publisher identity. Decide on signing and timestamping before distribution. Sign before final verification and packaging. Keep signing material outside Git. Publication and tags require separate owner approval.
