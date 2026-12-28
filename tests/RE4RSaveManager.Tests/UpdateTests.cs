@@ -24,10 +24,10 @@ public class UpdateTests
     {
         var feed = new Feed();
         var service = new UpdateService(feed);
-        await service.CheckAsync(false);
-        await service.CheckAsync(false);
+        await service.CheckAsync(false, TestContext.Current.CancellationToken);
+        await service.CheckAsync(false, TestContext.Current.CancellationToken);
         Assert.Equal(1, feed.Checks);
-        await service.CheckAsync(true);
+        await service.CheckAsync(true, TestContext.Current.CancellationToken);
         Assert.Equal(2, feed.Checks);
         Assert.Throws<InvalidOperationException>(service.Restart);
         Assert.Equal(0, feed.Restarts);
@@ -38,7 +38,7 @@ public class UpdateTests
     {
         var feed = new Feed { ReadyVersion = "2.0.0" };
         var service = new UpdateService(feed);
-        await service.CheckAsync(false);
+        await service.CheckAsync(false, TestContext.Current.CancellationToken);
         Assert.Equal("2.0.0", service.Ready);
         Assert.Equal(0, feed.Restarts);
         service.Restart();

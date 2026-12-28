@@ -1,4 +1,5 @@
 using System.IO;
+using Xunit.Runner.InProc.SystemConsole;
 
 namespace RE4RSaveManager.Tests;
 
@@ -7,6 +8,9 @@ static class ScenarioHost
     [STAThread]
     static int Main(string[] args)
     {
+        if (args is not ["--scenario" or "benchmark", ..])
+            return ConsoleRunner.Run(args).GetAwaiter().GetResult();
+
         try
         {
             if (args is ["benchmark", var profile])
@@ -15,20 +19,20 @@ static class ScenarioHost
                 using var workspace = new TestWorkspace();
                 return Benchmarks.Run(workspace.Root, profile);
             }
-            if (args is not [("copy" or "restart" or "tray" or "hidden" or "archive" or "load"), var id])
+            if (args is not ["--scenario", ("copy" or "restart" or "tray" or "hidden" or "archive" or "load"), var id])
                 return 2;
             var root = TestWorkspace.Location(id);
             if (!Directory.Exists(root) || Directory.EnumerateFileSystemEntries(root).Any())
                 return 2;
             SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
-            if (args[0] == "copy")
+            if (args[1] == "copy")
                 return ScenarioWindow.CopyChecks(root);
-            if (args[0] == "restart")
+            if (args[1] == "restart")
                 return ScenarioWindow.RestartChecks(root);
-            if (args[0] is "tray" or "hidden")
-                return ScenarioWindow.TrayChecks(root, args[0] == "hidden");
+            if (args[1] is "tray" or "hidden")
+                return ScenarioWindow.TrayChecks(root, args[1] == "hidden");
             App.CreateApplication();
-            return Checks.Run(root, args[0] == "load");
+            return Checks.Run(root, args[1] == "load");
         }
         catch (Exception error)
         {

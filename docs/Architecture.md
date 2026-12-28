@@ -59,3 +59,11 @@ The executable embeds 32 Main Story PNGs by native pattern index. Bootstrap inse
 [DesktopTests](../tests/RE4RSaveManager.Tests/DesktopTests.cs) launches one process per scenario because WPF allows one application instance per application domain. The test host uses the production window against generated files. The archive scenario includes the gallery, annotations, restoration, recycling, export, monitoring and corruption checks. Other scenarios cover startup metadata, tray interaction, shutdown during writes and storage restart. The restart scenario simulates pending recovery, cancelled closure, a conflicting destination, resumed capture and a verified copy with a pending draft. It uses a callback in place of launching another executable. Focused tests cover lineage, edit state and slot protection.
 
 Use the [build commands](../README.md#build-and-test-on-windows). Game loading and Steam synchronization require separate integration checks.
+
+## Test execution
+
+The test project uses xUnit v3 with the Visual Studio adapter for VSTest. The `xunit.v3.mtp-off` package keeps the existing `dotnet test` commands and GitHub filters without adding a second test platform.
+
+[ScenarioHost](../tests/RE4RSaveManager.Tests/ScenarioHost.cs) is the test executable’s entry point. It delegates ordinary test discovery and execution to xUnit’s in-process runner. The parent test starts each WPF scenario in a separate process with a single-threaded apartment and a disposable workspace. The reserved `--scenario` switch keeps those child processes from launching the suite again. The [benchmark command](Performance.md) uses the same entry point.
+
+Run the complete suite locally with the [build and test commands](../README.md#build-and-test-on-windows). On GitHub, pushes run the non-desktop tests. To include the six desktop scenarios, run **Windows checks** manually with the desktop option enabled.

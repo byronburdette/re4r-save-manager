@@ -22,11 +22,14 @@ public class DesktopTests
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+        info.ArgumentList.Add("--scenario");
         info.ArgumentList.Add(scenario);
         info.ArgumentList.Add(workspace.Id);
         using var process = Process.Start(info)!;
-        var errors = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var cancellation = TestContext.Current.CancellationToken;
+        var errors = process.StandardError.ReadToEndAsync(cancellation);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromMinutes(2));
         try
         {
             await process.WaitForExitAsync(timeout.Token);
@@ -35,7 +38,9 @@ public class DesktopTests
         {
             if (!process.HasExited)
                 process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync();
+            // Finish cleanup before the workspace is removed, even if the run was canceled.
+            await process.WaitForExitAsync(CancellationToken.None);
+            cancellation.ThrowIfCancellationRequested();
             throw new TimeoutException($"{scenario} exceeded two minutes. {await errors}");
         }
         Assert.True(process.ExitCode == 0, $"{scenario} exited with {process.ExitCode}. {await errors}");
