@@ -69,6 +69,8 @@ Unclassified saves lack a verified identity. With the manager running, select a 
 
 With RE4R closed, open the settings gear and click Enable REFramework. This writes the embedded Observer.lua to reframework\autorun\RE4RSaveManager.lua. Launch the game and open Main Story → Load Game. Scroll normally. The bridge reads native menu metadata and writes ONRows and ONMeta JSON reports under reframework\data. The date and count parser currently expects the English menu and US date format. The archive uses chapter and story progress to look up a texture ID, then maps it to the native image index. The verified Main Story build defines 31 regular combinations across 16 chapters. A missing progress entry within a known chapter defaults to image 0. Campaign completion uses image 16. Menu readings validate known mappings and supply images for unknown chapters. Conflicts are recorded in thumbnail_conflicts for diagnosis. These mappings are specific to this build. Native menu images use the extracted main campaign UV atlas.
 
+Settings shows **Observer installed** while the game is closed and **Connected** after the active game session replies. Allow up to 90 seconds for game startup. A stale or missing reply triggers a warning. The save watcher runs independently. Previously recognized observer scripts upgrade automatically with RE4R closed. Modified or unknown scripts require review. See [observer upgrades and rollback](docs/REFramework.md#script-upgrades-and-rollback).
+
 To disable the integration close RE4R and remove only RE4RSaveManager.lua from autorun. The desktop watcher can still archive files. Previously restored slots can show stale menu labels without the bridge.
 
 ## Save-time metadata

@@ -107,5 +107,36 @@ public class ObserverTests : IDisposable
         Assert.False(File.Exists(Backup));
     }
 
+    [Fact]
+    public void HealthRequiresFreshResponseFromCurrentGame()
+    {
+        installer.Maintain(true);
+        var folder = Directory.CreateDirectory(Path.Combine(workspace.Root, "data"));
+        using var session = new ObserverSession(installer, workspace.Root);
+        var now = DateTime.UtcNow;
+        Assert.Equal(ObserverState.Installed, session.Poll(null, now).State);
+        Assert.Equal(ObserverState.Starting, session.Poll(1, now).State);
+        string request = Path.Combine(folder.FullName, ObserverProtocol.Request);
+        var token = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(File.ReadAllBytes(request))
+            .GetProperty("token").GetString();
+        void Reply(int protocol = ObserverProtocol.Revision, string? failure = null)
+        {
+            var message = new { observer = ObserverProtocol.Version, protocol, session = "test", token, ready = true, failure };
+            SaveFiles.Write(Path.Combine(folder.FullName, ObserverProtocol.Response),
+                System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(message), now.Ticks);
+        }
+        Reply();
+        Assert.Equal(ObserverState.Connected, session.Poll(1, now).State);
+        Assert.Equal(ObserverState.Error, session.Poll(1, now.AddSeconds(30)).State);
+        Reply(99);
+        Assert.Equal(ObserverState.Incompatible, session.Poll(1, now).State);
+        Reply(failure: "hook");
+        Assert.Equal(ObserverState.Error, session.Poll(1, now).State);
+        Reply();
+        Assert.Equal(ObserverState.Starting, session.Poll(2, now).State);
+        Assert.Equal(ObserverState.Error, session.Poll(2, now.AddMinutes(2)).State);
+        Assert.Equal(ObserverState.Installed, session.Poll(null, now).State);
+    }
+
     public void Dispose() => workspace.Dispose();
 }

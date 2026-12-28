@@ -118,6 +118,7 @@ public partial class MainWindow
             MessageBox.Show("The tray icon is unavailable. Closing the window will exit.\n" + ex.Message, "RE4R Save Manager");
         }
         activation = ThreadPool.RegisterWaitForSingleObject(activate, (_, _) => DispatchTray(() => OpenArchive()), null, Timeout.Infinite, false);
+        observer.Start();
         StartCapture();
         IsVisibleChanged += (_, _) => AdjustTimer();
         StateChanged += (_, _) => AdjustTimer();
@@ -194,7 +195,12 @@ public partial class MainWindow
             UpdateTray(ex.Message);
         }
     }
-    internal void UpdateTray(string issue) => notification.UpdateTray(issue);
+    internal void UpdateTray(string issue)
+    {
+        var state = observer.Status;
+        var problem = state.State is ObserverState.Error or ObserverState.Incompatible or ObserverState.Modified;
+        notification.UpdateTray(issue, problem ? state.Message : "");
+    }
     void DisposeTray()
     {
         activation?.Unregister(null);

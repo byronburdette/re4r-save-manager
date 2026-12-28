@@ -15,11 +15,26 @@ public partial class MainWindow : Window
     readonly ThumbnailService thumbnails;
     internal List<SaveCardViewModel> all = new();
     internal SaveMonitor? monitor;
+    readonly ObserverSession observer;
+    ObserverStatus? displayedObserver;
+
+    void ShowObserver()
+    {
+        var current = observer.Status;
+        if (current == displayedObserver)
+            return;
+        displayedObserver = current;
+        ObserverLabel.Text = current.Message;
+        ObserverLabel.ToolTip = $"Bundled observer {ObserverProtocol.Version} • Protocol {ObserverProtocol.Revision}";
+        Install.Visibility = current.State == ObserverState.Absent ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     internal Entry? Selected => selected?.Save;
     internal MainWindow(ArchiveStore store)
     {
         lib = store;
+        observer = new(store.Observer, store.paths.Framework);
         thumbnails = new(store);
         InitializeComponent();
         DataContext = browser = new BrowserViewModel(() => Do(() => { }));
@@ -56,7 +71,11 @@ public partial class MainWindow : Window
         {
             SettingsPopup.IsOpen = false;
             if (await Prompt("Enable integration", "Add RE4RSaveManager.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.", "Enable"))
+            {
                 lib.Install();
+                Install.Visibility = Visibility.Collapsed;
+                ObserverLabel.Text = "Observer installed";
+            }
         });
         Restore.Click += async (_, _) => await RunDialogAction(async () =>
         {
@@ -74,7 +93,7 @@ public partial class MainWindow : Window
                 await Prompt("Restore", "This save is already in " + e.SlotName + ".");
                 return;
             }
-            string warning = !File.Exists(lib.Plugin) || e.Detail == "" || e.Fields == "" ? "\nMenu correction unavailable. The game may show the previous save's details." : "";
+            string warning = observer.Status.State != ObserverState.Installed || !File.Exists(lib.Plugin) || e.Detail == "" || e.Fields == "" ? "\nMenu correction unavailable. The game may show the previous save's details." : "";
             if (await Prompt("Restore original slot", $"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep RE4R closed and wait for any Steam sync to finish before restoring.{warning}", "Restore"))
             {
                 lib.Restores.Restore(plan);
@@ -85,6 +104,7 @@ public partial class MainWindow : Window
         {
             try
             {
+                ShowObserver();
                 if (!IsVisible || WindowState == WindowState.Minimized)
                 {
                     UpdateTray(monitor?.Status ?? "");
@@ -98,7 +118,7 @@ public partial class MainWindow : Window
             catch (Exception ex) { Status.Text = "Display error • " + ex.Message; }
         };
         RefreshList();
-        Closed += (_, _) => { timer.Stop(); DisposeTray(); monitor?.Dispose(); };
+        Closed += (_, _) => { timer.Stop(); DisposeTray(); observer.Dispose(); monitor?.Dispose(); };
     }
     internal void Do(Action a)
     {

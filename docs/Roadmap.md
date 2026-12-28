@@ -23,7 +23,7 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 
 ## Phase 3. Game integration (2, 4)
 
-- [ ] Distinguish absent, installed, connected, outdated, modified and failed observers. Version the protocol and coordinate safe upgrades with the game closed. Preserve unknown scripts and pending corrections.
+- [x] Distinguish absent, installed, connected, outdated, modified and failed observers. Version the protocol and coordinate safe upgrades with the game closed. Preserve unknown scripts and pending corrections.
 - [x] Move detailed hook traces, type discovery, layout inspection and substitution statistics behind a developer option. Preserve metadata capture, startup recovery, draw corrections and native thumbnail verification.
 - [x] Inventory legacy identifiers, ONEvent support and diagnostic files. Document compatibility requirements before retiring anything.
 - [ ] Measure native object retention and memory over prolonged save and load menu sessions. Verify both screens and actual loads separately. Require evidence before changing reference management.
@@ -31,6 +31,10 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 - [x] 3B. Version the script and define a session health contract. The Lua harness checks both modes and token echo.
 
 - [x] 3C. Verify upgrade ownership, pending game state, backup conflicts, rollback hold and replacement races using synthetic observers.
+
+Phase 3A verification covered 2,750 draws in each mode, production row output and both diagnostic report gates. See [diagnostic mode](REFramework.md#diagnostic-mode-for-developers).
+
+3D verification included a locked restore and Release build with 47 passing tests, including stale tokens, older and modified scripts, startup errors, incompatible replies, game restarts and upgrade conflicts. Live game checks and 3E memory measurements still require approval. See the [live test checklist](REFramework.md#live-test-checklist).
 
 ## Phase 4. Responsibilities and UI (3, 9)
 
@@ -60,5 +64,3 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 Keep one WPF application and one xUnit project, WPF UI, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite with Windows SQLite, Velopack, REFramework/Lua and PowerShell packaging. Keep the current repository layout, strict Git allowlist, standard bin/obj outputs and private dependency cache. Preserve original-slot restores, live-save protection, campaign lineage, independent capture and explicit update restart.
 
 Avoid speculative layers, additional projects, generic repositories, ORM or DI frameworks, event buses, CQRS, microservices, containers, frontend rewrites and custom replacements for existing controls. Reconsider only for a concrete need. Retain the design rationale in the linked research and architecture notes.
-
-Phase 3A verification covered 2,750 draws in each mode, production row output and both diagnostic report gates. See [diagnostic mode](REFramework.md#diagnostic-mode-for-developers).

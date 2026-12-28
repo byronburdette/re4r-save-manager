@@ -61,7 +61,8 @@
 <ui:Flyout Name="SettingsPopup" Placement="Bottom" Padding="16">
   <StackPanel Name="SettingsContent" MinWidth="280" MaxWidth="310" KeyboardNavigation.TabNavigation="Cycle"><TextBlock Text="Game integration" Style="{StaticResource SettingsHeading}"/>
    <TextBlock Text="REFramework provides campaign IDs, menu details and thumbnail information." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#D0DADB" FontSize="{StaticResource ControlType}"/>
-   <ui:Button Name="Install" HorizontalAlignment="Stretch" Margin="0" Content="Enable REFramework"/>
+   <TextBlock Name="ObserverLabel" Text="Checking observer…" TextWrapping="Wrap" Margin="0,0,0,6"/>
+   <ui:Button Name="Install" Visibility="Collapsed" HorizontalAlignment="Stretch" Margin="0" Content="Enable REFramework"/>
    <Separator Style="{StaticResource Divider}"/>
    <TextBlock Text="Background capture" Style="{StaticResource SettingsHeading}"/>
    <StackPanel Margin="0,6,0,0">

@@ -35,14 +35,17 @@ sealed class TrayService : IDisposable
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) open(); };
         tray.Visible = true;
     }
-    internal void UpdateTray(string issue)
+    internal void UpdateTray(string issue, string observerProblem = "")
     {
+        bool integrationOnly = issue.Length == 0 && observerProblem.Length > 0;
+        if (integrationOnly)
+            issue = "Observer • " + observerProblem;
         if (tray == null || previousIssue == issue)
             return;
         previousIssue = issue;
         bool ok = issue.Length == 0;
         tray.Icon = ok ? normalIcon : warningIcon;
-        trayStatus!.Text = ok ? "Watching saves" : "Capture needs attention";
+        trayStatus!.Text = ok ? "Watching saves" : integrationOnly ? "Watching saves • Check integration" : "Capture needs attention";
         string tip = "RE4R Save Manager • " + (ok ? "Watching saves" : issue);
         tray.Text = tip.Length > 120 ? tip[..119] + "…" : tip;
     }

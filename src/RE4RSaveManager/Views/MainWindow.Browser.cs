@@ -209,8 +209,7 @@ public partial class MainWindow
     }
     internal void RefreshList()
     {
-        Install.IsEnabled = !File.Exists(lib.Plugin);
-        Install.Content = Install.IsEnabled ? "Enable REFramework" : "REFramework connected";
+        ShowObserver();
         BinHeader();
         all = lib.List(inBin).Select(e => new SaveCardViewModel(e, thumbnails.Photo(e.Pattern), lib.Live(e))).ToList();
         rebuilding = true;
