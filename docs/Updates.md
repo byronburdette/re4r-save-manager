@@ -48,7 +48,13 @@ In a temporary source copy give the mutex and activation event a unique prefix. 
 
 Build two versions and extract the lower portable ZIP. Start with a synthetic completed save and a nondefault gallery size. Wait for the update, exit normally and record the closed database hash. Relaunch through the portable launcher. Check that the lower version still offers the pending update. Invoke Restart to update. Verify the new version, pending state, settings, gallery and closed database hash.
 
-Phase 6 tested versions 0.1.0 and 0.2.0 with a disposable dispatcher probe invoking the real button handler. Both old launches retained the pending update. Only explicit restart applied it. All launches displayed Completed and New Playthrough with the same gallery size. The hash matched. The production GitHub feed and hosted runner remain untested.
+Phase 6 tested versions 0.1.0 and 0.2.0 with a disposable dispatcher probe invoking the real button handler. Both old launches retained the pending update. Only explicit restart applied it. All launches displayed Completed and New Playthrough with the same gallery size. The hash matched.
+
+### Live update verification
+
+Version 1.1.0 automatically discovered and downloaded [release 1.1.1](https://github.com/byronburdette/re4r-save-manager/releases/tag/v1.1.1) at startup. No manual check was needed. Selecting **Restart to update** relaunched the manager on 1.1.1. The running version identified commit `3a1f9cf`, and the installed executable matched the published package byte for byte.
+
+SQLite integrity, foreign key and payload checksum checks passed. All database tables matched the pre-update backup, including saves, thumbnails, annotations, campaign data and recycled entries. Settings and the REFramework observer were unchanged. See the [roadmap](Roadmap.md) for GitHub-hosted test results.
 
 ### Rollback
 
