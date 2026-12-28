@@ -1,5 +1,5 @@
-using System.Windows.Media.Imaging;
 using System.IO;
+using System.Windows.Media.Imaging;
 
 namespace RE4RSaveManager;
 
@@ -27,6 +27,7 @@ sealed class ThumbnailService(ArchiveStore lib)
             }
             catch (Exception ex) when (ex is InvalidDataException or IOException or NotSupportedException or ArgumentException or FormatException or System.Runtime.InteropServices.COMException)
             {
+                Diagnostics.Current?.Record(Operation.Thumbnail, ex);
                 missingPictures.Add(id);
                 return null;
             }

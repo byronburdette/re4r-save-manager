@@ -6,7 +6,10 @@ namespace RE4RSaveManager;
 public partial class MainWindow
 {
     bool stopped;
-    internal Action? AfterExit { get; private set; }
+    internal Action? AfterExit
+    {
+        get; private set;
+    }
 
     internal void RequestRestart(Action restart, Storage? next = null)
     {
@@ -38,7 +41,10 @@ public partial class MainWindow
 
         Closing += SwitchStorage;
         exiting = true;
-        try { Close(); }
+        try
+        {
+            Close();
+        }
         finally
         {
             Closing -= SwitchStorage;
@@ -74,11 +80,17 @@ public partial class MainWindow
         }
         finally
         {
-            try { observer.Dispose(); }
+            try
+            {
+                observer.Dispose();
+            }
             finally
             {
                 // Exceptional shutdown may bypass Closing. The worker never waits for WPF.
-                try { copy?.GetAwaiter().GetResult(); }
+                try
+                {
+                    copy?.GetAwaiter().GetResult();
+                }
                 finally { StopCapture(); }
             }
         }

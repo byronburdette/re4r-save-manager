@@ -1,7 +1,6 @@
 using System.IO;
 using Xunit;
 
-
 namespace RE4RSaveManager.Tests;
 
 public class BrowserViewModelTests
@@ -18,20 +17,28 @@ public class BrowserViewModelTests
         var location = new MenuLocation(25400, 1, 1, 0, 1, true, false);
         var entry = Sample() with
         {
-            Label = "", Detail = "CHAPTER 16\nGame Mode: PROFESSIONAL",
+            Label = "",
+            Detail = "CHAPTER 16\nGame Mode: PROFESSIONAL",
             Menu = new MenuRow(location, 40, 200, 1)
         };
         var completed = new SaveCardViewModel(entry, null, true);
         var regular = new SaveCardViewModel(entry with
         {
-            Menu = new MenuRow(location with { CampaignCleared = false, ChapterCleared = true }, 40, 200, 1)
+            Menu = new MenuRow(location with
+            {
+                CampaignCleared = false,
+                ChapterCleared = true
+            }, 40, 200, 1)
         }, null, false);
         Assert.Equal(16, completed.ChapterNo);
         Assert.Equal("COMPLETED", completed.Chapter);
         Assert.Equal("New Playthrough", entry.Title);
         Assert.Contains("Completed", completed.ListSummary);
         Assert.Equal("Chapter 16", regular.ChapterLabel);
-        Assert.Equal("My label", (entry with { Label = "My label" }).Title);
+        Assert.Equal("My label", (entry with
+        {
+            Label = "My label"
+        }).Title);
         SaveCardViewModel[] cards = [regular, completed];
         Assert.Equal([completed], new SaveFilter(Chapter: "Completed").Apply(cards));
         Assert.Equal([completed], new SaveFilter("new playthrough", Slot: entry.SlotName).Apply(cards));
@@ -84,8 +91,17 @@ public class BrowserViewModelTests
                 throw new IOException("locked");
             written = edited;
         }, () => { });
-        var sample = Sample() with { CustomName = "Run", OriginName = "Root" };
-        vm.Select(sample with { Campaign = "", CustomName = "", OriginName = "" });
+        var sample = Sample() with
+        {
+            CustomName = "Run",
+            OriginName = "Root"
+        };
+        vm.Select(sample with
+        {
+            Campaign = "",
+            CustomName = "",
+            OriginName = ""
+        });
         vm.Notes = "Farm lighting";
         vm.Select(sample);
         Assert.Equal("Run", vm.CampaignName);
@@ -113,7 +129,10 @@ public class BrowserViewModelTests
         vm.SwitchBin();
         Assert.Equal(state, vm.Current);
         Assert.Single(vm.Chips).Remove.Execute(null);
-        Assert.Equal(state with { Tag = null }, vm.Current);
+        Assert.Equal(state with
+        {
+            Tag = null
+        }, vm.Current);
         vm.Reset.Execute(null);
         Assert.Equal(new SaveFilter(Sort: 3), vm.Current);
         Assert.False(vm.Reset.CanExecute(null));
@@ -122,8 +141,16 @@ public class BrowserViewModelTests
     [Fact]
     public void CampaignChoiceLinksTheOriginAndKeepsIndependentNames()
     {
-        var origin = Sample() with { OriginName = "Family" };
-        var child = Sample() with { History = origin.Campaign, CustomName = "Reference run", OriginName = "Family" };
+        var origin = Sample() with
+        {
+            OriginName = "Family"
+        };
+        var child = Sample() with
+        {
+            History = origin.Campaign,
+            CustomName = "Reference run",
+            OriginName = "Family"
+        };
         SaveCardViewModel[] cards = [new(origin, null, false), new(child, null, false), new(Sample(), null, false)];
         var state = FilterViewModel.ChooseCampaign(new(Campaign: child.Campaign), cards);
         Assert.Equal(origin.Campaign, state.Lineage);

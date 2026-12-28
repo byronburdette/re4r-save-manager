@@ -1,6 +1,6 @@
-using Microsoft.Data.Sqlite;
 using System.IO;
 using System.Text;
+using Microsoft.Data.Sqlite;
 
 namespace RE4RSaveManager;
 
@@ -49,8 +49,9 @@ internal static class DatabaseMigrator
             cmd.ExecuteNonQuery();
             return db;
         }
-        catch
+        catch (Exception error)
         {
+            Diagnostics.Current?.Record(Operation.Migration, error);
             db.Dispose();
             throw;
         }

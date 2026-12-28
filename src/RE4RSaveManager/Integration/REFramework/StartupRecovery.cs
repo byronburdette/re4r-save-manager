@@ -1,9 +1,5 @@
 using System.IO;
-using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
-
 
 namespace RE4RSaveManager;
 
@@ -27,6 +23,7 @@ sealed partial class MetadataService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
+            Diagnostics.Current?.Record(Operation.Metadata, ex);
             // The watcher owns slot retries. A transient writer cannot vouch for this report.
             return false;
         }
@@ -148,6 +145,7 @@ sealed partial class MetadataService
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
+            Diagnostics.Current?.Record(Operation.Metadata, error);
             return null;
         }
     }
@@ -195,7 +193,11 @@ sealed partial class MetadataService
                     if (fields == "" || detail == "")
                         changed |= MergeStartup(slot, now.sha, item, id, fields, detail, tick);
                     else if (ConfirmMenuTime(slot, item, fields, detail, archived, tick) is string stamp)
-                        confirmed["s" + slot] = new { stamp, now.sha };
+                        confirmed["s" + slot] = new
+                        {
+                            stamp,
+                            now.sha
+                        };
                 }
                 if (missing && StillCurrent(slot, now.sha))
                     jobs[slot] = now.sha;

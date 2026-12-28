@@ -1,0 +1,35 @@
+name: Windows checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      desktop:
+        description: Run additional WPF and tray compatibility checks
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --locked-mode -warnaserror
+      - run: dotnet build -c Release --no-restore -warnaserror
+      - run: dotnet format RE4RSaveManager.slnx whitespace --verify-no-changes --no-restore
+      - run: dotnet format RE4RSaveManager.slnx style --diagnostics IDE0005 --severity info --verify-no-changes --no-restore
+      - run: dotnet test -c Release --no-build --filter "FullyQualifiedName!~DesktopTests"
+      - run: ./tools/Test-Lua.ps1
+      - run: ./tools/Package.ps1 -Version 0.0.1
+      - if: github.event_name == 'workflow_dispatch' && inputs.desktop
+        run: dotnet test -c Release --no-build --filter "FullyQualifiedName~DesktopTests"

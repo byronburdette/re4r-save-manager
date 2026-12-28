@@ -27,7 +27,7 @@ public partial class MainWindow
             {
                 RequestRestart(updates.Restart);
             }
-            catch (Exception error) { MessageBox.Show(this, error.Message, "Restart to update"); }
+            catch (Exception error) { Diagnostics.Current?.Record(Operation.Update, error); MessageBox.Show(this, error.Message, "Restart to update"); }
         }
         shutdown.Token.Register(() => updates.Changed -= Refresh);
         _ = updates.CheckAsync(false, shutdown.Token);

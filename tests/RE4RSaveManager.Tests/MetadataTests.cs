@@ -31,7 +31,9 @@ public class MetadataTests : IDisposable
 
     object Report(long when) => new
     {
-        description = sample.Detail, detail = sample.Detail, restored = false,
+        description = sample.Detail,
+        detail = sample.Detail,
+        restored = false,
         row = JsonSerializer.Deserialize<JsonElement>(sample.Fields),
         stamp = new DateTime(when, DateTimeKind.Utc).ToLocalTime().Ticks.ToString()
     };
@@ -47,7 +49,14 @@ public class MetadataTests : IDisposable
         if (startup)
         {
             SaveFiles.Write(store.Data("ONStartup.json"), JsonSerializer.SerializeToUtf8Bytes(
-                new { session = "test", slots = new { s13 = report } }), tick + TimeSpan.TicksPerSecond);
+                new
+                {
+                    session = "test",
+                    slots = new
+                    {
+                        s13 = report
+                    }
+                }), tick + TimeSpan.TicksPerSecond);
             Assert.False(store.Metadata.CaptureStartup());
         }
         else
@@ -69,7 +78,13 @@ public class MetadataTests : IDisposable
         SaveFiles.Write(store.Data("ONRows0.json"), JsonSerializer.SerializeToUtf8Bytes(
             new Dictionary<int, object> { [sample.Slot] = Report(tick) }));
         SaveFiles.Write(store.Data("ONStartup.json"), JsonSerializer.SerializeToUtf8Bytes(
-            new { session = "test", slots = new { } }), tick + TimeSpan.TicksPerSecond);
+            new
+            {
+                session = "test",
+                slots = new
+                {
+                }
+            }), tick + TimeSpan.TicksPerSecond);
         using (locked ? File.Open(store.Data("ONLoadedSave.json"), FileMode.Open, FileAccess.Read, FileShare.None) : null)
             Assert.True(store.Metadata.ProcessReports());
         Assert.Contains("ONLoadedSave", store.Warning);
@@ -119,7 +134,12 @@ public class MetadataTests : IDisposable
         Capture(2, second);
         void Send(string name, Entry entry, long stamp)
         {
-            var report = new { revision = 2, row = JsonSerializer.Deserialize<JsonElement>(entry.Fields), detail = entry.Detail };
+            var report = new
+            {
+                revision = 2,
+                row = JsonSerializer.Deserialize<JsonElement>(entry.Fields),
+                detail = entry.Detail
+            };
             SaveFiles.Write(store.Data(name), JsonSerializer.SerializeToUtf8Bytes(report), stamp);
         }
         Send("ONMeta01.json", sample, second);
@@ -139,7 +159,13 @@ public class MetadataTests : IDisposable
         SaveFiles.Write(store.Name(14), store.Fetch(sample.Slot, sample.Sha), tick);
         store.Capture.Scan(true);
         SaveFiles.Write(store.Data("ONStartup.json"), JsonSerializer.SerializeToUtf8Bytes(
-            new { session = "run", slots = new { } }), tick);
+            new
+            {
+                session = "run",
+                slots = new
+                {
+                }
+            }), tick);
         store.Metadata.CaptureStartup();
         var ticket = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(store.Data("ONMissing.json")))
             .GetProperty("ticket").GetString();
@@ -147,8 +173,19 @@ public class MetadataTests : IDisposable
         SaveFiles.Write(store.Data("ONRecovered13.json"), "{"u8.ToArray(), tick);
         SaveFiles.Write(store.Data("ONRecovered14.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
-            session = "run", ticket, slot = 14, completed = true, sha = sample.Sha,
-            campaign = new { count = 1, clears = 0, difficulty = 40, guid, history = "" }
+            session = "run",
+            ticket,
+            slot = 14,
+            completed = true,
+            sha = sample.Sha,
+            campaign = new
+            {
+                count = 1,
+                clears = 0,
+                difficulty = 40,
+                guid,
+                history = ""
+            }
         }), tick);
         Assert.True(store.Metadata.CaptureStartup());
         Assert.Equal(guid, store.List().Single(e => e.Slot == 14).Campaign);
@@ -169,7 +206,9 @@ public class MetadataTests : IDisposable
         var local = NativeTime.For(sample.Stamp, DateTime.UtcNow);
         SaveFiles.Write(store.Data("ONArchive13.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
-            slot = sample.Slot, stamp = local.Saved.ToString(), detail = sample.Detail,
+            slot = sample.Slot,
+            stamp = local.Saved.ToString(),
+            detail = sample.Detail,
             row = JsonSerializer.Deserialize<JsonElement>(sample.Fields)
         }));
         if (!intact)
@@ -177,13 +216,26 @@ public class MetadataTests : IDisposable
             bytes[^1] ^= 42;
             SaveFiles.Write(store.Name(sample.Slot), bytes, sample.Stamp);
         }
-        var item = new { restored = true, detail = sample.Detail, stamp = ((local.Saved - 1) * TimeSpan.TicksPerSecond).ToString() };
+        var item = new
+        {
+            restored = true,
+            detail = sample.Detail,
+            stamp = ((local.Saved - 1) * TimeSpan.TicksPerSecond).ToString()
+        };
         SaveFiles.Write(store.Data("ONStartup.json"), JsonSerializer.SerializeToUtf8Bytes(
-            new { session = "run", slots = new { s13 = item } }), tick);
+            new
+            {
+                session = "run",
+                slots = new
+                {
+                    s13 = item
+                }
+            }), tick);
         store.Metadata.CaptureStartup();
         var response = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(store.Data("ONMissing.json")));
         Assert.Equal(intact, response.GetProperty("confirmed").TryGetProperty("s13", out var proof));
-        if (intact) Assert.Equal(sample.Sha, proof.GetProperty("sha").GetString());
+        if (intact)
+            Assert.Equal(sample.Sha, proof.GetProperty("sha").GetString());
     }
 
     public void Dispose()

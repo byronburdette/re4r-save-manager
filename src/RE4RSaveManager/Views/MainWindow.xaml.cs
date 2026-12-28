@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-
 namespace RE4RSaveManager;
 
 public partial class MainWindow : Window
@@ -65,7 +64,7 @@ public partial class MainWindow : Window
                 if (dialog.ShowDialog(this) == true)
                     await RunCopy(dialog.FileName);
             }
-            catch (Exception error) { MessageBox.Show(this, error.Message, "Export library"); }
+            catch (Exception error) { Diagnostics.Current?.Record(Operation.Backup, error); MessageBox.Show(this, error.Message, "Export library"); }
         };
         Install.Click += async (_, _) => await RunDialogAction(async () =>
         {
@@ -115,7 +114,7 @@ public partial class MainWindow : Window
                 else
                     ShowStatus();
             }
-            catch (Exception ex) { Status.Text = "Display error • " + ex.Message; }
+            catch (Exception ex) { Diagnostics.Current?.Record(Operation.Display, ex); Status.Text = "Display error • " + ex.Message; }
         };
         RefreshList();
         Closed += (_, _) => StopDesktop();

@@ -14,7 +14,10 @@ sealed class BrowserViewModel : ObservableObject
         SaveCommand = new RelayCommand(save, () => IsDirty);
     }
 
-    public IRelayCommand SaveCommand { get; }
+    public IRelayCommand SaveCommand
+    {
+        get;
+    }
     public string Label { get; set => SetProperty(ref field, value); } = "";
     public string Tags { get; set => SetProperty(ref field, value); } = "";
     public string Notes { get; set => SetProperty(ref field, value); } = "";
@@ -66,7 +69,9 @@ sealed class BrowserViewModel : ObservableObject
             return null;
         var edited = prior with
         {
-            Label = Label.Trim(), Tags = NormalizedTags, Notes = Notes,
+            Label = Label.Trim(),
+            Tags = NormalizedTags,
+            Notes = Notes,
             CustomName = prior.Campaign == "" ? prior.CustomName : CampaignName.Trim(),
             OriginName = prior.Campaign == "" ? prior.OriginName : OriginName.Trim()
         };

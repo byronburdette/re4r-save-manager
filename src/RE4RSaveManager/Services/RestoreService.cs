@@ -1,9 +1,5 @@
 using System.IO;
-using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
-
 
 namespace RE4RSaveManager;
 
@@ -31,6 +27,19 @@ sealed class RestoreService(ArchiveStore store)
     }
     public void Restore(RestorePlan plan)
     {
+        try
+        {
+            RestoreVerified(plan);
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Current?.Record(Operation.Restore, error);
+            throw;
+        }
+    }
+
+    void RestoreVerified(RestorePlan plan)
+    {
         Closed();
         var e = plan.Incoming;
         if (e.Slot is < 1 or > 20)
@@ -49,7 +58,7 @@ sealed class RestoreService(ArchiveStore store)
         RecoverRestore();
         if (File.Exists(store.Observer.ScriptPath))
         {
-            // Record the intent on D before committing the slot. Publish the menu correction
+            // Record the intent in the settings directory before committing the slot. Publish the menu correction
             // only after the new save is verified. A crash can be reconciled at next startup.
             Write(Pending, JsonSerializer.SerializeToUtf8Bytes(new Intent(e.Slot, e.Sha, e.Stamp)), replace: false);
         }
@@ -111,7 +120,7 @@ sealed class RestoreService(ArchiveStore store)
             {
                 Write(store.Data($"ONArchive{intent.Slot}.json"), JsonSerializer.SerializeToUtf8Bytes(payload));
             }
-            catch (Exception ex) { throw new IOException("Save restored. Menu update pending. Close RE4R and retry the archive. " + ex.Message, ex); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new IOException("Save restored. Menu update pending. Close RE4R and retry the archive. " + ex.Message, ex); }
         }
         File.Delete(Pending);
     }

@@ -20,7 +20,12 @@ public class SettingsViewModelTests
         Assert.False(vm.StartWindows);
         Assert.Equal(initial with
         {
-            CloseToTray = false, StartHidden = true, Explained = true, List = true, Size = 300, Sort = 4
+            CloseToTray = false,
+            StartHidden = true,
+            Explained = true,
+            List = true,
+            Size = 300,
+            Sort = 4
         }, Settings.Load(workspace.Root));
     }
 

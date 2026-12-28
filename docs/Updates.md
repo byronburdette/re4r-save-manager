@@ -30,3 +30,30 @@ Only Restart to update requests application. Both entry points use the same hand
 3. Select the correct folders during setup. The legacy Paths.json, Browse.json and Desktop.json correspond to the storage, gallery and tray preferences in Settings.json. Recheck startup registration and shortcuts after moving.
 4. With RE4R closed, ensure only one copy of the observer runs. Rename a verified matching ONArchive.lua to RE4RSaveManager.lua. Preserve unrelated or customized scripts. The ON-prefixed JSON messages and legacy single-instance names are retained for compatibility.
 5. Check the library count and monitoring status before resuming play. If rolling back, exit the new process first and preserve any newly captured versions.
+
+## Release checklist
+
+1. Use a clean checkout. Confirm the commit, version, runtime, observer revision and upgrade notes. Run the [locked build and tests](../README.md#build-and-test-on-windows) and review dependencies with `dotnet package list --vulnerable --include-transitive`, then inspect `--deprecated` and `--outdated` separately.
+2. Run Windows checks. The default job separates non-desktop tests from the manual WPF job. Verify tray and activation on an interactive desktop. The workflow has read-only repository access and no publication step.
+3. Supply a fresh three-part version to tools/Package.ps1. It checks feed identity, filename, size and SHA-256, exact ZIP and package entries and both embedded application hashes. Review changes before expanding allowlists.
+4. Rehearse an upgrade as below. Verify the [observer upgrade and rollback](REFramework.md#script-upgrades-and-rollback) separately.
+5. Retain the approved portable ZIP, full package and index with checksums, version, commit and test results. Keep the previous working release for rollback. Discard test packages. Exclude private files and logs.
+6. Current builds are unsigned. Hash checks detect mismatches but do not establish publisher identity. Decide on signing and timestamping before distribution. Sign before final verification and packaging. Keep signing material outside Git. Publication and tags require separate owner approval.
+
+### Disposable rehearsal
+
+In a temporary source copy give the mutex and activation event a unique prefix. Replace GithubSource with SimpleFileSource pointing at the newer release directory. Use synthetic game and framework paths and an isolated Data folder beside the extracted App folder. Never distribute these builds.
+
+Build two versions and extract the lower portable ZIP. Start with a synthetic completed save and a nondefault gallery size. Wait for the update, exit normally and record the closed database hash. Relaunch through the portable launcher. Check that the lower version still offers the pending update. Invoke Restart to update. Verify the new version, pending state, settings, gallery and closed database hash.
+
+Phase 6 tested versions 0.1.0 and 0.2.0 with a disposable dispatcher probe invoking the real button handler. Both old launches retained the pending update. Only explicit restart applied it. All launches displayed Completed and New Playthrough with the same gallery size. The hash matched. The production GitHub feed and hosted runner remain untested.
+
+### Rollback
+
+Exit through the tray, close the game and preserve a verified export and any recovery records. Keep the current installation intact. Extract the previous portable ZIP to a separate App folder with its own Data folder. Restore a compatible pre-upgrade export there and check storage paths. Keep new saves and edits separately until reconciled. Follow the observer rollback procedure and confirm only one script runs.
+
+## Runtime and dependencies
+
+The pinned .NET 11 SDK and Windows Desktop runtime passed local checks. Microsoft lists .NET 11 support through November 14, 2028. Review the [support table](https://dotnet.microsoft.com/en-us/download/dotnet) and current patches before shipping. The app uses [Microsoft.Data.Sqlite.Core with an explicit provider](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/custom-versions) and [Windows SQLite](https://learn.microsoft.com/en-us/windows/apps/develop/data-access/sqlite-data-access). Keep Windows patched and check migration, WAL backup and integrity on supported systems.
+
+Dependabot is configured for weekly NuGet and Actions reviews once merged. Review the SDK and vpk tool manually. Keep project references while duplication is minimal. The Phase 6 scan reported no known vulnerable direct or transitive packages. The legacy xUnit 2 package needs a separate v3 migration with the custom STA entry point verified. Evaluate SQLite, test SDK and runner major upgrades independently. Align Velopack tool and library versions.

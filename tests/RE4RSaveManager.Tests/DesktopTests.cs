@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.IO;
 using Xunit;
 
-
 namespace RE4RSaveManager.Tests;
 
 public class DesktopTests

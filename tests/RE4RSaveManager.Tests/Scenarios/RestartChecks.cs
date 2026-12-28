@@ -22,7 +22,10 @@ static partial class ScenarioWindow
         {
             var window = new MainWindow(store) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
             app.MainWindow = window;
-            var destination = store.Preferences.Current.Storage with { Database = next };
+            var destination = store.Preferences.Current.Storage with
+            {
+                Database = next
+            };
             window.StartCapture();
             window.Show();
             var pending = Path.Combine(root, "restore-pending.json");

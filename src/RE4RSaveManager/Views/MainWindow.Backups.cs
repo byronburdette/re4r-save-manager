@@ -32,7 +32,10 @@ public partial class MainWindow
         copyStatus = destination == null ? "Preparing backup…" : "Preparing export…";
         copy = Task.Run(() => BackupService.Copy(storage, destination, message => copyStatus = message));
         CopyControls(false);
-        try { return await copy; }
+        try
+        {
+            return await copy;
+        }
         finally
         {
             copy = null;
@@ -56,6 +59,7 @@ public partial class MainWindow
         }
         catch (Exception error)
         {
+            Diagnostics.Current?.Record(Operation.Backup, error);
             if (!stopped)
                 MessageBox.Show(this, error.Message, destination == null ? "Game backup" : "Export library");
         }

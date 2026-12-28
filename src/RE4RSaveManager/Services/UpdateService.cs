@@ -85,6 +85,7 @@ sealed class UpdateService(IUpdateFeed feed)
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
+            Diagnostics.Current?.Record(Operation.Update, ex);
             Show(ex is InvalidOperationException ? ex.Message : "Couldn’t check or download updates. Try again.");
         }
         finally { Busy = false; Changed?.Invoke(); }

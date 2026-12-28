@@ -2,7 +2,6 @@ using System.IO;
 using System.Text.Json;
 using Xunit;
 
-
 namespace RE4RSaveManager.Tests;
 
 public class RestoreTests

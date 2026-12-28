@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-
 namespace RE4RSaveManager;
 
 static class MenuFields

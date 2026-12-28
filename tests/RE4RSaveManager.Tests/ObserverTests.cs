@@ -86,8 +86,10 @@ public class ObserverTests : IDisposable
         int probes = 0;
         var test = Create(() =>
         {
-            if (++probes == 1) return false;
-            if (!gameStarts) File.WriteAllText(plugin, "custom");
+            if (++probes == 1)
+                return false;
+            if (!gameStarts)
+                File.WriteAllText(plugin, "custom");
             return gameStarts;
         });
         Assert.Throws<IOException>(() => test.Maintain());
@@ -121,7 +123,15 @@ public class ObserverTests : IDisposable
             .GetProperty("token").GetString();
         void Reply(int protocol = ObserverProtocol.Revision, string? failure = null)
         {
-            var message = new { observer = ObserverProtocol.Version, protocol, session = "test", token, ready = true, failure };
+            var message = new
+            {
+                observer = ObserverProtocol.Version,
+                protocol,
+                session = "test",
+                token,
+                ready = true,
+                failure
+            };
             SaveFiles.Write(Path.Combine(folder.FullName, ObserverProtocol.Response),
                 System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(message), now.Ticks);
         }

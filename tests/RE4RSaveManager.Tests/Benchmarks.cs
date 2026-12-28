@@ -78,7 +78,7 @@ static class Benchmarks
         double scroll = Measure(21, i => w.Rows.ScrollIntoView(w.Rows.Items[(i * 17 % 23) * w.Rows.Items.Count / 23]));
         long heap = GC.GetTotalMemory(true);
         using var process = Process.GetCurrentProcess();
-        Console.WriteLine($"{size} start {start:F1} list {read:F1} refresh {refresh:F1} filter {filter:F1} scroll {scroll:F1} heap {heap/1048576.0:F1} working {process.WorkingSet64/1048576.0:F1}");
+        Console.WriteLine($"{size} start {start:F1} list {read:F1} refresh {refresh:F1} filter {filter:F1} scroll {scroll:F1} heap {heap / 1048576.0:F1} working {process.WorkingSet64 / 1048576.0:F1}");
         w.Close();
         return 0;
     }
@@ -118,7 +118,7 @@ static class Benchmarks
             }
             double ms = (proc.TotalProcessorTime - cpu).TotalMilliseconds;
             var after = Counts();
-            Console.WriteLine($"alwaysFast={alwaysFast} writes={active} cpu ms {ms:F1} read {after[0]-before[0]} write {after[1]-before[1]} other {after[2]-before[2]}");
+            Console.WriteLine($"alwaysFast={alwaysFast} writes={active} cpu ms {ms:F1} read {after[0] - before[0]} write {after[1] - before[1]} other {after[2] - before[2]}");
         }
         Assert.Equal(33, store.List().Count);
     }

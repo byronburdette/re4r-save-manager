@@ -4,7 +4,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-
 namespace RE4RSaveManager.Tests;
 
 static partial class ScenarioWindow

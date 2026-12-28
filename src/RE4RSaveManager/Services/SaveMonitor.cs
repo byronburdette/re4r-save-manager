@@ -1,8 +1,5 @@
-using System.IO;
-using System.Diagnostics;
 using System.Collections.Concurrent;
-
-
+using System.IO;
 
 namespace RE4RSaveManager;
 
@@ -108,7 +105,7 @@ internal sealed class SaveMonitor : IDisposable
                     wake.WaitOne(fast ? 50 : 500);
                 } while (true);
             }
-            catch (Exception e) { Status = "Capture retry • " + e.Message; if (!stopping) wake.WaitOne(250); }
+            catch (Exception e) { Diagnostics.Current?.Record(Operation.Monitor, e); Status = "Capture retry • " + e.Message; if (!stopping) wake.WaitOne(250); }
         } while (!stopping);
     }
     public bool Update()

@@ -46,10 +46,14 @@ internal sealed class ObserverSession(ObserverInstaller installer, string framew
                     {
                         long? game = GameStart();
                         GameActive = game != null;
-                        Status = Poll(game, DateTime.UtcNow);
+                        var next = Poll(game, DateTime.UtcNow);
+                        if (next.State != Status.State && next.State is ObserverState.Error or ObserverState.Incompatible or ObserverState.Modified)
+                            Diagnostics.Current?.ObserverIssue(next.State);
+                        Status = next;
                     }
                     catch (Exception ex)
                     {
+                        Diagnostics.Current?.Record(Operation.Observer, ex);
                         GameActive = true;
                         Status = new(ObserverState.Error, "Observer check failed. " + ex.Message);
                     }
@@ -70,7 +74,10 @@ internal sealed class ObserverSession(ObserverInstaller installer, string framew
         if (process != game)
         {
             token = Guid.NewGuid().ToString("N");
-            SaveFiles.Write(request, JsonSerializer.SerializeToUtf8Bytes(new { token }));
+            SaveFiles.Write(request, JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                token
+            }));
             process = game;
             since = now;
             replied = false;
@@ -81,7 +88,10 @@ internal sealed class ObserverSession(ObserverInstaller installer, string framew
         if (file.Exists && file.Length is > 0 and <= 4096 &&
             (now - file.LastWriteTimeUtc).TotalSeconds is >= -2 and <= 25)
         {
-            try { health = ObserverProtocol.Read(File.ReadAllBytes(response), token); }
+            try
+            {
+                health = ObserverProtocol.Read(File.ReadAllBytes(response), token);
+            }
             catch (JsonException) { } // REFramework can be midway through a write.
             catch (IOException) { }
         }

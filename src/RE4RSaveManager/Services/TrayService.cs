@@ -2,7 +2,6 @@ using System.Windows;
 using Forms = System.Windows.Forms;
 using Icon = System.Drawing.Icon;
 
-
 namespace RE4RSaveManager;
 
 sealed class TrayService : IDisposable

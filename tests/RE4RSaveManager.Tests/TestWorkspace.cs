@@ -6,7 +6,10 @@ namespace RE4RSaveManager.Tests;
 internal sealed class TestWorkspace : IDisposable
 {
     public string Id { get; } = Guid.NewGuid().ToString("N");
-    public string Root { get; }
+    public string Root
+    {
+        get;
+    }
 
     public TestWorkspace()
     {

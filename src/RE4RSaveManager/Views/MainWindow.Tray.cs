@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
-
 namespace RE4RSaveManager;
 
 public partial class MainWindow
@@ -17,7 +16,10 @@ public partial class MainWindow
 
     internal void StartDesktop(EventWaitHandle activate)
     {
-        try { options.ReadStartup(WindowsStartup.Enabled()); }
+        try
+        {
+            options.ReadStartup(WindowsStartup.Enabled());
+        }
         catch (UnauthorizedAccessException) { StartWindows.IsEnabled = false; }
 
         void Bind(Wpf.Ui.Controls.ToggleSwitch toggle, Func<bool> read, CommunityToolkit.Mvvm.Input.IRelayCommand<bool> command)
@@ -30,7 +32,10 @@ public partial class MainWindow
                 bool requested = toggle.IsChecked == true;
                 if (requested == read())
                     return;
-                try { command.Execute(requested); }
+                try
+                {
+                    command.Execute(requested);
+                }
                 catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save preferences"); }
                 toggle.IsChecked = read();
             }

@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Input;
 using Ui = Wpf.Ui.Controls;
 
-
 namespace RE4RSaveManager;
 
 public partial class MainWindow
@@ -17,6 +16,7 @@ public partial class MainWindow
         }
         catch (Exception error)
         {
+            Diagnostics.Current?.Record(Operation.Dialog, error);
             MessageBox.Show(this, error.Message, "Archive");
         }
     }

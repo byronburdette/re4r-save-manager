@@ -56,13 +56,19 @@ See [performance measurements](Performance.md). Locked restore and Release build
 
 ## Phase 6. Release quality and documentation (6–12)
 
-- [ ] Add bounded, rotating, privacy-conscious diagnostics for capture, restores, metadata, migrations, integration and updates. Review broad catches and silent failures.
-- [ ] Apply EditorConfig, .NET analyzers and formatting checks. Remove unused imports, clarify names, format SQL and remove machine-specific assumptions from generic comments.
-- [ ] Review runtime support, SQLite provider compatibility, dependencies and vulnerability reports. Add dependency update monitoring. Revisit central package management only if duplication grows.
-- [ ] Add Windows CI for locked restore, build, suitable tests, Lua checks, formatting and package verification. Verify desktop runner compatibility separately. Keep publication manual.
-- [ ] Document repeatable releases, artifact retention, installer and observer upgrades, rollback and signing decisions. Validate disposable packages with pending updates, normal exit, relaunch and explicit restart.
-- [ ] Simplify README navigation, add approved screenshots and link detailed setup, development, troubleshooting and research notes. Discuss licensing with the owner before adding a license.
-- [ ] Review Git allowlist, build outputs and temporary data. Keep private data outside Git. Confirm docs match behavior and record outstanding manual verification.
+- [x] Add bounded, rotating, privacy-conscious diagnostics for capture, restores, metadata, migrations, integration and updates. Review broad catches and silent failures.
+- [x] Apply EditorConfig, .NET analyzers and formatting checks. Remove unused imports, clarify names, format SQL and remove machine-specific assumptions from generic comments.
+- [x] Review runtime support, SQLite provider compatibility, dependencies and vulnerability reports. Add dependency update monitoring. Revisit central package management only if duplication grows.
+- [x] Add Windows CI for locked restore, build, suitable tests, Lua checks, formatting and package verification. Keep publication manual.
+- [x] Document repeatable releases, artifact retention, installer and observer upgrades, rollback and signing decisions. Validate disposable packages with pending updates, normal exit, relaunch and explicit restart.
+- [x] Simplify README navigation and link detailed setup, development, troubleshooting and research notes.
+- [x] Review Git allowlist, build outputs and temporary data. Keep private data outside Git. Confirm docs match behavior and record outstanding manual verification.
+
+Local verification passed with 53 non-desktop tests, six desktop scenarios, 5,500 simulated draws, formatting checks, a warning-free build and verified packages. See [release rehearsal](Updates.md#disposable-rehearsal) and [diagnostics](Troubleshooting.md). Retained broad exception handling at application, UI and worker boundaries so failures can be reported without abandoning capture. Short-lived partial reads still retry.
+
+- [ ] Verify GitHub-hosted jobs after an authorized push, including the manual desktop job. Rehearse the production feed only with an approved release.
+- [ ] Obtain approval for public screenshots and discuss licensing before adding either. Keep the native-art preview private.
+- [ ] Plan xUnit v3 migration separately and preserve the scenario host.
 
 ## Decisions to retain (7, 8, 11, 12)
 

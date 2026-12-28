@@ -53,6 +53,7 @@ sealed class SaveCapture(ArchiveStore store)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
         {
+            Diagnostics.Current?.Record(Operation.Capture, e);
             seen.Remove(i);
             store.issues[i] = $"Slot {i} • capture retrying • {e.Message}";
             return store.current.Remove(i);

@@ -33,3 +33,6 @@
 !/src/RE4RSaveManager/packages.lock.json
 !/src/RE4RSaveManager/packages.publish.lock.json
 !/tests/RE4RSaveManager.Tests/packages.lock.json
+
+!/.github/dependabot.yml
+!/.github/workflows/windows.yml

@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-
 namespace RE4RSaveManager;
 
 // Native chapter ID, then texture IDs indexed by story progress.

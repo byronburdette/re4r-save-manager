@@ -2,7 +2,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
-
 namespace RE4RSaveManager.Tests;
 
 static partial class Checks

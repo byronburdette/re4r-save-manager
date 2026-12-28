@@ -34,7 +34,11 @@ static class MenuProjection
                 };
                 continue;
             }
-            rows[i] = e with { Menu = parsed, Pattern = parsed.Pattern ?? e.Pattern };
+            rows[i] = e with
+            {
+                Menu = parsed,
+                Pattern = parsed.Pattern ?? e.Pattern
+            };
         }
         // Derive only evidence-backed display values. Keep the exact file description separate.
         if (!rows.Any(e => e.Detail == "" && e.Fields != ""))

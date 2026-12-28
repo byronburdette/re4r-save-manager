@@ -7,14 +7,32 @@ sealed class ArchiveStore : IDisposable
 {
     internal readonly SqliteConnection db;
     internal readonly Paths paths;
-    internal BackupService Backups { get; }
-    internal RestoreService Restores { get; }
-    internal RecycleBinService RecycleBin { get; }
-    internal MetadataService Metadata { get; }
-    internal CampaignService Campaigns { get; }
+    internal BackupService Backups
+    {
+        get;
+    }
+    internal RestoreService Restores
+    {
+        get;
+    }
+    internal RecycleBinService RecycleBin
+    {
+        get;
+    }
+    internal MetadataService Metadata
+    {
+        get;
+    }
+    internal CampaignService Campaigns
+    {
+        get;
+    }
     public void SetFavorite(long id, bool favorite) => Exec("UPDATE saves SET star=$0 WHERE id=$1", favorite ? 1 : 0, id);
     public readonly string Root;
-    public SettingsStore Preferences { get; }
+    public SettingsStore Preferences
+    {
+        get;
+    }
     internal string Data(string file) => Path.Combine(paths.Framework, "data", file);
     public string Name(int n) => Path.Combine(paths.Saves, n switch { 0 => "data000.bin", >= 1 and <= 20 => $"data{n:000}Slot.bin", _ => throw new InvalidDataException() });
 
@@ -136,6 +154,12 @@ sealed class ArchiveStore : IDisposable
     public bool Live(Entry e) => current.TryGetValue(e.Slot, out var pair) && pair.sha == e.Sha;
     internal readonly Dictionary<int, string> issues = new();
     public string Warning => string.Join(" • ", issues.Values.Distinct().Take(3));
-    public ObserverInstaller Observer { get; }
-    public SaveCapture Capture { get; }
+    public ObserverInstaller Observer
+    {
+        get;
+    }
+    public SaveCapture Capture
+    {
+        get;
+    }
 }

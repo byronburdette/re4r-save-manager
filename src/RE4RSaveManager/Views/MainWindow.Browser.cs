@@ -30,7 +30,10 @@ public partial class MainWindow
                 if (rebuilding)
                     return;
                 if (box == LineageBox)
-                    filters.Set(ReadFilters() with { Campaign = null });
+                    filters.Set(ReadFilters() with
+                    {
+                        Campaign = null
+                    });
                 else if (box == CampaignBox)
                     filters.Set(FilterViewModel.ChooseCampaign(ReadFilters(), all));
                 else
@@ -56,7 +59,10 @@ public partial class MainWindow
         filters.Changed += () =>
         {
             rebuilding = true;
-            try { ApplyFilters(); }
+            try
+            {
+                ApplyFilters();
+            }
             finally { rebuilding = false; }
             Filter();
         };
@@ -108,8 +114,10 @@ public partial class MainWindow
             {
                 SaveBrowserSettings();
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                Diagnostics.Current?.Record(Operation.Preferences, error);
+            }
         };
         View(useList);
     }

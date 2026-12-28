@@ -1,5 +1,5 @@
-using System.Windows;
 using System.IO;
+using System.Windows;
 
 namespace RE4RSaveManager;
 
@@ -25,11 +25,17 @@ static class Program
         }
         catch (Exception e)
         {
+            Diagnostics.Current?.Record(Operation.Startup, e);
             if (args.Length > 0)
                 Console.Error.WriteLine(e.Message);
             else
                 MessageBox.Show(e.Message, "RE4R Save Manager");
             return 1;
+        }
+        finally
+        {
+            Diagnostics.Current?.Dispose();
+            Diagnostics.Current = null;
         }
     }
 
@@ -47,12 +53,16 @@ static class Program
         var home = Directory.GetParent(ApplicationFolder)?.FullName ?? ApplicationFolder;
         var root = Path.Combine(home, "Data");
         Directory.CreateDirectory(root);
+        Diagnostics.Current = new Diagnostics(root);
         if (PrepareSettings(root, home) is not Settings settings)
             return (0, null);
 
         using var lib = new ArchiveStore(root, new Paths(settings.Storage.Saves, settings.Storage.Framework), settings);
-        try { lib.Restores.RecoverRestore(); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Restore recovery"); }
+        try
+        {
+            lib.Restores.RecoverRestore();
+        }
+        catch (Exception ex) { Diagnostics.Current?.Record(Operation.Recovery, ex); MessageBox.Show(ex.Message, "Restore recovery"); }
         lib.Capture.Scan(true);
 
         var window = new MainWindow(lib);

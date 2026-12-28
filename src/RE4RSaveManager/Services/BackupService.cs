@@ -2,7 +2,6 @@ using System.IO;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 
-
 namespace RE4RSaveManager;
 
 sealed class BackupService(ArchiveStore store)

@@ -3,7 +3,10 @@ namespace RE4RSaveManager;
 record Paths(string Saves, string Framework);
 record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fields, int? Pattern, string Source, string Label, bool Star)
 {
-    public MenuRow? Menu { get; init; }
+    public MenuRow? Menu
+    {
+        get; init;
+    }
     public int? LoadedCount
     {
         get; init;

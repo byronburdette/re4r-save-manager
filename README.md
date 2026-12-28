@@ -1,6 +1,8 @@
 # RE4R Save Manager
 
-Archive and restore versions of Resident Evil 4 Remake Main Story saves on Windows. See [architecture](docs/Architecture.md), [restoration](docs/SaveRestoration.md), [Steam Cloud tests](docs/SteamCloud.md) and [REFramework](docs/REFramework.md).
+Archive and restore versions of Resident Evil 4 Remake Main Story saves on Windows. Keep the manager running while you play to archive each distinct version automatically.
+
+[Setup](#installation-and-storage) · [Connect REFramework](#connect-the-game) · [Browse](#find-a-reference) · [Campaigns](#campaigns-and-lineage) · [Restore](#restore) · [Backups](#create-full-backup) · [Troubleshooting](docs/Troubleshooting.md) · [Development](#build-and-test-on-windows)
 
 Run RE4RSaveManager.exe on Windows with .NET 11 Desktop Runtime. Leave it running during play. Minimize keeps the window on the taskbar. By default the X hides the window in the system tray and capture continues. Click the tray icon or launch the app again to reopen it. Right-click the icon for status, Open Archive, Settings and Exit. A red icon indicates a capture issue.
 
@@ -9,19 +11,6 @@ Settings lets you turn off Close to system tray. Start with Windows and Start mi
 Exit stops capture after a short grace period and one last scan. The manager waits at least 750 ms and extends the grace period to three seconds for ongoing writes or capture issues, then waits for its worker to finish. A forced termination, a prolonged file lock or an overwrite before the next launch can still leave a version uncaptured.
 
 A background thread listens for file changes independently of the window, checks the configured save folder roughly every 100 ms during play (once per second when idle with RE4R closed) and periodically rechecks file contents. It reads changed files twice and validates the header and observed PC block size. A failed slot is retried independently. The status line reports capture issues. This does not prove a file will load. It cannot recover a save overwritten before capture or while closed. No waiting or confirmation is required when you save in RE4R. The watcher records distinct file contents per slot.
-
-## Build and test on Windows
-
-Use the .NET 11 SDK with Windows Desktop support. Run these commands from the repository root on an interactive Windows desktop with RE4R closed.
-
-~~~powershell
-dotnet restore RE4RSaveManager.slnx --locked-mode
-dotnet build RE4RSaveManager.slnx -c Release --no-restore
-dotnet test RE4RSaveManager.slnx -c Release --no-build
-.\tools\Package.ps1 -Version 1.0.0
-~~~
-
-See the [audit roadmap](docs/Roadmap.md) and [Lua checks](docs/Research.md#reproducing-the-menu-and-thumbnail-checks). The tests use isolated synthetic files under `.local` and remove their workspaces on exit. WPF scenarios may briefly show a window or tray icon. The packaging script creates local artifacts only. See [packaging and updates](docs/Updates.md).
 
 ## Installation and storage
 
@@ -122,3 +111,18 @@ Keep the manager running while playing. With the matching REFramework script ins
 At the initial title screen, the script sends the system menu snapshot and available file descriptions to the manager. The manager skips conflicting rows and active restoration overrides. It fills missing fields only when the file description and previously verified menu data support the match. The script asks RE4R to read current slots with missing campaign IDs one at a time. It never applies the loaded data, starts gameplay, or writes save files. The manager checks the slot, file hash, ticket and campaign values before linking a save.
 
 Continue playing normally. Leaving the title screen can defer recovery until another launch. Recovery cannot read older versions that are no longer in a game slot. Capture still depends on the manager running and on the game providing usable metadata.
+
+## Build and test on Windows
+
+Use the .NET 11 SDK with Windows Desktop support. Run these commands from the repository root on an interactive Windows desktop with RE4R closed.
+
+~~~powershell
+dotnet restore RE4RSaveManager.slnx --locked-mode
+dotnet build RE4RSaveManager.slnx -c Release --no-restore
+dotnet test RE4RSaveManager.slnx -c Release --no-build
+.\tools\Package.ps1 -Version 1.0.0
+~~~
+
+See [architecture](docs/Architecture.md), the [audit roadmap](docs/Roadmap.md) and [Lua checks](docs/Research.md#reproducing-the-menu-and-thumbnail-checks). The tests use isolated synthetic files under `.local` and remove their workspaces on exit. WPF scenarios may briefly show a window or tray icon. The packaging script creates local artifacts only. See [packaging and updates](docs/Updates.md).
+
+Run tools/Test-Lua.ps1 with PowerShell 7 and the Visual C++ x64 build tools. It builds a cached interpreter from the [official Lua archive](https://www.lua.org/ftp/) after checking the SHA-256 digest. See [performance checks](docs/Performance.md) and [release verification](docs/Updates.md#release-checklist).

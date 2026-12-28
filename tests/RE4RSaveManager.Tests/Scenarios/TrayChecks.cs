@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 
-
 namespace RE4RSaveManager.Tests;
 
 static partial class ScenarioWindow

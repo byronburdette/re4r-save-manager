@@ -20,7 +20,10 @@ sealed class FilterViewModel : ObservableObject
     public bool InBin => archive != null;
     public int ArchiveSort => (archive ?? Current).Sort;
     public event Action? Changed;
-    public IRelayCommand Reset { get; }
+    public IRelayCommand Reset
+    {
+        get;
+    }
     public IReadOnlyList<ActiveFilter> Chips { get; private set; } = [];
 
     public FilterViewModel()
@@ -73,7 +76,13 @@ sealed class FilterViewModel : ObservableObject
         if (filter.Campaign == null)
             return filter;
         var match = cards.FirstOrDefault(c => c.Save.Campaign == filter.Campaign);
-        return match == null ? filter with { Campaign = null } : filter with { Lineage = match.Save.Origin };
+        return match == null ? filter with
+        {
+            Campaign = null
+        } : filter with
+        {
+            Lineage = match.Save.Origin
+        };
     }
 
     public static List<Scope> Choices(IEnumerable<SaveCardViewModel> cards, bool origins, string? lineage)

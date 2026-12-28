@@ -1,9 +1,6 @@
 using System.IO;
-using System.Diagnostics;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-
 
 namespace RE4RSaveManager;
 
@@ -23,6 +20,7 @@ sealed partial class MetadataService(ArchiveStore store)
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException
                 or InvalidDataException or SqliteException)
             {
+                Diagnostics.Current?.Record(Operation.Metadata, e);
                 store.issues[key] = $"Metadata retry • {source} • {e.Message}";
             }
         }
@@ -71,6 +69,7 @@ sealed partial class MetadataService(ArchiveStore store)
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
+            Diagnostics.Current?.Record(Operation.Metadata, e);
             store.issues[key] = "Retrying incomplete metadata • " + file.Name;
             return null;
         }
@@ -117,10 +116,16 @@ sealed partial class MetadataService(ArchiveStore store)
             if (DateTime.UtcNow.Ticks - tick < TimeSpan.TicksPerMillisecond * 300)
                 continue;
             var window = TimeSpan.TicksPerSecond;
-            using var query = store.Cmd("SELECT id,stamp,fields,detail FROM saves WHERE slot=$0 AND stamp BETWEEN $1 AND $2 ORDER BY abs(stamp-$3) LIMIT 2", slot, tick - window, tick + window, tick);
+            using var candidates = store.Cmd("""
+                SELECT id, stamp, fields, detail
+                FROM saves
+                WHERE slot = $0 AND stamp BETWEEN $1 AND $2
+                ORDER BY abs(stamp - $3)
+                LIMIT 2
+                """, slot, tick - window, tick + window, tick);
             long id;
             string oldFields, oldDetail;
-            using (var reader = query.ExecuteReader())
+            using (var reader = candidates.ExecuteReader())
             {
                 if (!reader.Read())
                 {

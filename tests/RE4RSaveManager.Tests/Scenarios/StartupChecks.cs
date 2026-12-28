@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text.Json;
 
-
 namespace RE4RSaveManager.Tests;
 
 static partial class Checks
