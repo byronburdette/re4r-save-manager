@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using Xunit;
 
 
@@ -6,21 +7,81 @@ namespace RE4RSaveManager.Tests;
 
 public class RestoreTests
 {
+    static byte[] Buffer(byte marker)
+    {
+        var bytes = new byte[4796];
+        "DSSS"u8.CopyTo(bytes);
+        bytes[^1] = marker;
+        return bytes;
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RestoreRejectsChangesDuringConfirmation(bool changeBytes)
+    {
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+        using var workspace = new TestWorkspace();
+        var root = workspace.Root;
+        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        using var store = new ArchiveStore(root, new Paths(root, Path.Combine(root, "framework")));
+        var incoming = store.List().First();
+        var target = store.Name(incoming.Slot);
+        SaveFiles.Write(target, Buffer(1));
+        var plan = store.Restores.Prepare(incoming);
+        var latest = Buffer(changeBytes ? (byte)2 : (byte)1);
+        var stamp = changeBytes ? plan.CurrentStamp : plan.CurrentStamp + TimeSpan.TicksPerSecond;
+        SaveFiles.Write(target, latest, stamp);
+
+        Assert.Throws<IOException>(() => store.Restores.Restore(plan));
+        Assert.Equal(latest, File.ReadAllBytes(target));
+        Assert.Equal(stamp, File.GetLastWriteTimeUtc(target).Ticks);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(350, true)]
+    public void DelayedJournalRequiresUnambiguousTiming(int offsetMs, bool expectedMatch)
+    {
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+        using var workspace = new TestWorkspace();
+        var root = workspace.Root;
+        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        using var store = new ArchiveStore(root, new Paths(root, root));
+        var sample = store.List().First();
+        var when = DateTime.UtcNow.AddMinutes(-1).Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond;
+        var first = Buffer(1);
+        var second = Buffer(2);
+        void Add(byte[] bytes, int ms) =>
+            store.Put(sample.Slot, when + ms * TimeSpan.TicksPerMillisecond, bytes, SaveFiles.Hash(bytes));
+        Add(first, 100);
+        Add(second, 900);
+        var report = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            revision = 2,
+            row = JsonSerializer.Deserialize<JsonElement>(sample.Fields),
+            detail = sample.Detail
+        });
+        var data = Directory.CreateDirectory(Path.Combine(root, "data"));
+        SaveFiles.Write(Path.Combine(data.FullName, "ONMeta01.json"),
+            report, when + (500 + offsetMs) * TimeSpan.TicksPerMillisecond);
+
+        Assert.Equal(expectedMatch, store.Metadata.CaptureEvents());
+        Assert.False(store.Metadata.CaptureEvents());
+        var rows = store.List();
+        Assert.Empty(rows.Single(x => x.Sha == SaveFiles.Hash(first)).Fields);
+        Assert.Equal(expectedMatch ? sample.Detail : "", rows.Single(x => x.Sha == SaveFiles.Hash(second)).Detail);
+    }
+
     [Fact]
     public void RestorePreservesOtherSlotsAndRejectsAutosaves()
     {
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
-        var root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Tests", Guid.NewGuid().ToString("N"))).FullName;
+        using var workspace = new TestWorkspace();
+        var root = workspace.Root;
         var saves = Directory.CreateDirectory(Path.Combine(root, "saves")).FullName;
-        Bootstrap.Create(AppContext.BaseDirectory, root);
+        Bootstrap.Create(root, root);
         using var store = new ArchiveStore(root, new Paths(saves, Path.Combine(root, "framework")));
-        byte[] Buffer(byte marker)
-        {
-            var bytes = new byte[4796];
-            "DSSS"u8.CopyTo(bytes);
-            bytes[^1] = marker;
-            return bytes;
-        }
         SaveFiles.Write(store.Name(0), Buffer(1));
         SaveFiles.Write(store.Name(1), Buffer(2));
         SaveFiles.Write(store.Name(2), Buffer(3));
@@ -42,9 +103,10 @@ public class RestoreTests
     public void SwitchingDatabasePreservesDataAndRejectsCollisions()
     {
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
-        var root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Tests", Guid.NewGuid().ToString("N"))).FullName;
+        using var workspace = new TestWorkspace();
+        var root = workspace.Root;
         var paths = new Paths(Directory.CreateDirectory(Path.Combine(root, "saves")).FullName, Path.Combine(root, "framework"));
-        Bootstrap.Create(AppContext.BaseDirectory, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, root, SyntheticArchive.Seed);
         using var source = new ArchiveStore(root, paths);
         source.SaveSettings(source.Settings with
         {

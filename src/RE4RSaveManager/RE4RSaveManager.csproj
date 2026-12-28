@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0-windows</TargetFramework>
+    <!-- Single-file publishing adds the runtime and linker to the restore graph. -->
+    <NuGetLockFilePath Condition="'$(PublishSingleFile)' == 'true'">$(MSBuildProjectDirectory)/packages.publish.lock.json</NuGetLockFilePath>
     <UseWPF>true</UseWPF>
     <OutputType>WinExe</OutputType>
     <StartupObject>RE4RSaveManager.Program</StartupObject>

@@ -8,6 +8,15 @@ Use the pinned vpk tool from dotnet-tools.json. Run tools/Package.ps1 with a new
 
 To distribute an approved release, publish the portable ZIP, releases.win.json and corresponding full .nupkg together as assets of a stable GitHub release on byronburdette/re4r-save-manager. A commit or tag alone supplies no update. Keep package ID RE4RSaveManager and the win channel stable. Review release artifacts and signing before distribution. The current local build is unsigned. Do not embed GitHub tokens.
 
+## Dependency changes
+
+Use the SDK selected by global.json. Single-file publishing adds runtime and linker dependencies, so the app has a separate packages.publish.lock.json. For an intentional dependency or SDK change, refresh and review the lock files with these commands before running the locked build and tests.
+
+~~~powershell
+dotnet restore src/RE4RSaveManager -r win-x64 -p:PublishSingleFile=true -p:SelfContained=false --force-evaluate
+dotnet restore RE4RSaveManager.slnx --force-evaluate
+~~~
+
 ## Runtime
 
 Program disables Velopack’s default automatic application on startup. The first instance starts capture and requests a stable release check. Existing downloaded updates take priority. Reopening from the tray only activates the window. Check for updates runs on demand, with no timer. An unavailable feed must leave capture working.

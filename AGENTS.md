@@ -8,6 +8,8 @@ The owner's working installation lives outside this checkout. Work on D, includi
 
 Treat all database files, raw saves, Steam identifiers, machine paths, logs, extracted game artwork and research snapshots as private. Keep the Git allowlist restrictive. Inspect the staged file list and diff before committing. Never add a private fixture to make a test pass. Do not discard experimental results until the decision is documented and a verified private copy exists.
 
+Track the audit in [docs/Roadmap.md](docs/Roadmap.md). Check the next open step before starting audit work and update its status and verification in the same commit.
+
 ## How to work
 
 Explain consequential steps before acting. Answer questions as questions. If a decision is needed, reach a safe stopping point, ask once and wait for the answer. Avoid stacking prompts. Describe game-closed work literally. Use “offline” only for network connectivity. Correct obvious spelling mistakes in user-facing copy. Do not infer permission to publish, change Steam settings, load gameplay or replace live saves from earlier experiments.
@@ -28,4 +30,4 @@ Keep the reusable dependency cache in `.local/cache`. Put temporary test environ
 
 ## Verification
 
-Use the .NET 11 Windows Desktop SDK. Set TEMP, TMP, DOTNET_CLI_HOME, NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH under the ignored .local directory. Run dotnet build -c Release and dotnet test -c Release --no-build on Windows with the game closed. Keep synthetic files separate from live directories. Test packaged upgrades with disposable releases, never by publishing a test release. Report which tests ran, what remains unverified, and whether the installed app or only source was updated.
+Use the .NET 11 Windows Desktop SDK. Set TEMP, TMP, DOTNET_CLI_HOME, NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH under the ignored .local directory. Run dotnet restore --locked-mode, dotnet build -c Release --no-restore and dotnet test -c Release --no-build on Windows with the game closed. Keep synthetic files separate from live directories. Test packaged upgrades with disposable releases, never by publishing a test release. Report which tests ran, what remains unverified, and whether the installed app or only source was updated.

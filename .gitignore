@@ -27,3 +27,9 @@
 /artifacts/
 
 !/tests/ObserverLayouts.lua
+
+!/global.json
+!/Directory.Build.props
+!/src/RE4RSaveManager/packages.lock.json
+!/src/RE4RSaveManager/packages.publish.lock.json
+!/tests/RE4RSaveManager.Tests/packages.lock.json

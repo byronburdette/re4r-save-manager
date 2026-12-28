@@ -15,12 +15,13 @@ A background thread listens for file changes independently of the window, checks
 Use the .NET 11 SDK with Windows Desktop support. Run these commands from the repository root on an interactive Windows desktop with RE4R closed.
 
 ~~~powershell
-dotnet build RE4RSaveManager.slnx -c Release
+dotnet restore RE4RSaveManager.slnx --locked-mode
+dotnet build RE4RSaveManager.slnx -c Release --no-restore
 dotnet test RE4RSaveManager.slnx -c Release --no-build
 .\tools\Package.ps1 -Version 1.0.0
 ~~~
 
-The tests use isolated synthetic files. WPF scenarios may briefly show a window or tray icon. The packaging script creates local artifacts only. See [packaging and updates](docs/Updates.md).
+See the [audit roadmap](docs/Roadmap.md) and [Lua checks](docs/Research.md#reproducing-the-menu-and-thumbnail-checks). The tests use isolated synthetic files under `.local` and remove their workspaces on exit. WPF scenarios may briefly show a window or tray icon. The packaging script creates local artifacts only. See [packaging and updates](docs/Updates.md).
 
 ## Installation and storage
 

@@ -5,23 +5,19 @@ namespace RE4RSaveManager.Tests;
 
 static partial class Checks
 {
-    public static int Run(string app, bool syntheticLibrary = false, bool loadOnly = false)
+    public static int Run(string root, bool loadOnly)
     {
-        string root = Path.Combine(app, "Tests", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
         var paths = new Paths(Path.Combine(root, "saves"), Path.Combine(root, "framework"));
         foreach (var p in new[] { paths.Saves, Path.Combine(paths.Framework, "autorun"), Path.Combine(paths.Framework, "data") })
             Directory.CreateDirectory(p);
 
-        if (syntheticLibrary)
-            Bootstrap.Create(app, root, SyntheticArchive.Seed);
-        else
-            File.Copy(Path.Combine(app, "Library.sqlite"), Path.Combine(root, "Library.sqlite"));
+        Bootstrap.Create(root, root, SyntheticArchive.Seed);
         using var lib = new ArchiveStore(root, paths);
-        void Check(bool value)
+        static void Check(bool value,
+            [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(value))] string? expression = null,
+            [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
         {
-            if (!value)
-                throw new Exception("Check failed");
+            Xunit.Assert.True(value, $"Checks.cs:{line} expected {expression}");
         }
         var collision = Path.Combine(root, "replace-test.bin");
         File.WriteAllBytes(collision, [1]);
@@ -52,28 +48,6 @@ static partial class Checks
         Check(ThumbnailMap.Resolve(21300, 99, false) == 0 && ThumbnailMap.Resolve(25400, 7, true) == 16);
         Check(ThumbnailMap.Resolve(99999, 0, false) == null);
         var records = lib.List();
-        var reference = Path.Combine(app, "Result.json");
-        if (!syntheticLibrary && File.Exists(reference))
-        {
-            using var report = JsonDocument.Parse(File.ReadAllText(reference));
-            var seen = new HashSet<int>();
-            foreach (var ch in report.RootElement.GetProperty("matrix").EnumerateObject())
-            {
-                foreach (var state in new[] { "normal", "chapterClear" })
-                    foreach (var progress in ch.Value.GetProperty(state).EnumerateObject())
-                    {
-                        int expected = progress.Value.GetInt32();
-                        Check(ThumbnailMap.Resolve(int.Parse(ch.Name), int.Parse(progress.Name), false) == expected);
-                        seen.Add(expected);
-                    }
-            }
-            Check(ThumbnailMap.Resolve(25400, 0, true) == 16);
-            seen.Add(16);
-            Check(seen.Count == 32 && seen.All(id => lib.Picture(id).Length > 0));
-            Check(ThumbnailMap.Resolve(21300, 3, false) == 0 && ThumbnailMap.Resolve(99999, 0, false) == null);
-            foreach (var e in records.Where(e => e.Fields != "" && e.Source == "Native menu"))
-                Check(ThumbnailMap.Resolve(JsonSerializer.Deserialize<JsonElement>(e.Fields)) == e.Pattern);
-        }
         var slot = records.Where(x => x.Slot == 13).OrderBy(x => x.Stamp).ToList();
         var original = slot.First(x => x.Detail.Contains("CHAPTER 3"));
         var other = slot.First(x => x.Detail.Contains("CHAPTER 6"));
@@ -85,30 +59,7 @@ static partial class Checks
             cmd.CommandText = "select bytes from saves where id=" + e.Id;
             return (byte[])cmd.ExecuteScalar()!;
         }
-        if (syntheticLibrary || File.Exists(Path.Combine(app, "browser.check")))
-            new MainWindow(lib).BrowserChecks();
-        var replay = Path.Combine(app, "Replay");
-        if (!syntheticLibrary && Directory.Exists(replay))
-        {
-            foreach (var f in Directory.GetFiles(replay, "ONRows*.json"))
-                File.Copy(f, Path.Combine(paths.Framework, "data", Path.GetFileName(f)));
-            foreach (var v in records.Where(e => e.Id >= 20 && e.Id <= 24))
-                SaveFiles.Write(lib.Name(v.Slot), Bytes(v), v.Stamp);
-            lib.Scan();
-            Check(lib.Metadata.Feed());
-            foreach (var v in lib.List().Where(e => e.Id >= 20 && e.Id <= 24))
-            {
-                Check(v.Id switch
-                {
-                    20 => v.Place == "Merchant Hideout" && v.Pattern == 21,
-                    21 => v.Place == "Gorge" && v.Pattern == 5,
-                    22 => v.Place == "Village Path" && v.Pattern == 17,
-                    _ => v.MatchedPlace == "Merchant Hideout" && v.Pattern == 21
-                });
-                Check(v.Id < 23 ? v.Source == "Native menu" && v.Detail != "" : v.Source == "Save event" && v.Detail == "");
-            }
-            File.WriteAllText(Path.Combine(app, "replay.log"), "All five records passed");
-        }
+        new MainWindow(lib).BrowserChecks();
         var b = Bytes(other);
         var target = lib.Name(13);
         var guard = Path.Combine(paths.Saves, "data00-1.bin");
@@ -160,7 +111,6 @@ static partial class Checks
             Check(item.Fields == "" && item.Detail == "" && card.ChapterNo == 6 && card.Run == 1 && card.Count == 503 && item.Mode == "PROFESSIONAL");
             Check(SaveFiles.Hash(File.ReadAllBytes(target)) == ev.sha);
             StartupChecks(lib, paths, original, Bytes(original));
-            File.WriteAllText(Path.Combine(app, "load-test.log"), "PASS " + root);
             return 0;
         }
         lib.Install();
@@ -483,7 +433,6 @@ static partial class Checks
         w.Arrange(new System.Windows.Rect(0, 0, 1160, 800));
         w.UpdateLayout();
         w.Close();
-        File.WriteAllText(Path.Combine(app, "test.log"), "PASS " + root);
         return 0;
     }
 }

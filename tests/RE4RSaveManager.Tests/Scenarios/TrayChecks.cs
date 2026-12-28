@@ -44,13 +44,12 @@ static partial class ScenarioWindow
         public Task DownloadAsync(IProgress<int> progress, CancellationToken token) => throw new Exception("Already staged");
         public void Restart() => throw new Exception("Unexpected restart");
     }
-    internal static int TrayChecks(string app, bool hiddenOnly)
+    internal static int TrayChecks(string root, bool hiddenOnly)
     {
-        var root = Path.Combine(app, "Tests", Guid.NewGuid().ToString("N"));
         var paths = new Paths(Path.Combine(root, "saves"), Path.Combine(root, "framework"));
         foreach (var p in new[] { paths.Saves, Path.Combine(paths.Framework, "autorun"), Path.Combine(paths.Framework, "data") })
             Directory.CreateDirectory(p);
-        Bootstrap.Create(app, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, root, SyntheticArchive.Seed);
         var settings = Settings.Defaults(root, paths) with
         {
             StartHidden = true,

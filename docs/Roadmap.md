@@ -1,0 +1,56 @@
+# Production readiness checklist
+
+Work in phase order. The numbers in parentheses refer to the original audit areas. Update this file with each step, including verification and any reason to defer or drop a recommendation. A checked item means the listed scope has been verified. A proposed refactor still needs evidence that it helps.
+
+## Phase 1. Testing and reproducibility (6, 7, 9)
+
+- [x] Give each test a disposable workspace under `.local`. Let the parent clean up after desktop child failure or timeout. Exercise exception cleanup and sibling isolation.
+- [x] Remove the private fixture entry point and output logs. Keep synthetic desktop scenarios in isolated STA processes and include failing expressions and source lines in archive checks.
+- [x] Add focused tests for content-only and timestamp-only changes during confirmation, delayed and ambiguous journal events, and cleanup on failure. Continue extracting focused cases as each feature is touched.
+- [x] Select the .NET SDK in global.json. Lock application, test and single-file publish dependencies. Verify locked restore, Release build, tests and Windows x64 single-file publish.
+
+Verification on Windows with SDK 11.0.101 included 16 passing .NET tests and a single executable from the local publish check. No installation or release. Lua checks are separate, see [Research](Research.md).
+
+## Phase 2. Data integrity (2)
+
+- [ ] Test same-second menu collisions, late and reordered reports, rapid overwrites and conflicting evidence. Share matching rules, prefer verified identifiers and reject ambiguous assignments without delaying gameplay.
+- [ ] Centralize native timestamp conversion. Test both daylight saving transitions and different save and launch offsets in capture, startup recovery and restored menus.
+- [ ] Isolate malformed, missing and locked reports so other metadata sources and file capture continue independently.
+- [ ] Recognize existing libraries before writes. Reject unrelated or newer schemas. Consolidate schema definitions into transactional, versioned SQLite migrations using user_version. Verify recovery copies before consequential upgrades and test interruption, rollback and repeat startup.
+- [ ] Explicitly enforce foreign keys and verify them in exports alongside integrity and payload checks. Test migration and export against synthetic legacy libraries.
+
+## Phase 3. Game integration (2, 4)
+
+- [ ] Distinguish absent, installed, connected, outdated, modified and failed observers. Version the protocol and coordinate safe upgrades with the game closed. Preserve unknown scripts and pending corrections.
+- [ ] Move detailed hook traces, type discovery, layout inspection and substitution statistics behind a developer option. Preserve metadata capture, startup recovery, draw corrections and native thumbnail verification.
+- [ ] Inventory legacy identifiers, ONEvent support and diagnostic files. Document compatibility requirements before retiring anything.
+- [ ] Measure native object retention and memory over prolonged save and load menu sessions. Verify both screens and actual loads separately. Require evidence before changing reference management.
+
+## Phase 4. Responsibilities and UI (3, 9)
+
+- [ ] Separate database access, capture, settings, migration, observer installation and metadata interpretation where they change independently. Keep straightforward constructor injection.
+- [ ] Move editor, filter and settings state and commands into testable view models using CommunityToolkit.Mvvm. Preserve layout, keyboard navigation, drafts, focus and tray behavior. Keep visual behavior in WPF.
+- [ ] Clarify startup, single instance, storage changes, update restart and shutdown ownership. Remove redundant disposal. Verify worker drain and pending restore recovery.
+- [ ] Centralize repeated chapter definitions, typed metadata parsing and duplicated preferences. Review undocumented --init and other unused entry points.
+
+## Phase 5. Performance (5)
+
+- [ ] Benchmark synthetic libraries of 100, 1,000, 5,000 and 10,000 saves. Record startup, refresh, filtering, scroll latency and memory. Evaluate incremental refresh, caching or SQL filtering only where measurements justify it.
+- [ ] Move long backups and exports off the dispatcher with safe connection ownership, progress and conflict protection. Test capture during export, errors and shutdown.
+- [ ] Measure idle CPU and file activity with the game closed and during play. Evaluate adaptive polling while retaining notifications, rescans and rapid overwrite coverage.
+
+## Phase 6. Release quality and documentation (6–12)
+
+- [ ] Add bounded, rotating, privacy-conscious diagnostics for capture, restores, metadata, migrations, integration and updates. Review broad catches and silent failures.
+- [ ] Apply EditorConfig, .NET analyzers and formatting checks. Remove unused imports, clarify names, format SQL and remove machine-specific assumptions from generic comments.
+- [ ] Review runtime support, SQLite provider compatibility, dependencies and vulnerability reports. Add dependency update monitoring. Revisit central package management only if duplication grows.
+- [ ] Add Windows CI for locked restore, build, suitable tests, Lua checks, formatting and package verification. Verify desktop runner compatibility separately. Keep publication manual.
+- [ ] Document repeatable releases, artifact retention, installer and observer upgrades, rollback and signing decisions. Validate disposable packages with pending updates, normal exit, relaunch and explicit restart.
+- [ ] Simplify README navigation, add approved screenshots and link detailed setup, development, troubleshooting and research notes. Discuss licensing with the owner before adding a license.
+- [ ] Review Git allowlist, build outputs and temporary data. Keep private data outside Git. Confirm docs match behavior and record outstanding manual verification.
+
+## Decisions to retain (7, 8, 11, 12)
+
+Keep one WPF application and one xUnit project, WPF UI, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite with Windows SQLite, Velopack, REFramework/Lua and PowerShell packaging. Keep the current repository layout, strict Git allowlist, standard bin/obj outputs and private dependency cache. Preserve original-slot restores, live-save protection, campaign lineage, independent capture and explicit update restart.
+
+Avoid speculative layers, additional projects, generic repositories, ORM or DI frameworks, event buses, CQRS, microservices, containers, frontend rewrites and custom replacements for existing controls. Reconsider only for a concrete need. Retain the design rationale in the linked research and architecture notes.

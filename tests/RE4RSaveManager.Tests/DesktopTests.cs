@@ -14,6 +14,7 @@ public class DesktopTests
     [InlineData("tray")]
     public async Task DesktopScenario(string scenario)
     {
+        using var workspace = new TestWorkspace();
         var info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "RE4RSaveManager.Tests.exe"))
         {
             UseShellExecute = false,
@@ -21,6 +22,7 @@ public class DesktopTests
             CreateNoWindow = true
         };
         info.ArgumentList.Add(scenario);
+        info.ArgumentList.Add(workspace.Id);
         using var process = Process.Start(info)!;
         var errors = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -28,7 +30,13 @@ public class DesktopTests
         {
             await process.WaitForExitAsync(timeout.Token);
         }
-        catch (OperationCanceledException) { if (!process.HasExited) process.Kill(); throw; }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync();
+            throw new TimeoutException($"{scenario} exceeded two minutes. {await errors}");
+        }
         Assert.True(process.ExitCode == 0, $"{scenario} exited with {process.ExitCode}. {await errors}");
     }
 }
