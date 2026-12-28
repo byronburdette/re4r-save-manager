@@ -35,7 +35,7 @@ sealed partial class MetadataService
     // independent file information and retain any previously verified fields.
     bool MergeStartup(int slot, string sha, JsonElement item, long id, string fields, string detail, long reportTicks)
     {
-        if (!item.TryGetProperty("row", out var row) || !ValidRow(row, slot) ||
+        if (!item.TryGetProperty("row", out var row) || MenuRow.Parse(row, slot) is not MenuRow menu ||
            !item.TryGetProperty("restored", out var restored) || restored.ValueKind != JsonValueKind.False ||
            fields != "" && !SameRow(fields, row))
             return false;
@@ -55,19 +55,20 @@ sealed partial class MetadataService
         if (string.IsNullOrEmpty(text) || fields != "" && detail != "")
             return false;
         var lines = text.Replace("\r", "").Split('\n');
-        int chapter = row.GetProperty("ChapterID").GetInt32();
-        // Chapter groups start at 21100, 22100, ... with three chapters per group until the final group.
-        int number = (chapter / 1000 - 21) * 3 + chapter / 100 % 10;
-        if (!lines.Contains("CHAPTER " + number) || !lines.Contains("Times Saved: " + row.GetProperty("SaveCount")) ||
-           !lines.Contains("Number of Playthroughs: " + (row.GetProperty("MainCampaignClearCount").GetInt32() + 1)) ||
-           ThumbnailMap.Resolve(row) is not int image)
+        int chapter = menu.Location.Chapter;
+        int number = StoryChapters.Number(chapter);
+        if (number == 0)
+            return false;
+        if (!lines.Contains("CHAPTER " + number) || !lines.Contains("Times Saved: " + menu.SaveCount) ||
+           !lines.Contains("Number of Playthroughs: " + (menu.Clears + 1)) ||
+           menu.Pattern is not int image)
             return false;
         if (fields == "")
         {
             // Match the description to previously confirmed native metadata. Reject
             // ambiguous objectives (e.g. two Merchant Hideout progress numbers).
             var labels = lines.Where(x => x.StartsWith("Area: ") || x.StartsWith("Goal: ") || x.StartsWith("Game Mode: ")).ToArray();
-            if (labels.Length < 3 && !row.GetProperty("JustMainCampaignCleared").GetBoolean())
+            if (labels.Length < 3 && !menu.Location.CampaignCleared)
                 return false;
             if (!labels.Any(x => x.StartsWith("Game Mode: ")))
                 return false;
@@ -80,9 +81,9 @@ sealed partial class MetadataService
                 var other = reader.GetString(1).Replace("\r", "").Split('\n');
                 if (!other.Contains("CHAPTER " + number) || !labels.All(other.Contains))
                     continue;
-                if (!TryFields(reader.GetString(0), reader.GetInt32(2), out var prior))
+                if (ParseFields(reader.GetString(0), reader.GetInt32(2), out _) is not MenuRow prior)
                     continue;
-                if (Signature(prior) != Signature(row) || prior.GetProperty("Difficulty").GetInt32() != row.GetProperty("Difficulty").GetInt32())
+                if (prior.Location != menu.Location || prior.Difficulty != menu.Difficulty)
                     return false;
                 found = true;
             }
@@ -104,9 +105,9 @@ sealed partial class MetadataService
                 {
                     if (!modeReader.GetString(2).Replace("\r", "").Split('\n').Contains(mode))
                         continue;
-                    if (!TryFields(modeReader.GetString(0), modeReader.GetInt32(1), out var example))
+                    if (ParseFields(modeReader.GetString(0), modeReader.GetInt32(1), out _) is not MenuRow example)
                         continue;
-                    if (example.GetProperty("Difficulty").GetInt32() != row.GetProperty("Difficulty").GetInt32())
+                    if (example.Difficulty != menu.Difficulty)
                         return false;
                     verified = true;
                 }

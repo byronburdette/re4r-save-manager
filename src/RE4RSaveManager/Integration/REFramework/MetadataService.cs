@@ -240,7 +240,7 @@ sealed partial class MetadataService(ArchiveStore store)
                     continue;
                 if (x.ValueKind != JsonValueKind.Object || !x.TryGetProperty("stamp", out var ts) || ts.ValueKind != JsonValueKind.String ||
                    !long.TryParse(ts.GetString(), out long stamp) || stamp < 0 || stamp > DateTime.MaxValue.Ticks ||
-                   !x.TryGetProperty("row", out var incoming) || !ValidRow(incoming, i) ||
+                   !x.TryGetProperty("row", out var incoming) || MenuRow.Parse(incoming, i) is not MenuRow menu ||
                    !x.TryGetProperty("description", out var description) || description.ValueKind != JsonValueKind.String)
                     continue;
                 var delta = MatchTime(i, now.sha, now.stamp, stamp, f.LastWriteTimeUtc.Ticks);
@@ -251,7 +251,7 @@ sealed partial class MetadataService(ArchiveStore store)
                 if (rec == null)
                     continue;
                 // RE4R can timestamp the menu row just before the file is committed.
-                if (rec.Fields != "" && !SameRow(rec.Fields, x.GetProperty("row")))
+                if (rec.Fields != "" && !SameRow(rec.Fields, incoming))
                     continue;
                 if (delta != 0)
                 {
@@ -265,17 +265,17 @@ sealed partial class MetadataService(ArchiveStore store)
                 var detail = x.GetProperty("description").GetString()!;
                 if (rec.Detail != "" && rec.Detail != detail)
                     continue;
-                if (!detail.Replace("\r", "").Split('\n').Contains("Times Saved: " + incoming.GetProperty("SaveCount")))
+                if (!detail.Replace("\r", "").Split('\n').Contains("Times Saved: " + menu.SaveCount))
                     continue;
                 if (!StillCurrent(i, now.sha))
                     continue;
-                int? mapped = ThumbnailMap.Resolve(incoming);
+                int? mapped = menu.Pattern;
                 bool mismatch = mapped.HasValue && observed.HasValue && mapped != observed;
                 if (mismatch)
                 {
                     store.Exec("INSERT OR IGNORE INTO thumbnail_conflicts VALUES($0,$1,$2,$3,$4)",
-                     incoming.GetProperty("ChapterID").GetInt32(), incoming.GetProperty("SaveSlotProgressNo").GetInt32(),
-                     incoming.GetProperty("JustMainCampaignCleared").GetBoolean(), mapped, observed);
+                     menu.Location.Chapter, menu.Location.Progress,
+                     menu.Location.CampaignCleared, mapped, observed);
                 }
                 int? pattern = mapped ?? observed ?? rec.Pattern;
                 string origin = observed.HasValue && !mismatch ? "Native menu" :

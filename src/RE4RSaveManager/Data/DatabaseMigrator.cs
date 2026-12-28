@@ -9,9 +9,16 @@ internal static class DatabaseMigrator
     const int ApplicationId = 0x52453452; // RE4R
     const int CurrentVersion = 1;
 
+    internal static SqliteConnection Open(string f)
+    {
+        var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = f, Pooling = false, ForeignKeys = true, Mode = SqliteOpenMode.ReadWrite }.ToString());
+        c.Open();
+        return c;
+    }
+
     public static SqliteConnection OpenLibrary(Storage storage)
     {
-        var db = ArchiveStore.Open(Path.Combine(storage.Database, "Library.sqlite"));
+        var db = Open(Path.Combine(storage.Database, "Library.sqlite"));
         try
         {
             using var cmd = db.CreateCommand();

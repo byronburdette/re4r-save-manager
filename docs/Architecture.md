@@ -10,17 +10,33 @@ Paths below are relative to [src/RE4RSaveManager](../src/RE4RSaveManager).
 | --- | --- |
 | `Program.cs`, `App.xaml` | Initialize SQLite, enforce a single instance, recover pending restores and load WPF UI resources. |
 | `Views` | WPF markup, input, dialogs, window lifetime, focus and gallery virtualization. Related control events share the same window through partial classes. |
-| `ViewModels` | CommunityToolkit.Mvvm provides change notifications and the save command. `SaveFilter` evaluates search, campaign scope, filters and sort order independently of controls. |
+| `ViewModels` | `BrowserViewModel` owns the draft and save command. `FilterViewModel` owns the active and suspended archive filters, scope choices, chip removal and reset. `SaveFilter` evaluates search and sort. `SettingsViewModel` applies preferences through CommunityToolkit.Mvvm commands. |
 | `Models` | `Entry` describes a save version. `Paths` holds machine-specific folder locations. |
-| `Data` | `Bootstrap` initializes a library from `schema.sql`. Each `ArchiveStore` owns a SQLite connection and tracks its current slots. `DatabaseMigrator` identifies and upgrades compatible libraries. |
-| `Services` | Save monitoring, verified writes, restores, backups, recycling, campaigns, thumbnail decoding and tray resources. |
-| `Integration/REFramework` | The Lua observer and C# report validation, event matching, recovery and thumbnail mapping. |
+| `Data` | `Bootstrap` initializes a library from `schema.sql`. Each `ArchiveStore` owns a SQLite connection and tracks its current slots. `DatabaseMigrator` opens and upgrades compatible libraries. `SettingsStore` publishes new preferences only after the settings file is written. |
+| `Services` | `SaveMonitor` owns the notification loop. `SaveCapture` validates stable slot reads and delegates persistence to `ArchiveStore`. Other services handle restores, backups, recycling, campaigns, thumbnail decoding, Windows startup and tray resources. |
+| `Integration/REFramework` | `ObserverInstaller` manages script ownership and installation. `ObserverSession` monitors health. `MenuRow` validates the native fields and `MenuProjection` derives display data. Startup recovery and thumbnail mapping share `StoryChapters`. |
 
 ## Runtime boundaries
 
 The desktop and capture worker open separate SQLite connections. `SaveMonitor` uses file notifications plus periodic scans and passes snapshots of current slot hashes to the UI. File capture must continue during modal dialogs and while the window is hidden.
 
 A slot and content hash identify a version. SQLite holds the bytes and metadata. The game sees just the active version. The restore and recycle services check the live files again before acting. A visible list position or an old UI badge cannot authorize a write.
+
+### Desktop lifetime
+
+`Program.RunDesktop` scopes the activation event, named mutex and UI connection. A second launch signals the existing instance. First-run setup uses the storage dialog. The old undocumented `--init` switch had no repository callers and bypassed setup, so it was removed. Synthetic tests call `Bootstrap.Create` directly. Pending restore recovery precedes the initial scan.
+
+Closing to the tray keeps the window and workers alive. Actual exit uses `MainWindow.StopDesktop` for both WPF closure and startup failures. It stops dispatcher callbacks, cancels updates, unregisters tray activation and drains the observer and capture worker. Repeated calls are safe. The worker uses an immutable settings snapshot and its own connection.
+
+`RequestRestart` blocks both restart actions during gameplay or unresolved restore recovery. It commits edits and saves browser preferences. A storage switch waits for close handlers to accept exit, stops capture, verifies the library copy and saves the new settings. Failed switches resume capture on the original library. Only a closed window can schedule a restart. The caller invokes it after a successful dispatcher exit and disposal of the old instance handles and database. Keep Velopack restarts explicit.
+
+### Browser state
+
+The five editor text fields use two-way bindings. Preserve a draft by save ID when background capture refreshes the gallery. If campaign data arrives during editing, refresh the names for the new identity and retain the note, label and tags. Persist before changing selection. Failed writes must leave the draft dirty.
+
+The Recycle Bin suspends a typed filter snapshot, including campaign and origin IDs, independently of labels and counts. Restore the archive sort when saving settings from the bin. WPF handles focus, popup placement, selection events, scrolling and virtualization. Keep control references out of view models.
+
+Keep native JSON for exact comparison and restore. Typed display values, including inferred labels and loaded facts, never constitute a restorable native row.
 
 ## SQLite compatibility
 
@@ -30,6 +46,6 @@ A legacy upgrade first creates a standalone recovery copy in the configured libr
 
 ## Tests
 
-[DesktopTests](../tests/RE4RSaveManager.Tests/DesktopTests.cs) launches one process per scenario because WPF allows one application instance per application domain. The test host uses the production window against generated files. The archive scenario includes the gallery, annotations, restoration, recycling, export, monitoring and corruption checks. Other scenarios cover startup metadata, tray interaction and shutdown during writes. Focused tests cover lineage, edit state and slot protection.
+[DesktopTests](../tests/RE4RSaveManager.Tests/DesktopTests.cs) launches one process per scenario because WPF allows one application instance per application domain. The test host uses the production window against generated files. The archive scenario includes the gallery, annotations, restoration, recycling, export, monitoring and corruption checks. Other scenarios cover startup metadata, tray interaction, shutdown during writes and storage restart. The restart scenario simulates pending recovery, cancelled closure, a conflicting destination, resumed capture and a verified copy with a pending draft. It uses a callback in place of launching another executable. Focused tests cover lineage, edit state and slot protection.
 
 Use the [build commands](../README.md#build-and-test-on-windows). Game loading and Steam synchronization require separate integration checks.

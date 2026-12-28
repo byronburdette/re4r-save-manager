@@ -46,6 +46,15 @@ internal sealed class ObserverInstaller
         this.previous = previous;
     }
 
+    internal string ScriptPath => plugin;
+
+    public void Install()
+    {
+        var result = Maintain(enable: true);
+        if (result.State != ObserverState.Installed)
+            throw new IOException(result.Message);
+    }
+
     static bool Current(byte[] bytes) => bytes.AsSpan().SequenceEqual(Script) || bytes.AsSpan().SequenceEqual(Alternate);
 
     void CheckClosed()

@@ -10,6 +10,7 @@ namespace RE4RSaveManager;
 internal sealed class SaveMonitor : IDisposable
 {
     readonly ArchiveStore ui;
+    readonly Settings settings;
     readonly FileSystemWatcher watcher;
     readonly Thread worker;
     readonly AutoResetEvent wake = new(false);
@@ -24,6 +25,7 @@ internal sealed class SaveMonitor : IDisposable
     public SaveMonitor(ArchiveStore owner)
     {
         ui = owner;
+        settings = owner.Preferences.Current;
         names = Enumerable.Range(0, 21).ToDictionary(i => Path.GetFileName(ui.Name(i)), StringComparer.OrdinalIgnoreCase);
         watcher = new FileSystemWatcher(ui.paths.Saves, "*.bin")
         {
@@ -62,7 +64,7 @@ internal sealed class SaveMonitor : IDisposable
         {
             try
             {
-                using var store = new ArchiveStore(ui.Root, ui.paths, ui.Settings);
+                using var store = new ArchiveStore(ui.Root, ui.paths, settings);
                 long nextScan = 0, nextFull = 0, nextFeed = 0;
                 bool changed = true;
                 do
@@ -72,12 +74,12 @@ internal sealed class SaveMonitor : IDisposable
                     long now = Environment.TickCount64;
                     foreach (var slot in dirty.Keys)
                         if (dirty.TryRemove(slot, out _))
-                            changed |= store.ScanSlot(slot, true);
+                            changed |= store.Capture.ScanSlot(slot, true);
                     if (rescan || now >= nextScan || final)
                     {
                         bool full = rescan || now >= nextFull || final;
                         rescan = false;
-                        changed |= store.Scan(full);
+                        changed |= store.Capture.Scan(full);
                         nextScan = now + 100;
                         if (full)
                             nextFull = now + 30000;

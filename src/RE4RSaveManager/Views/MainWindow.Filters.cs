@@ -1,48 +1,53 @@
-using System.Windows;
 using System.Windows.Controls;
-
 
 namespace RE4RSaveManager;
 
 public partial class MainWindow
 {
-    void LinkScopes(ComboBox changed)
+    readonly FilterViewModel filters = new();
+
+    SaveFilter ReadFilters()
     {
-        rebuilding = true;
-        try
-        {
-            if (changed == LineageBox)
-            {
-                // An explicit origin choice always starts with its entire family.
-                CampaignBox.SelectedIndex = 0;
-            }
-            else if (CampaignBox.SelectedItem is Scope { Key: string id })
-            {
-                var origin = all.First(c => c.Save.Campaign == id).Save.Origin;
-                LineageBox.SelectedItem = LineageBox.Items.Cast<Scope>().First(s => s.Key == origin);
-            }
-            CampaignOptions();
-        }
-        finally { rebuilding = false; }
+        static string? Option(ComboBox box) => box.SelectedIndex <= 0 ? null : (string?)box.SelectedItem;
+        return new(Query.Text, (CampaignBox.SelectedItem as Scope)?.Key, (LineageBox.SelectedItem as Scope)?.Key,
+            favorites, Option(ChapterBox), Option(LocationBox), Option(ModeBox), Option(RunBox),
+            Option(SlotBox), Option(TagBox), SortBox.SelectedIndex);
     }
 
-    sealed record ActiveFilter(ComboBox Box, string Label)
+    void CampaignOptions()
     {
-        public string RemoveLabel => "Remove " + Label;
+        static void Populate(ComboBox box, List<Scope> options, string? key)
+        {
+            box.ItemsSource = options;
+            box.SelectedIndex = Math.Max(0, options.FindIndex(o => o.Key == key));
+        }
+        Populate(LineageBox, FilterViewModel.Choices(all, true, null), filters.Current.Lineage);
+        Populate(CampaignBox, FilterViewModel.Choices(all, false, (LineageBox.SelectedItem as Scope)?.Key),
+            filters.Current.Campaign);
     }
-    void ClearFilter(object sender, RoutedEventArgs args)
+
+    void ApplyFilters()
     {
-        if (sender is FrameworkElement { DataContext: ActiveFilter filter })
-            filter.Box.SelectedIndex = 0;
+        var state = filters.Current;
+        Query.Text = state.Query;
+        favorites = state.Favorites;
+        SortBox.SelectedIndex = state.Sort;
+        CampaignOptions();
+        Choose(ChapterBox, state.Chapter);
+        Choose(LocationBox, state.Location);
+        Choose(ModeBox, state.Mode);
+        Choose(RunBox, state.Run);
+        Choose(SlotBox, state.Slot);
+        Choose(TagBox, state.Tag);
+
+        static void Choose(ComboBox box, string? value) =>
+            box.SelectedIndex = value == null ? 0 : Math.Max(0, box.Items.IndexOf(value));
     }
+
     void UpdateFilterBar()
     {
-        var active = new[] { ChapterBox, LocationBox, ModeBox, RunBox, SlotBox, TagBox }
-         .Where(b => b.SelectedIndex > 0)
-         .Select(b => new ActiveFilter(b, (b == TagBox ? "Tag · " : "") + b.SelectedItem)).ToArray();
-        if (Chips.ItemsSource is ActiveFilter[] prior && prior.SequenceEqual(active))
-            return;
-        Chips.ItemsSource = active;
-        FilterLabel.Text = active.Length == 0 ? "Filters" : $"Filters  ({active.Length})";
+        Chips.ItemsSource = filters.Chips;
+        int count = filters.Chips.Count;
+        FilterLabel.Text = count == 0 ? "Filters" : $"Filters  ({count})";
     }
 }

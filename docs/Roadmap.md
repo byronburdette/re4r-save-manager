@@ -38,10 +38,12 @@ Phase 3A verification covered 2,750 draws in each mode, production row output an
 
 ## Phase 4. Responsibilities and UI (3, 9)
 
-- [ ] Separate database access, capture, settings, migration, observer installation and metadata interpretation where they change independently. Keep straightforward constructor injection.
-- [ ] Move editor, filter and settings state and commands into testable view models using CommunityToolkit.Mvvm. Preserve layout, keyboard navigation, drafts, focus and tray behavior. Keep visual behavior in WPF.
-- [ ] Clarify startup, single instance, storage changes, update restart and shutdown ownership. Remove redundant disposal. Verify worker drain and pending restore recovery.
-- [ ] Centralize repeated chapter definitions, typed metadata parsing and duplicated preferences. Review undocumented --init and other unused entry points.
+- [x] Separate database access, capture, settings, migration, observer installation and metadata interpretation where they change independently. Keep straightforward constructor injection.
+- [x] Move editor, filter and settings state and commands into testable view models using CommunityToolkit.Mvvm. Preserve layout, keyboard navigation, drafts, focus and tray behavior. Keep visual behavior in WPF.
+- [x] Clarify startup, single instance, storage changes, update restart and shutdown ownership. Remove redundant disposal. Verify worker drain and pending restore recovery.
+- [x] Centralize repeated chapter definitions, typed metadata parsing and duplicated preferences. Review undocumented --init and other unused entry points.
+
+Phase 4 verification used a locked restore, clean Release build and 55 passing tests. Five isolated WPF scenarios cover the gallery, load metadata, tray, hidden startup and restart. The restart test checks pending recovery, cancellation, failed storage changes, resumed capture, saved drafts and the deferred callback. The existing archive and tray scenarios exercise interrupted restores and shutdown during writes. No installation, registry changes or real update execution. See [desktop lifetime](Architecture.md#desktop-lifetime) and [browser state](Architecture.md#browser-state). Packaged relaunch remains in Phase 6.
 
 ## Phase 5. Performance (5)
 

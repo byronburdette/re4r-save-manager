@@ -45,6 +45,6 @@ sealed record Settings(Storage Storage, bool CloseToTray = true, bool StartHidde
 
     public void Save(string root) => SaveFiles.Write(Path.Combine(root, "Settings.json"), JsonSerializer.SerializeToUtf8Bytes(this, Json));
 
-    public static Settings Defaults(string root, Paths paths) =>
-        new(new Storage(root, Path.Combine(root, "Backups", "Game"), Path.Combine(root, "Backups", "Library"), paths.Saves, paths.Framework));
+    public static Settings Defaults(string root, Paths paths, string? home = null) =>
+        new(new Storage(root, Path.Combine(home ?? root, "Backups", "Game"), Path.Combine(home ?? root, "Backups", "Library"), paths.Saves, paths.Framework));
 }

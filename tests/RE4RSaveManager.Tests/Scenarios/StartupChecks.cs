@@ -19,7 +19,7 @@ static partial class Checks
         var prior = JsonSerializer.Deserialize<JsonElement>(original.Fields);
         var target = lib.Name(13);
         SaveFiles.Write(target, bytes, original.Stamp);
-        lib.Scan(true);
+        lib.Capture.Scan(true);
         lib.Exec("DELETE FROM save_campaign WHERE save_id=$0", original.Id);
         var session = "isolated";
         var info = new
@@ -122,7 +122,7 @@ static partial class Checks
         var saved = (byte[])bytes.Clone();
         saved[^15] ^= 73;
         SaveFiles.Write(lib.Name(1), saved, tick + 10000);
-        lib.Scan(true);
+        lib.Capture.Scan(true);
         string firstId = Guid.NewGuid().ToString("N");
         Send("ONMeta01.json", new
         {

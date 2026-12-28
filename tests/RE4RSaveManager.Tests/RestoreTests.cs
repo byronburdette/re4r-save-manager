@@ -85,7 +85,7 @@ public class RestoreTests
         SaveFiles.Write(store.Name(0), Buffer(1));
         SaveFiles.Write(store.Name(1), Buffer(2));
         SaveFiles.Write(store.Name(2), Buffer(3));
-        store.Scan(true);
+        store.Capture.Scan(true);
         var first = store.List().Single(e => e.Slot == 1);
         var auto = store.List().Single(e => e.Slot == 0);
         Assert.Throws<IOException>(() => store.Restores.Prepare(auto));
@@ -108,12 +108,12 @@ public class RestoreTests
         var paths = new Paths(Directory.CreateDirectory(Path.Combine(root, "saves")).FullName, Path.Combine(root, "framework"));
         Bootstrap.Create(root, root, SyntheticArchive.Seed);
         using var source = new ArchiveStore(root, paths);
-        source.SaveSettings(source.Settings with
+        source.Preferences.Save(source.Preferences.Current with
         {
             StartHidden = true,
             Sort = 2
         });
-        var next = source.Settings.Storage with
+        var next = source.Preferences.Current.Storage with
         {
             Database = Path.Combine(root, "new")
         };

@@ -7,12 +7,8 @@ namespace RE4RSaveManager;
 
 public partial class MainWindow
 {
-    internal bool inBin;
-    string savedQuery = "";
-    bool savedFavorites;
-    object?[] savedFilters = [];
+    internal bool inBin => filters.InBin;
     long? lastArchiveId;
-    int savedSort;
     void SetupBin()
     {
         Bin.Click += (_, _) =>
@@ -42,38 +38,9 @@ public partial class MainWindow
         try
         {
             if (!inBin)
-            {
-                savedQuery = Query.Text;
-                savedFavorites = favorites;
-                savedSort = SortBox.SelectedIndex;
                 lastArchiveId = Selected?.Id;
-                savedFilters = Filters.Select(b => b.SelectedItem).ToArray();
-                Query.Clear();
-                favorites = false;
-                SortBox.SelectedIndex = 0;
-                foreach (var box in Filters)
-                    box.SelectedIndex = 0;
-            }
-            inBin = !inBin;
-            var index = SortBox.SelectedIndex;
+            filters.SwitchBin();
             SortBox.Items[0] = inBin ? "Recently deleted" : "Newest first";
-            SortBox.SelectedIndex = index;
-            if (!inBin)
-            {
-                Query.Text = savedQuery;
-                favorites = savedFavorites;
-                SortBox.SelectedIndex = savedSort;
-                foreach (var box in Filters)
-                    box.SelectedIndex = 0;
-                RefreshList();
-                rebuilding = true;
-                foreach (var (box, value) in Filters.Zip(savedFilters))
-                {
-                    var item = value is Scope s ? box.Items.Cast<Scope>().FirstOrDefault(o => o.Key == s.Key) : value;
-                    if (item != null && box.Items.Contains(item))
-                        box.SelectedItem = item;
-                }
-            }
         }
         finally { rebuilding = false; }
     }

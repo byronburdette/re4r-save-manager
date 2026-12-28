@@ -1,110 +1,43 @@
 using System.ComponentModel;
 using System.IO;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using Forms = System.Windows.Forms;
-using Icon = System.Drawing.Icon;
 
 
 namespace RE4RSaveManager;
 
 public partial class MainWindow
 {
-    internal sealed record DesktopPreferences(bool CloseToTray = true, bool StartHidden = false, bool Explained = false);
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string RunName = "RE4R Save Manager";
-    internal DesktopPreferences preferences = new();
+    readonly SettingsViewModel options;
+    internal Settings preferences => options.Current;
     internal readonly TrayService notification = new();
     RegisteredWaitHandle? activation;
     internal bool exiting;
 
-    static string StartupCommand => "\"" + Environment.ProcessPath + "\"";
-    static bool AutoStart()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return string.Equals(key?.GetValue(RunName) as string, StartupCommand, StringComparison.OrdinalIgnoreCase);
-    }
-    void ChangeAutoStart()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (StartWindows.IsChecked == true)
-                key.SetValue(RunName, StartupCommand);
-            else if (AutoStart())
-                key.DeleteValue(RunName, false);
-            StartWindows.IsChecked = AutoStart();
-        }
-        catch (Exception ex)
-        {
-            StartWindows.IsChecked = StartWindows.IsChecked != true;
-            MessageBox.Show(this, ex.Message, "Could not change Windows startup");
-        }
-    }
-    void SaveDesktop(DesktopPreferences next)
-    {
-        lib.SaveSettings(lib.Settings with
-        {
-            CloseToTray = next.CloseToTray,
-            StartHidden = next.StartHidden,
-            Explained = next.Explained
-        });
-        preferences = next;
-    }
-    bool applyingOptions;
-    void ApplyOptions()
-    {
-        applyingOptions = true;
-        CloseToTray.IsChecked = preferences.CloseToTray;
-        StartHidden.IsChecked = preferences.StartHidden;
-        applyingOptions = false;
-    }
-    void ChangeOptions()
-    {
-        try
-        {
-            SaveDesktop(preferences with
-            {
-                CloseToTray = CloseToTray.IsChecked == true,
-                StartHidden = StartHidden.IsChecked == true
-            });
-        }
-        catch (Exception ex) { ApplyOptions(); MessageBox.Show(this, ex.Message, "Could not save preferences"); }
-    }
     internal void StartDesktop(EventWaitHandle activate)
     {
-        preferences = new(lib.Settings.CloseToTray, lib.Settings.StartHidden, lib.Settings.Explained);
-        ApplyOptions();
-        foreach (var toggle in new[] { CloseToTray, StartHidden })
+        try { options.ReadStartup(WindowsStartup.Enabled()); }
+        catch (UnauthorizedAccessException) { StartWindows.IsEnabled = false; }
+
+        void Bind(Wpf.Ui.Controls.ToggleSwitch toggle, Func<bool> read, CommunityToolkit.Mvvm.Input.IRelayCommand<bool> command)
         {
+            toggle.IsChecked = read();
             toggle.Checked += Changed;
             toggle.Unchecked += Changed;
-        }
-        void Changed(object sender, RoutedEventArgs args)
-        {
-            if (!applyingOptions)
-                ChangeOptions();
-        }
-        try
-        {
-            StartWindows.IsChecked = AutoStart();
-        }
-        catch (UnauthorizedAccessException) { StartWindows.IsEnabled = false; }
-        StartWindows.Checked += StartupChanged;
-        StartWindows.Unchecked += StartupChanged;
-        void StartupChanged(object sender, RoutedEventArgs args)
-        {
-            if (applyingOptions)
-                return;
-            applyingOptions = true;
-            try
+            void Changed(object sender, RoutedEventArgs args)
             {
-                ChangeAutoStart();
+                bool requested = toggle.IsChecked == true;
+                if (requested == read())
+                    return;
+                try { command.Execute(requested); }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, "Could not save preferences"); }
+                toggle.IsChecked = read();
             }
-            finally { applyingOptions = false; }
         }
+        Bind(CloseToTray, () => preferences.CloseToTray, options.ChangeTray);
+        Bind(StartHidden, () => preferences.StartHidden, options.ChangeHidden);
+        Bind(StartWindows, () => options.StartWindows, options.ChangeStartup);
         try
         {
             notification.Show(() => DispatchTray(() => OpenArchive()),
@@ -185,10 +118,7 @@ public partial class MainWindow
         try
         {
             notification.tray.ShowBalloonTip(4500, "RE4R Save Manager", "Save capture continues in the system tray. Right-click the icon and choose Exit to stop.", Forms.ToolTipIcon.Info);
-            SaveDesktop(preferences with
-            {
-                Explained = true
-            });
+            options.MarkExplained();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {

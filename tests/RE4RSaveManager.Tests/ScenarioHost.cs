@@ -7,7 +7,7 @@ static class ScenarioHost
     [STAThread]
     static int Main(string[] args)
     {
-        if (args is not [("tray" or "hidden" or "archive" or "load"), var id])
+        if (args is not [("restart" or "tray" or "hidden" or "archive" or "load"), var id])
             return 2;
         try
         {
@@ -15,6 +15,8 @@ static class ScenarioHost
             if (!Directory.Exists(root) || Directory.EnumerateFileSystemEntries(root).Any())
                 return 2;
             SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+            if (args[0] == "restart")
+                return ScenarioWindow.RestartChecks(root);
             if (args[0] is "tray" or "hidden")
                 return ScenarioWindow.TrayChecks(root, args[0] == "hidden");
             App.CreateApplication();

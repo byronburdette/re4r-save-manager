@@ -26,7 +26,7 @@ public class MigrationTests : IDisposable
 
     void Prepare(string sql)
     {
-        using var db = ArchiveStore.Open(Library);
+        using var db = DatabaseMigrator.Open(Library);
         Scalar(db, "PRAGMA application_id=0; PRAGMA user_version=0; " + sql);
     }
 
@@ -34,7 +34,7 @@ public class MigrationTests : IDisposable
     public void MigrationIncludesCommittedWalAndRunsOnlyOnce()
     {
         Prepare("DROP TABLE recycled; DROP INDEX cards;");
-        using var writer = ArchiveStore.Open(Library);
+        using var writer = DatabaseMigrator.Open(Library);
         using (var write = writer.CreateCommand())
         {
             write.CommandText = "PRAGMA journal_mode=WAL; UPDATE saves SET label='WAL'";
@@ -51,7 +51,7 @@ public class MigrationTests : IDisposable
         Assert.Equal(1, Scalar(second, "PRAGMA foreign_keys"));
         Assert.Throws<SqliteException>(() => Scalar(second, "INSERT INTO recycled VALUES(-1, 0)"));
         var backup = Assert.Single(Directory.GetFiles(storage.LibraryBackups));
-        using var original = ArchiveStore.Open(backup);
+        using var original = DatabaseMigrator.Open(backup);
         Assert.Equal(0, Scalar(original, "PRAGMA user_version"));
         Assert.Equal(2, Scalar(original, "SELECT count(*) FROM saves WHERE label='WAL'"));
         Assert.Equal(0, Scalar(original, "SELECT count(*) FROM sqlite_master WHERE name='recycled'"));
@@ -89,7 +89,7 @@ public class MigrationTests : IDisposable
     public void FailedRelationshipCheckRollsBackSchemaAndRejectsExport()
     {
         Prepare("DROP TABLE recycled; PRAGMA foreign_keys=OFF; INSERT INTO annotations VALUES(-1,'','')");
-        using var db = ArchiveStore.Open(Library);
+        using var db = DatabaseMigrator.Open(Library);
         Assert.Throws<InvalidDataException>(() => DatabaseMigrator.Initialize(db));
         Assert.Equal(0, Scalar(db, "PRAGMA user_version"));
         Assert.Equal(0, Scalar(db, "PRAGMA application_id"));
@@ -103,9 +103,9 @@ public class MigrationTests : IDisposable
     public void ChangeAfterBackupInvalidatesMigration()
     {
         Prepare("DROP TABLE recycled");
-        using var db = ArchiveStore.Open(Library);
+        using var db = DatabaseMigrator.Open(Library);
         long revision = Scalar(db, "PRAGMA data_version");
-        using (var writer = ArchiveStore.Open(Library))
+        using (var writer = DatabaseMigrator.Open(Library))
             Scalar(writer, "UPDATE saves SET label='newer'");
         Assert.Throws<IOException>(() => DatabaseMigrator.Initialize(db, revision));
         Assert.Equal(0, Scalar(db, "PRAGMA user_version"));

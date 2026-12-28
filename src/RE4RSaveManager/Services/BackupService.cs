@@ -21,9 +21,8 @@ sealed class BackupService(ArchiveStore store)
     // Caller has stopped the worker and committed any edits.
     internal void SwitchStorage(Storage next)
     {
-        var previous = store.Settings.Storage;
-        if (File.Exists(Path.Combine(store.Root, "restore-pending.json")))
-            throw new IOException("Complete the pending restore before changing folders.");
+        var previous = store.Preferences.Current.Storage;
+        store.Restores.RequireResolved();
         foreach (var dir in new[] { next.Database, next.GameBackups, next.LibraryBackups })
             Directory.CreateDirectory(dir);
         if (!Storage.Same(previous.Database, next.Database))
@@ -31,7 +30,7 @@ sealed class BackupService(ArchiveStore store)
             RequireNewDatabase(next.Database);
             Export(Path.Combine(next.Database, "Library.sqlite"));
         }
-        store.SaveSettings(store.Settings with
+        store.Preferences.Save(store.Preferences.Current with
         {
             Storage = next
         });
@@ -49,7 +48,7 @@ sealed class BackupService(ArchiveStore store)
             using (File.Create(temp))
             {
             }
-            using (var copy = ArchiveStore.Open(temp))
+            using (var copy = DatabaseMigrator.Open(temp))
             {
                 source.BackupDatabase(copy);
                 using var c = copy.CreateCommand();
@@ -76,7 +75,7 @@ sealed class BackupService(ArchiveStore store)
     {
         Closed();
         string source = Path.GetFullPath(store.paths.Saves);
-        string parent = Path.GetFullPath(store.Settings.Storage.GameBackups);
+        string parent = Path.GetFullPath(store.Preferences.Current.Storage.GameBackups);
         if ((parent + Path.DirectorySeparatorChar).StartsWith(Path.TrimEndingDirectorySeparator(source) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Backup destination is inside the save folder.");
         string[] Inventory(string dir)

@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows;
 
 namespace RE4RSaveManager;
@@ -6,11 +5,6 @@ namespace RE4RSaveManager;
 public partial class MainWindow
 {
     readonly CancellationTokenSource shutdown = new();
-    internal Action? AfterExit
-    {
-        get; private set;
-    }
-
     internal void StartUpdates(UpdateService updates)
     {
         VersionLabel.Text = "Version " + typeof(App).Assembly.GetName().Version?.ToString(3);
@@ -31,19 +25,11 @@ public partial class MainWindow
             SettingsPopup.IsOpen = false;
             try
             {
-                SaveFiles.Closed();
-                Commit();
-                if (File.Exists(Path.Combine(lib.Root, "restore-pending.json")))
-                    throw new IOException("Finish the pending save recovery before updating.");
-                AfterExit = updates.Restart;
-                exiting = true;
-                Close();
-                if (!exiting)
-                    AfterExit = null;
+                RequestRestart(updates.Restart);
             }
-            catch (Exception error) { AfterExit = null; MessageBox.Show(this, error.Message, "Restart to update"); }
+            catch (Exception error) { MessageBox.Show(this, error.Message, "Restart to update"); }
         }
-        Closed += (_, _) => { updates.Changed -= Refresh; shutdown.Cancel(); };
+        shutdown.Token.Register(() => updates.Changed -= Refresh);
         _ = updates.CheckAsync(false, shutdown.Token);
     }
 }

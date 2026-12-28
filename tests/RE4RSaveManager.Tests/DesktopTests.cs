@@ -12,6 +12,7 @@ public class DesktopTests
     [InlineData("load")]
     [InlineData("hidden")]
     [InlineData("tray")]
+    [InlineData("restart")]
     public async Task DesktopScenario(string scenario)
     {
         using var workspace = new TestWorkspace();

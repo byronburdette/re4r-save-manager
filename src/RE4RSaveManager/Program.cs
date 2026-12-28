@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Text.Json;
 using System.IO;
 
 namespace RE4RSaveManager;
@@ -16,61 +15,12 @@ static class Program
         {
             Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
             SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
-            var application = ApplicationFolder;
-            var home = Directory.GetParent(application)?.FullName ?? application;
-            var root = Path.Combine(home, "Data");
-            Directory.CreateDirectory(root);
-            if (args.Length > 0 && args is not ["--init"])
+            if (args.Length != 0)
                 return 2;
-            if (args is ["--init"])
-            {
-                Bootstrap.Create(root, root);
-                return 0;
-            }
-            using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ONRE4Archive.Show");
-            using var mutex = new Mutex(true, @"Local\ONRE4Archive", out bool first);
-            if (!first)
-            {
-                activate.Set();
-                return 0;
-            }
-            var app = App.CreateApplication();
-            if (!File.Exists(Path.Combine(root, "Settings.json")))
-            {
-                var initial = new Storage(root, Path.Combine(home, "Backups", "Game"),
-                    Path.Combine(home, "Backups", "Library"), "", "");
-                var setup = new StorageWindow(initial, application, true);
-                if (setup.ShowDialog() != true)
-                    return 0;
-                var chosen = setup.Result!;
-                Directory.CreateDirectory(chosen.Database);
-                if (!File.Exists(Path.Combine(chosen.Database, "Library.sqlite")))
-                {
-                    BackupService.RequireNewDatabase(chosen.Database);
-                    Bootstrap.Create(root, chosen.Database);
-                }
-                new Settings(chosen).Save(root);
-            }
-            var settings = Settings.Load(root);
-            var storage = settings.Storage;
-            using var lib = new ArchiveStore(root, new Paths(storage.Saves, storage.Framework), settings);
-            try
-            {
-                lib.Restores.RecoverRestore();
-            }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Restore recovery"); }
-            lib.Scan(true);
-            var window = new MainWindow(lib);
-            app.MainWindow = window;
-            app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-            app.SessionEnding += (_, _) => window.exiting = true;
-            window.StartDesktop(activate);
-            window.StartUpdates(new UpdateService(new ReleaseFeed()));
-            var result = app.Run();
-            lib.Dispose();
-            mutex.Dispose();
-            activate.Dispose();
-            window.AfterExit?.Invoke();
+            var (result, restart) = RunDesktop();
+            // RunDesktop has released the worker, library and single-instance handles.
+            if (result == 0)
+                restart?.Invoke();
             return result;
         }
         catch (Exception e)
@@ -81,5 +31,60 @@ static class Program
                 MessageBox.Show(e.Message, "RE4R Save Manager");
             return 1;
         }
+    }
+
+    static (int Result, Action? Restart) RunDesktop()
+    {
+        using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ONRE4Archive.Show");
+        using var instance = new Mutex(false, @"Local\ONRE4Archive", out bool first);
+        if (!first)
+        {
+            activate.Set();
+            return (0, null);
+        }
+
+        var app = App.CreateApplication();
+        var home = Directory.GetParent(ApplicationFolder)?.FullName ?? ApplicationFolder;
+        var root = Path.Combine(home, "Data");
+        Directory.CreateDirectory(root);
+        if (PrepareSettings(root, home) is not Settings settings)
+            return (0, null);
+
+        using var lib = new ArchiveStore(root, new Paths(settings.Storage.Saves, settings.Storage.Framework), settings);
+        try { lib.Restores.RecoverRestore(); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Restore recovery"); }
+        lib.Capture.Scan(true);
+
+        var window = new MainWindow(lib);
+        app.MainWindow = window;
+        app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        app.SessionEnding += (_, _) => window.exiting = true;
+        try
+        {
+            window.StartDesktop(activate);
+            window.StartUpdates(new UpdateService(new ReleaseFeed()));
+            return (app.Run(), window.AfterExit);
+        }
+        finally { window.StopDesktop(); }
+    }
+
+    static Settings? PrepareSettings(string root, string home)
+    {
+        if (File.Exists(Path.Combine(root, "Settings.json")))
+            return Settings.Load(root);
+
+        var setup = new StorageWindow(Settings.Defaults(root, new Paths("", ""), home).Storage, ApplicationFolder, true);
+        if (setup.ShowDialog() != true)
+            return null;
+        var chosen = setup.Result!;
+        Directory.CreateDirectory(chosen.Database);
+        if (!File.Exists(Path.Combine(chosen.Database, "Library.sqlite")))
+        {
+            BackupService.RequireNewDatabase(chosen.Database);
+            Bootstrap.Create(root, chosen.Database);
+        }
+        var settings = new Settings(chosen);
+        settings.Save(root);
+        return settings;
     }
 }

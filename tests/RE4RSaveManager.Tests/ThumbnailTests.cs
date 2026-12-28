@@ -29,6 +29,9 @@ public class ThumbnailTests
     [Fact]
     public void MainStoryUsesEveryNativePattern()
     {
+        Assert.Equal(0, StoryChapters.Number(21101));
+        Assert.Equal(0, StoryChapters.Number(21400));
+        Assert.Equal(Enumerable.Range(1, 16), Expected.Keys.Select(StoryChapters.Number));
         var seen = new HashSet<int>();
         foreach (var (chapter, patterns) in Expected)
         {

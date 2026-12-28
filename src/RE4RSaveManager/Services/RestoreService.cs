@@ -47,7 +47,7 @@ sealed class RestoreService(ArchiveStore store)
             store.Put(e.Slot, old.stamp, old.bytes, h);
         store.Fetch(e.Slot, h);
         RecoverRestore();
-        if (File.Exists(store.Plugin))
+        if (File.Exists(store.Observer.ScriptPath))
         {
             // Record the intent on D before committing the slot. Publish the menu correction
             // only after the new save is verified. A crash can be reconciled at next startup.
@@ -67,10 +67,16 @@ sealed class RestoreService(ArchiveStore store)
                 throw new IOException("Restore verification failed. The previous version is in the archive under " + e.SlotName + " (" + h[..12] + ").");
         }
         finally { RecoverRestore(); }
-        store.ScanSlot(e.Slot, true);
+        store.Capture.ScanSlot(e.Slot, true);
     }
     record Intent(int Slot, string Sha, long Stamp);
     string Pending => Path.Combine(store.Root, "restore-pending.json");
+    public void RequireResolved()
+    {
+        if (File.Exists(Pending))
+            throw new IOException("Finish the pending save recovery before restarting.");
+    }
+
     public void RecoverRestore()
     {
         if (!File.Exists(Pending))

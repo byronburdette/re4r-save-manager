@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Windows.Media.Imaging;
-using System.Text.Json;
 
 namespace RE4RSaveManager;
 
@@ -63,13 +62,11 @@ sealed class SaveCardViewModel : ObservableObject
         Save = e;
         Image = image;
         Live = live;
-        var r = e.Fields == "" ? default : JsonSerializer.Deserialize<JsonElement>(e.Fields);
-        int Field(string key) => r.ValueKind == JsonValueKind.Object && r.TryGetProperty(key, out var v) && v.TryGetInt32(out int n) ? n : -1;
         int Number(string s, int fallback) => int.TryParse(s, out int n) ? n : fallback;
         ChapterNo = Number(e.Chapter.Replace("Chapter ", ""), 999);
-        Run = Number(e.Part("Number of Playthroughs:"), Field("MainCampaignClearCount") >= 0 ? Field("MainCampaignClearCount") + 1 : e.Campaign != "" ? e.CampaignRound : -1);
-        Progress = Field("SaveSlotProgressNo");
-        Count = Number(e.Part("Times Saved:"), e.LoadedCount ?? Field("SaveCount"));
+        Run = Number(e.Part("Number of Playthroughs:"), e.Menu is { Clears: >= 0 } menu ? menu.Clears + 1 : e.Campaign != "" ? e.CampaignRound : -1);
+        Progress = e.Menu?.Location.Progress ?? -1;
+        Count = Number(e.Part("Times Saved:"), e.LoadedCount ?? e.Menu?.SaveCount ?? -1);
         Goal = e.Part("Goal:") is { Length: > 0 } goal ? goal : e.MatchedGoal ?? "";
         Update(e);
     }

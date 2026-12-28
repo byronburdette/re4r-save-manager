@@ -1,8 +1,5 @@
 using System.IO;
-using System.Text.Json;
 using System.Windows;
-using System.Windows.Media.Imaging;
-using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
@@ -34,10 +31,13 @@ public partial class MainWindow : Window
     internal MainWindow(ArchiveStore store)
     {
         lib = store;
+        options = new(store.Preferences, WindowsStartup.Change);
         observer = new(store.Observer, store.paths.Framework);
         thumbnails = new(store);
         InitializeComponent();
-        DataContext = browser = new BrowserViewModel(() => Do(() => { }));
+        DataContext = browser = new BrowserViewModel(
+            (prior, edit) => lib.Annotate(edit.Id, edit.Label, edit.Tags, edit.Notes, prior, edit.CustomName, edit.OriginName),
+            () => Do(() => { }));
         SetupBrowser();
         SetupBin();
         StorageButton.Click += (_, _) => ChangeStorage();
@@ -59,7 +59,7 @@ public partial class MainWindow : Window
         });
         Export.Click += async (_, _) => await RunDialogAction(async () =>
         {
-            var dialog = new SaveFileDialog { InitialDirectory = Directory.CreateDirectory(lib.Settings.Storage.LibraryBackups).FullName, FileName = $"RE4RSaveManager-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite", Filter = "SQLite library|*.sqlite" };
+            var dialog = new SaveFileDialog { InitialDirectory = Directory.CreateDirectory(lib.Preferences.Current.Storage.LibraryBackups).FullName, FileName = $"RE4RSaveManager-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite", Filter = "SQLite library|*.sqlite" };
             if (dialog.ShowDialog(this) == true)
             {
                 Commit();
@@ -72,7 +72,7 @@ public partial class MainWindow : Window
             SettingsPopup.IsOpen = false;
             if (await Prompt("Enable integration", "Add RE4RSaveManager.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.", "Enable"))
             {
-                lib.Install();
+                lib.Observer.Install();
                 Install.Visibility = Visibility.Collapsed;
                 ObserverLabel.Text = "Observer installed";
             }
@@ -89,11 +89,11 @@ public partial class MainWindow : Window
             var plan = lib.Restores.Prepare(e);
             if (plan.CurrentHash == e.Sha)
             {
-                lib.Scan(true);
+                lib.Capture.Scan(true);
                 await Prompt("Restore", "This save is already in " + e.SlotName + ".");
                 return;
             }
-            string warning = observer.Status.State != ObserverState.Installed || !File.Exists(lib.Plugin) || e.Detail == "" || e.Fields == "" ? "\nMenu correction unavailable. The game may show the previous save's details." : "";
+            string warning = observer.Status.State != ObserverState.Installed || !File.Exists(lib.Observer.ScriptPath) || e.Detail == "" || e.Fields == "" ? "\nMenu correction unavailable. The game may show the previous save's details." : "";
             if (await Prompt("Restore original slot", $"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep RE4R closed and wait for any Steam sync to finish before restoring.{warning}", "Restore"))
             {
                 lib.Restores.Restore(plan);
@@ -118,18 +118,15 @@ public partial class MainWindow : Window
             catch (Exception ex) { Status.Text = "Display error • " + ex.Message; }
         };
         RefreshList();
-        Closed += (_, _) => { timer.Stop(); DisposeTray(); observer.Dispose(); monitor?.Dispose(); };
+        Closed += (_, _) => StopDesktop();
     }
     internal void Do(Action a)
     {
         try
         {
-            lock (lib)
-            {
-                Commit();
-                a();
-                RefreshList();
-            }
+            Commit();
+            a();
+            RefreshList();
         }
         catch (Exception e) { MessageBox.Show(e.Message, "Archive"); }
     }

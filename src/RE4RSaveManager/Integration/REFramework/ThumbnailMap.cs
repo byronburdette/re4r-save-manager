@@ -3,19 +3,51 @@ using System.Text.Json;
 
 namespace RE4RSaveManager;
 
+// Native chapter ID, then texture IDs indexed by story progress.
+static class StoryChapters
+{
+    static readonly (int Id, int[] Textures)[] Chapters =
+    [
+        (21100, [21101, 21100]),
+        (21200, [21202, 21200, 21201]),
+        (21300, [21301, 21302, 21300]),
+        (22100, [22100, 22101]),
+        (22200, [22200]),
+        (22300, [22300]),
+        (23100, [23100, 23101]),
+        (23200, [23201, 23200]),
+        (23300, [23300, 23301, 23302]),
+        (24100, [24100, 24101]),
+        (24200, [24201, 24200, 24202]),
+        (24300, [24300]),
+        (25100, [25101, 25100]),
+        (25200, [25200, 25201]),
+        (25300, [25300]),
+        (25400, [25400]),
+    ];
+
+    public static int Number(int id)
+    {
+        for (int i = 0; i < Chapters.Length; i++)
+            if (Chapters[i].Id == id)
+                return i + 1;
+        return 0;
+    }
+
+    public static ReadOnlySpan<int> Textures(int id)
+    {
+        int number = Number(id);
+        return number == 0 ? [] : Chapters[number - 1].Textures;
+    }
+}
+
 // Main Story only. Measured by setChapterImage on this installation.
 // ThumbnailTests preserves the independently verified pattern IDs.
 // Normal and chapter-clear returned identical IDs. Zero is a real pattern.
 static class ThumbnailMap
 {
-    public static int? Resolve(JsonElement row)
-    {
-        if (!row.TryGetProperty("ChapterID", out var ch) || !ch.TryGetInt32(out int chapter) ||
-           !row.TryGetProperty("SaveSlotProgressNo", out var p) || !p.TryGetInt32(out int progress) ||
-           !row.TryGetProperty("JustMainCampaignCleared", out var clear))
-            return null;
-        return Resolve(chapter, progress, clear.GetBoolean());
-    }
+    public static int? Resolve(JsonElement row) => MenuRow.Parse(row)?.Pattern;
+
     public static int? Resolve(int chapter, int progress, bool complete)
     {
         // Main Story on the verified PC build. The completion slot bypasses
@@ -24,26 +56,7 @@ static class ThumbnailMap
             return 16;
         // LoadingTipsMessageUseData.ChapterTextureParams, keyed by _Chapter.
         // Each array is indexed by _ParamSortIndex and contains TipsTextureIDs.
-        ReadOnlySpan<int> textures = chapter switch
-        {
-            21100 => [21101, 21100],
-            21200 => [21202, 21200, 21201],
-            21300 => [21301, 21302, 21300],
-            22100 => [22100, 22101],
-            22200 => [22200],
-            22300 => [22300],
-            23100 => [23100, 23101],
-            23200 => [23201, 23200],
-            23300 => [23300, 23301, 23302],
-            24100 => [24100, 24101],
-            24200 => [24201, 24200, 24202],
-            24300 => [24300],
-            25100 => [25101, 25100],
-            25200 => [25200, 25201],
-            25300 => [25300],
-            25400 => [25400],
-            _ => []
-        };
+        var textures = StoryChapters.Textures(chapter);
         // Keep unknown chapters open for future builds and other campaigns.
         if (textures.IsEmpty)
             return null;
@@ -51,24 +64,10 @@ static class ThumbnailMap
         // setChapterImage leaves the pattern at zero on a dictionary miss.
         if ((uint)progress >= (uint)textures.Length)
             return 0;
-        return textures[progress] switch
+        int texture = textures[progress];
+        // Each base texture uses the zero-based chapter number.
+        return texture switch
         {
-            21100 => 0,
-            21200 => 1,
-            21300 => 2,
-            22100 => 3,
-            22200 => 4,
-            22300 => 5,
-            23100 => 6,
-            23200 => 7,
-            23300 => 8,
-            24100 => 9,
-            24200 => 10,
-            24300 => 11,
-            25100 => 12,
-            25200 => 13,
-            25300 => 14,
-            25400 => 15,
             21101 => 17,
             21202 => 18,
             21201 => 19,
@@ -84,7 +83,7 @@ static class ThumbnailMap
             24202 => 29,
             25101 => 30,
             25201 => 31,
-            _ => 0
+            _ => Math.Max(0, StoryChapters.Number(texture) - 1)
         };
     }
 }

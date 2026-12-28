@@ -1,10 +1,9 @@
-using System.Text.Json;
-
 namespace RE4RSaveManager;
 
 record Paths(string Saves, string Framework);
 record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fields, int? Pattern, string Source, string Label, bool Star)
 {
+    public MenuRow? Menu { get; init; }
     public int? LoadedCount
     {
         get; init;
@@ -29,12 +28,10 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
     public string Mode => Part("Game Mode:") is { Length: > 0 } m ? m : MatchedMode ?? "";
     public string EventSummary()
     {
-        if (Fields == "")
+        if (Menu is not MenuRow row)
             return Summary + "\n" + Date + "\nMenu details pending";
-        var r = JsonSerializer.Deserialize<JsonElement>(Fields);
-        return string.Join("\n", new[]{Summary,Place,MatchedGoal,
-   $"Times saved   {r.GetProperty("SaveCount")}",$"Playthrough   {r.GetProperty("MainCampaignClearCount").GetInt32()+1}",Date,
-   "Full menu description pending"}.Where(t => !string.IsNullOrEmpty(t)));
+        return string.Join("\n", new[] { Summary, Place, MatchedGoal, $"Times saved   {row.SaveCount}",
+            $"Playthrough   {row.Clears + 1}", Date, "Full menu description pending" }.Where(t => !string.IsNullOrEmpty(t)));
     }
     public string? MatchedPlace
     {

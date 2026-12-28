@@ -11,7 +11,7 @@ static partial class ScenarioWindow
         // Exercise real modal buttons against only the synthetic archive.
         var sample = w.lib.List().First(e => e.Slot == 13);
         SaveFiles.Write(w.lib.Name(13), File.ReadAllBytes(w.lib.Name(18)));
-        w.lib.Scan(true);
+        w.lib.Capture.Scan(true);
         w.lib.RecycleBin.Recycle(sample);
         w.Do(w.SwitchBin);
         foreach (bool approve in new[] { false, true })

@@ -1,11 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Imaging;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Text.Json;
-using System.ComponentModel;
 
 namespace RE4RSaveManager;
 
@@ -33,9 +29,12 @@ public partial class MainWindow
             {
                 if (rebuilding)
                     return;
-                if (box == CampaignBox || box == LineageBox)
-                    LinkScopes(box);
-                Filter();
+                if (box == LineageBox)
+                    filters.Set(ReadFilters() with { Campaign = null });
+                else if (box == CampaignBox)
+                    filters.Set(FilterViewModel.ChooseCampaign(ReadFilters(), all));
+                else
+                    Filter();
             };
         SettingsButton.Click += (_, _) => SettingsPopup.IsOpen = true;
         SettingsPopup.Opened += (_, _) => SettingsContent.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
@@ -54,7 +53,14 @@ public partial class MainWindow
             if (!rebuilding)
                 Filter();
         }
-        Reset.Click += (_, _) => ResetBrowser();
+        filters.Changed += () =>
+        {
+            rebuilding = true;
+            try { ApplyFilters(); }
+            finally { rebuilding = false; }
+            Filter();
+        };
+        Reset.Command = filters.Reset;
         GridView.Checked += (_, _) => ArrangeCards(true, true);
         ListView.Checked += (_, _) => ArrangeCards(true, true);
         Zoom.ValueChanged += (_, _) => ArrangeCards(false, true);
@@ -91,14 +97,11 @@ public partial class MainWindow
                 e.Handled = true;
             }
         };
-        foreach (var t in new[] { Label, Tags, Notes, CampaignName, OriginName })
-            t.TextChanged += (_, _) => { if (!rebuilding && selected != null) CheckEdits(); };
-
         Closing += OnArchiveClosing;
-        var settings = lib.Settings;
+        var settings = preferences;
         bool useList = settings.List;
         Zoom.Value = Math.Clamp(settings.Size, Zoom.Minimum, Zoom.Maximum);
-        SortBox.SelectedIndex = Math.Clamp(settings.Sort, 0, 4);
+        filters.Set(new(Sort: Math.Clamp(settings.Sort, 0, 4)), notify: false);
         Closed += (_, _) =>
         {
             try
@@ -110,67 +113,22 @@ public partial class MainWindow
         };
         View(useList);
     }
-    void SaveBrowserSettings() => lib.SaveSettings(lib.Settings with
-    {
-        List = compact,
-        Size = Zoom.Value,
-        Sort = inBin ? savedSort : SortBox.SelectedIndex
-    });
+    void SaveBrowserSettings() => options.SaveBrowser(compact, Zoom.Value, filters.ArchiveSort);
 
-    void CheckEdits() => browser.CheckEdits(Selected, Label.Text, Tags.Text, Notes.Text, CampaignName.Text, OriginName.Text);
     internal void Commit()
     {
-        if (!editing || selected == null)
+        if (selected == null || browser.Commit(all) is not Entry edit)
             return;
-        var tags = browser.NormalizeTags(Tags.Text);
-        var e = selected.Save with
-        {
-            Label = Label.Text.Trim(),
-            Tags = tags,
-            Notes = Notes.Text
-        };
-        string campaign = CampaignName.Text.Trim(), origin = OriginName.Text.Trim();
-        lib.Annotate(e.Id, e.Label, e.Tags, e.Notes, e, campaign, origin);
-        if (e.Campaign != "" && (campaign != e.CustomName || origin != e.OriginName))
-        {
-            e = e with
-            {
-                CustomName = campaign,
-                OriginName = origin
-            };
-            foreach (var c in all.Where(c => c.Save.Origin == e.Origin))
-                c.Update(c.Save with
-                {
-                    OriginName = origin,
-                    CustomName = c.Save.Campaign == e.Campaign ? campaign : c.Save.CustomName
-                });
-            rebuilding = true;
-            try
-            {
-                CampaignOptions();
-            }
-            finally { rebuilding = false; }
-        }
-        selected.Update(e);
-        browser.IsDirty = false;
+        selected.Update(edit);
         rebuilding = true;
         try
         {
+            CampaignOptions();
             Options(TagBox, "All tags", all.SelectMany(c => c.Labels).Order(StringComparer.OrdinalIgnoreCase));
         }
         finally { rebuilding = false; }
     }
-    internal void ResetBrowser()
-    {
-        rebuilding = true;
-        Query.Clear();
-        foreach (var b in Filters)
-            b.SelectedIndex = 0;
-        favorites = false;
-        CampaignOptions();
-        rebuilding = false;
-        Filter();
-    }
+
     internal void View(bool list) => (list ? ListView : GridView).IsChecked = true;
     void Options(ComboBox box, string first, IEnumerable<string> values)
     {
@@ -179,48 +137,23 @@ public partial class MainWindow
         box.ItemsSource = options;
         box.SelectedIndex = Math.Max(0, options.FindIndex(x => string.Equals(x, old, StringComparison.OrdinalIgnoreCase)));
     }
-    internal sealed record Scope(string? Key, string Title)
-    {
-        public override string ToString() => Title;
-    }
-    void CampaignOptions()
-    {
-        var known = all.Select(c => c.Save).Where(e => e.Campaign != "").ToList();
-        void Populate(ComboBox box, string title, Func<Entry, string> key)
-        {
-            var prior = (box.SelectedItem as Scope)?.Key;
-            var options = new List<Scope> { new(null, title) };
-            var origin = box == CampaignBox ? (LineageBox.SelectedItem as Scope)?.Key : null;
-            foreach (var group in known.Where(e => origin == null || origin == e.Origin).GroupBy(key))
-            {
-                var id = group.Key;
-                var label = box == LineageBox ? group.First().OriginName : group.First().CustomName;
-                var name = label == "" ? "" : label + "   ·   ";
-                var prefix = box == LineageBox ? "Origin " : "Run " + group.First().CampaignRound + "   ·   ";
-                options.Add(new(id, $"{name}{prefix}{id[..8]}    ({group.Count()})"));
-            }
-            if ((origin == null || origin == "") && all.Count > known.Count)
-                options.Add(new("", $"Unclassified    ({all.Count - known.Count})"));
-            box.ItemsSource = options;
-            box.SelectedIndex = Math.Max(0, options.FindIndex(o => o.Key == prior));
-        }
-        Populate(LineageBox, "All origins", e => e.Origin);
-        Populate(CampaignBox, "All campaigns", e => e.Campaign);
-    }
     internal void RefreshList()
     {
         ShowObserver();
         BinHeader();
         all = lib.List(inBin).Select(e => new SaveCardViewModel(e, thumbnails.Photo(e.Pattern), lib.Live(e))).ToList();
         rebuilding = true;
-        CampaignOptions();
-        Options(ChapterBox, "All chapters", all.OrderBy(c => c.ChapterNo).Select(c => c.ChapterLabel));
-        Options(LocationBox, "All locations", all.Select(c => c.Location).Order());
-        Options(ModeBox, "All difficulties", all.Select(c => c.Mode).Order());
-        Options(RunBox, "All playthroughs", all.OrderBy(c => c.Run).Select(c => c.RunLabel));
-        Options(TagBox, "All tags", all.SelectMany(c => c.Labels).Order(StringComparer.OrdinalIgnoreCase));
-        Options(SlotBox, "All slots", all.OrderBy(c => c.Save.Slot).Select(c => c.Save.SlotName));
-        rebuilding = false;
+        try
+        {
+            Options(ChapterBox, "All chapters", all.OrderBy(c => c.ChapterNo).Select(c => c.ChapterLabel));
+            Options(LocationBox, "All locations", all.Select(c => c.Location).Order());
+            Options(ModeBox, "All difficulties", all.Select(c => c.Mode).Order());
+            Options(RunBox, "All playthroughs", all.OrderBy(c => c.Run).Select(c => c.RunLabel));
+            Options(TagBox, "All tags", all.SelectMany(c => c.Labels).Order(StringComparer.OrdinalIgnoreCase));
+            Options(SlotBox, "All slots", all.OrderBy(c => c.Save.Slot).Select(c => c.Save.SlotName));
+            ApplyFilters();
+        }
+        finally { rebuilding = false; }
         Filter(true);
     }
     internal void Filter(bool background = false)
@@ -233,12 +166,9 @@ public partial class MainWindow
                 Commit();
             }
             catch (Exception ex) { Status.Text = ex.Message; return; }
-        static string? Option(ComboBox box) => box.SelectedIndex <= 0 ? null : (string?)box.SelectedItem;
-        var filter = new SaveFilter(Query.Text, (CampaignBox.SelectedItem as Scope)?.Key, (LineageBox.SelectedItem as Scope)?.Key, favorites,
-         Option(ChapterBox), Option(LocationBox), Option(ModeBox), Option(RunBox), Option(SlotBox), Option(TagBox), SortBox.SelectedIndex);
-        shown = filter.Apply(all);
+        filters.Set(ReadFilters(), notify: false);
+        shown = filters.Current.Apply(all);
         UpdateFilterBar();
-        Reset.IsEnabled = favorites || !string.IsNullOrWhiteSpace(Query.Text) || Filters.Any(b => b.SelectedIndex > 0);
         var next = shown.Find(c => c.Save.Id == Selected?.Id) ?? shown.FirstOrDefault();
         SelectCard(next);
         ArrangeCards(true, !background);
@@ -275,7 +205,7 @@ public partial class MainWindow
             }
             catch (Exception e) { Status.Text = e.Message; return; }
         long? previous = Selected?.Id;
-        var previousCampaign = Selected?.Campaign;
+        browser.Select(card?.Save);
         if (selected != null)
             selected.Chosen = false;
         selected = card;
@@ -306,29 +236,6 @@ public partial class MainWindow
             OriginName.ToolTip = $"Shared across the entire lineage\n{chain}";
             CampaignName.ToolTip = $"Shared across this run\n{e1.Campaign}";
         }
-        // Metadata can arrive while the user is already typing a note.
-        if (keepDraft && previousCampaign != e1.Campaign)
-        {
-            rebuilding = true;
-            CampaignName.Text = e1.CustomName;
-            OriginName.Text = e1.OriginName;
-            rebuilding = false;
-        }
-        if (!keepDraft)
-        {
-            rebuilding = true;
-            CampaignName.Text = e1.CustomName;
-            OriginName.Text = e1.OriginName;
-            if (Label.Text != e1.Label)
-                Label.Text = e1.Label;
-            if (Tags.Text != e1.Tags)
-                Tags.Text = e1.Tags;
-            if (Notes.Text != e1.Notes)
-                Notes.Text = e1.Notes;
-            rebuilding = false;
-            browser.IsDirty = false;
-        }
-        CheckEdits();
         if (previous != e1.Id)
             Inspector.ScrollToTop();
         Star.IsChecked = e1.Star;

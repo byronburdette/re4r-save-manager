@@ -16,7 +16,14 @@ static partial class ScenarioWindow
             if (!ok)
                 throw new Exception("Browser test failed " + name);
         }
-        void Click(System.Windows.Controls.Button b) => b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        void Click(System.Windows.Controls.Button b)
+        {
+            Assert(b.IsEnabled, $"disabled button {b.Name}");
+            if (b.Command != null)
+                b.Command.Execute(b.CommandParameter);
+            else
+                b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        }
         void Layout()
         {
             w.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
@@ -64,21 +71,21 @@ static partial class ScenarioWindow
         Assert(w.BrowserTitle.Visibility == Visibility.Collapsed && w.Bin.IsVisible, "archive toolbar after bin");
         if (w.all.Any(c => c.Save.Campaign.StartsWith("3877ca6f")))
         {
-            void ScopeBy(System.Windows.Controls.ComboBox box, string prefix) => box.SelectedItem = box.Items.Cast<MainWindow.Scope>().Single(s => prefix == "" ? s.Key == "" : s.Key?.StartsWith(prefix) == true);
+            void ScopeBy(System.Windows.Controls.ComboBox box, string prefix) => box.SelectedItem = box.Items.Cast<Scope>().Single(s => prefix == "" ? s.Key == "" : s.Key?.StartsWith(prefix) == true);
             ScopeBy(w.CampaignBox, "3877ca6f");
             Assert(w.shown.Any(c => c.Save.Slot == 18) && w.shown.All(c => c.Save.Slot != 19), "fresh A");
             var oldCampaign = w.CampaignName.Text;
-            w.CampaignName.Text = "First run";
+            w.CampaignName.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "First run");
             w.OriginName.Clear();
             w.Commit();
             w.RefreshList();
             ScopeBy(w.LineageBox, "3877ca6f");
             Assert(!w.LineageBox.SelectedItem.ToString()!.Contains("First run"), "no origin inheritance");
-            w.OriginName.Text = "Family A";
+            w.OriginName.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "Family A");
             w.Commit();
             w.RefreshList();
             Assert(w.CampaignName.Text == "First run" && w.LineageBox.SelectedItem.ToString()!.Contains("Family A"), "same GUID separate names");
-            w.CampaignName.Text = oldCampaign;
+            w.CampaignName.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, oldCampaign);
             w.Commit();
             w.RefreshList();
             Assert(w.OriginName.Text == "Family A", "campaign rename independent");
@@ -100,7 +107,7 @@ static partial class ScenarioWindow
             Assert(w.CampaignBox.Items.Count == 1 + family.Select(c => c.Save.Campaign).Distinct().Count() && Matches(family), "origin change");
             ScopeBy(w.CampaignBox, "4325f61c");
             Assert(Matches(run), "same run");
-            w.CampaignName.Text = "Reference loop";
+            w.CampaignName.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "Reference loop");
             w.Commit();
             w.RefreshList();
             Assert(Matches(run) && w.shown.All(c => c.Save.CustomName == "Reference loop"), "filter survives rename");
@@ -110,35 +117,35 @@ static partial class ScenarioWindow
             w.CampaignBox.SelectedIndex = 0;
             Assert(Matches(family) && w.shown.Any(c => c.Save.Slot == 6), "shared origin");
             Assert(!w.LineageBox.SelectedItem.ToString()!.Contains("Reference loop"), "no descendant fallback");
-            w.OriginName.Text = "Reference family";
+            w.OriginName.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "Reference family");
             w.Commit();
             w.RefreshList();
             Assert(Matches(family) && w.shown.All(c => c.Save.OriginName == "Reference family"), "shared origin name");
             Assert(w.shown.Single(c => c.Save.Slot == 6).Save.CustomName != "Reference loop", "distinct child names");
-            w.Notes.Text += "Test annotation";
+            w.Notes.AppendText("Test annotation");
             Assert(w.Update.IsEnabled, "dirty notes");
             Snapshot("Family");
-            w.Notes.Text = w.selected!.Save.Notes;
+            w.Notes.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, w.selected!.Save.Notes);
             Assert(!w.Update.IsEnabled, "reverted");
 
             w.RunBox.SelectedItem = "Playthrough 3";
             Assert(Matches(family.Where(c => c.Run == 3)), "lineage intersection");
-            w.ResetBrowser();
+            Click(w.Reset);
             w.Query.Text = "Reference family";
             Assert(Matches(family), "origin search");
-            w.ResetBrowser();
+            Click(w.Reset);
             w.Query.Text = "Reference loop";
             Assert(Matches(run), "search shared name");
-            w.ResetBrowser();
+            Click(w.Reset);
             var unknown = w.all.Where(c => c.Save.Campaign == "").ToList();
             if (unknown.Count > 0)
             {
                 ScopeBy(w.CampaignBox, "");
                 Assert(Matches(unknown) && w.Naming.Visibility == Visibility.Collapsed, "unknown");
+                Click(w.Reset);
             }
             else
-                Assert(!w.CampaignBox.Items.Cast<MainWindow.Scope>().Any(s => s.Key == ""), "no unclassified campaigns");
-            w.ResetBrowser();
+                Assert(!w.CampaignBox.Items.Cast<Scope>().Any(s => s.Key == ""), "no unclassified campaigns");
         }
         int n = w.columns;
         w.Zoom.Value = 375;
@@ -150,13 +157,13 @@ static partial class ScenarioWindow
         try
         {
             Assert(!w.Update.IsEnabled, "no edits");
-            w.Notes.Text = old.Notes + "x";
+            w.Notes.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, old.Notes + "x");
             Assert(w.Update.IsEnabled, "notes edited");
-            w.Notes.Text = old.Notes;
+            w.Notes.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, old.Notes);
             Assert(!w.Update.IsEnabled, "notes reverted");
-            w.Tags.Text = "interior, Combat, combat";
-            w.Notes.Text = "Test sight lines\nLeft stairwell";
-            w.Label.Text = "Test capture";
+            w.Tags.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "interior, Combat, combat");
+            w.Notes.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "Test sight lines\nLeft stairwell");
+            w.Label.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "Test capture");
             w.RefreshList();
             Assert(w.Notes.Text.Contains("stairwell") && w.editing, "draft during capture");
             var second = w.shown.First(c => c.Save.Id != old.Id);
@@ -174,7 +181,7 @@ static partial class ScenarioWindow
             w.Query.Clear();
             w.TagBox.SelectedItem = "Combat";
             Assert(w.shown.Count == 1, "tag filter");
-            w.ResetBrowser();
+            Click(w.Reset);
             w.ChapterBox.SelectedItem = "Chapter 3";
             w.LocationBox.SelectedItem = "Merchant Hideout";
             w.ModeBox.SelectedItem = "Professional";
@@ -197,7 +204,7 @@ static partial class ScenarioWindow
             Assert(w.ChapterBox.SelectedIndex == 0 && w.Chips.Items.Count == 4 && w.SlotBox.SelectedIndex > 0, "remove one filter");
             w.Query.Text = "doesnotexist358030909";
             Assert(w.shown.Count == 0 && w.Selected == null, "empty");
-            w.ResetBrowser();
+            Click(w.Reset);
             w.SortBox.SelectedIndex = 2;
             Assert(w.shown.Select(c => c.ChapterNo).SequenceEqual(w.shown.Select(c => c.ChapterNo).Order()), "campaign sort");
             w.SortBox.SelectedIndex = 1;
@@ -208,7 +215,7 @@ static partial class ScenarioWindow
             w.Height = 695;
             Snapshot("List");
             w.lib.Backups.Export(Path.Combine(w.lib.Root, "browse-export.sqlite"));
-            w.ResetBrowser();
+            Assert(!w.Reset.IsEnabled, "sorting alone does not enable clear filters");
             w.View(false);
             w.Width = 1360;
             w.Height = 920;

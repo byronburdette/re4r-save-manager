@@ -142,7 +142,7 @@
   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
   <ItemsControl.ItemTemplate>
    <DataTemplate>
-    <ui:Button Icon="{ui:SymbolIcon Dismiss16}" Padding="10,4" Margin="0,6,7,0" Click="ClearFilter"
+    <ui:Button Icon="{ui:SymbolIcon Dismiss16}" Padding="10,4" Margin="0,6,7,0" Command="{Binding Remove}"
                ToolTip="{Binding RemoveLabel}" AutomationProperties.Name="{Binding RemoveLabel}">
      <TextBlock Text="{Binding Label}" MaxWidth="154" FontSize="{StaticResource CaptionType}" TextTrimming="CharacterEllipsis"/>
     </ui:Button>
@@ -203,18 +203,18 @@
    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="9"/><ColumnDefinition/></Grid.ColumnDefinitions>
    <StackPanel>
     <TextBlock Style="{StaticResource caption}" Text="Origin name" Foreground="{StaticResource Gold}"/>
-    <ui:TextBox ClearButtonEnabled="False" Name="OriginName" MaxLength="80" AutomationProperties.Name="Origin name"/>
+    <ui:TextBox ClearButtonEnabled="False" Name="OriginName" Text="{Binding OriginName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="Origin name"/>
    </StackPanel>
    <StackPanel Grid.Column="2">
     <TextBlock Style="{StaticResource caption}" Text="Campaign name" Foreground="{StaticResource Gold}"/>
-    <ui:TextBox ClearButtonEnabled="False" Name="CampaignName" MaxLength="80" AutomationProperties.Name="Campaign name"/>
+    <ui:TextBox ClearButtonEnabled="False" Name="CampaignName" Text="{Binding CampaignName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="Campaign name"/>
    </StackPanel>
   </Grid>
-  <TextBlock Style="{StaticResource caption}" Text="Personal label"/><ui:TextBox ClearButtonEnabled="False" Name="Label" MaxLength="250" AutomationProperties.Name="Personal label"/>
+  <TextBlock Style="{StaticResource caption}" Text="Personal label"/><ui:TextBox ClearButtonEnabled="False" Name="Label" Text="{Binding Label, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="250" AutomationProperties.Name="Personal label"/>
   <DockPanel Margin="{StaticResource FieldGap}"><TextBlock Text="Separate with commas" Foreground="{StaticResource MutedText}" FontSize="{StaticResource SmallType}" DockPanel.Dock="Right"/><TextBlock Text="Tags" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}"/></DockPanel>
-  <ui:TextBox ClearButtonEnabled="False" Name="Tags" MaxLength="1000" AutomationProperties.Name="Tags"/>
+  <ui:TextBox ClearButtonEnabled="False" Name="Tags" Text="{Binding Tags, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="1000" AutomationProperties.Name="Tags"/>
   <TextBlock Style="{StaticResource caption}" Text="Reference notes"/>
-  <ui:TextBox ClearButtonEnabled="False" Name="Notes" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Reference notes"/>
+  <ui:TextBox ClearButtonEnabled="False" Name="Notes" Text="{Binding Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Reference notes"/>
  </StackPanel>
 </ScrollViewer>
 <StackPanel Grid.Row="1" Margin="0,8,0,0">

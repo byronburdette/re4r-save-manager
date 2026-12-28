@@ -55,10 +55,10 @@ static partial class Checks
         SaveFiles.Write(path, a, older.Stamp);
         Denied(() => lib.RecycleBin.Purge([older]));
         Assert(lib.RecycleBin.BinCount() == 1, "stale purge");
-        lib.Scan(true);
+        lib.Capture.Scan(true);
         Assert(lib.RecycleBin.BinCount() == 0 && lib.List().Any(e => lib.Live(e) && e.Id == older.Id), "reappearing live version");
         SaveFiles.Write(path, b, live.Stamp);
-        lib.Scan(true);
+        lib.Capture.Scan(true);
         var candidates = lib.List().Where(e => e.Slot == 13 && e.Id != older.Id && e.Id != live.Id && e.Fields == "").Take(2).ToArray();
         Assert(candidates.Length == 2, "fixture");
         foreach (var e in candidates)

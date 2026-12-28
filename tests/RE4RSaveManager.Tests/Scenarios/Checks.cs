@@ -69,7 +69,7 @@ static partial class Checks
             var missing = Bytes(original);
             missing[^14] ^= 93;
             SaveFiles.Write(target, missing);
-            Check(lib.Scan());
+            Check(lib.Capture.Scan());
             var key = Guid.NewGuid().ToString("N");
             var ev = new
             {
@@ -113,15 +113,15 @@ static partial class Checks
             StartupChecks(lib, paths, original, Bytes(original));
             return 0;
         }
-        lib.Install();
+        lib.Observer.Install();
         var start = DateTime.UtcNow.AddMinutes(-10);
         for (int i = 0; i < 50; i++)
         {
             b[^1] = (byte)i;
             b[^2] = 132;
             SaveFiles.Write(target, b, start.AddSeconds(i).Ticks);
-            Check(lib.Scan());
-            Check(!lib.Scan());
+            Check(lib.Capture.Scan());
+            Check(!lib.Capture.Scan());
         }
         Check(lib.List().Count == records.Count + 50);
         b[^2] = 133;
@@ -133,7 +133,7 @@ static partial class Checks
         {
             writer.Write(unfinished);
             writer.Flush(true);
-            lib.Scan(true);
+            lib.Capture.Scan(true);
             Check(!lib.List().Any(e => e.Sha == SaveFiles.Hash(unfinished)) && lib.Warning.Contains("Slot 13"));
             writer.Position = 0;
             writer.Write(b);
@@ -214,7 +214,7 @@ static partial class Checks
         synthetic[^3] ^= 41;
         var eventTime = DateTime.UtcNow.AddMinutes(-4);
         SaveFiles.Write(target, synthetic, eventTime.Ticks);
-        lib.Scan();
+        lib.Capture.Scan();
         var eventPath = Path.Combine(paths.Framework, "data", "ONEvent13.json");
         SaveFiles.Write(eventPath, System.Text.Encoding.UTF8.GetBytes(other.Fields), eventTime.Ticks);
         Check(lib.Metadata.CaptureEvents());
@@ -244,7 +244,7 @@ static partial class Checks
             sampleBytes[^8] = (byte)(231 + j);
             var instant = testStart.AddMilliseconds(j * 600);
             SaveFiles.Write(target, sampleBytes, instant.Ticks);
-            Check(lib.Scan());
+            Check(lib.Capture.Scan());
             var row = JsonSerializer.Deserialize<JsonElement>(original.Fields);
             var campaign = new
             {
@@ -330,7 +330,7 @@ static partial class Checks
         last[^7] ^= 87;
         var at = testStart.AddSeconds(20);
         SaveFiles.Write(target, last, at.Ticks);
-        Check(lib.Scan());
+        Check(lib.Capture.Scan());
         var beforeEvent = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { { "13", new { description = original.Detail, row = JsonSerializer.Deserialize<JsonElement>(original.Fields), stamp = at.AddSeconds(-1).ToLocalTime().Ticks.ToString() } } });
         SaveFiles.Write(Path.Combine(dataDir, "ONRows0.json"), beforeEvent, at.Ticks);
         Check(!lib.Metadata.Feed());
@@ -349,7 +349,7 @@ static partial class Checks
         novel[^6] ^= 121;
         var future = at.AddSeconds(5);
         SaveFiles.Write(target, novel, future.Ticks);
-        Check(lib.Scan());
+        Check(lib.Capture.Scan());
         var unseen = System.Text.Json.Nodes.JsonNode.Parse(other.Fields)!;
         unseen["ChapterID"] = 24200;
         unseen["SaveSlotProgressNo"] = 2;
@@ -368,7 +368,7 @@ static partial class Checks
         auto[^20] ^= 72;
         var autoStamp = DateTime.UtcNow.AddSeconds(-6).Ticks;
         SaveFiles.Write(lib.Name(0), auto, autoStamp);
-        Check(lib.Scan());
+        Check(lib.Capture.Scan());
         var fresh = System.Text.Json.Nodes.JsonNode.Parse(original.Fields)!;
         fresh["SlotIndex"] = 0;
         fresh["MainCampaignClearCount"] = 0;

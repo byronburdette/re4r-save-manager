@@ -13,7 +13,7 @@ sealed partial class MetadataService
     Dictionary<int, string>? published;
     internal void PublishFiles()
     {
-        if (!File.Exists(store.Plugin) || !Directory.Exists(store.Data("")))
+        if (!File.Exists(store.Observer.ScriptPath) || !Directory.Exists(store.Data("")))
             return;
         if (published != null && published.Count == store.current.Count && store.current.All(k => published.GetValueOrDefault(k.Key) == k.Value.sha))
             return;
@@ -68,7 +68,7 @@ sealed partial class MetadataService
         });
         if (fields != "")
         {
-            if (!TryFields(fields, slot, out row) || row.GetProperty("ChapterID").GetInt32() != chapter)
+            if (ParseFields(fields, slot, out row) is not MenuRow menu || menu.Location.Chapter != chapter)
                 return false;
         }
         if (detail != "")

@@ -1,3 +1,4 @@
+using System.IO;
 using Xunit;
 
 
@@ -30,9 +31,12 @@ public class BrowserViewModelTests
     public void SaveCommandTracksRealEditsAndReverts()
     {
         int saves = 0;
-        var vm = new BrowserViewModel(() => saves++);
+        var vm = new BrowserViewModel((_, _) => { }, () => saves++);
         var item = Sample();
-        void Edit(string notes) => vm.CheckEdits(item, " Farm ", "Interior, Farm, farm", notes, "", "");
+        vm.Select(item);
+        vm.Label = " Farm ";
+        vm.Tags = "Interior, Farm, farm";
+        void Edit(string notes) => vm.Notes = notes;
         Edit("");
         Assert.False(vm.SaveCommand.CanExecute(null));
         Edit("reference");
@@ -41,5 +45,65 @@ public class BrowserViewModelTests
         Assert.Equal(1, saves);
         Edit("");
         Assert.False(vm.SaveCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void LateCampaignMetadataPreservesNotesAndFailedSaveKeepsDraft()
+    {
+        bool fail = true;
+        Entry? written = null;
+        var vm = new BrowserViewModel((_, edited) =>
+        {
+            if (fail)
+                throw new IOException("locked");
+            written = edited;
+        }, () => { });
+        var sample = Sample() with { CustomName = "Run", OriginName = "Root" };
+        vm.Select(sample with { Campaign = "", CustomName = "", OriginName = "" });
+        vm.Notes = "Farm lighting";
+        vm.Select(sample);
+        Assert.Equal("Run", vm.CampaignName);
+        Assert.Equal("Root", vm.OriginName);
+        vm.Tags = "lighting, Lighting, test";
+        Assert.Throws<IOException>(() => vm.Commit([]));
+        Assert.True(vm.IsDirty);
+        fail = false;
+        Assert.Equal(vm.Commit([]), written);
+        Assert.Equal("Farm lighting", written!.Notes);
+        Assert.Equal("lighting, test", written.Tags);
+        Assert.False(vm.IsDirty);
+    }
+
+    [Fact]
+    public void BinRestoresArchiveFiltersAndResetKeepsSort()
+    {
+        var vm = new FilterViewModel();
+        var state = new SaveFilter("test", Lineage: "", Favorites: true, Tag: "lighting", Sort: 3);
+        vm.Set(state);
+        vm.SwitchBin();
+        Assert.Equal(new SaveFilter(), vm.Current);
+        vm.Set(new(Sort: 2, Query: "discard"));
+        Assert.Equal(3, vm.ArchiveSort);
+        vm.SwitchBin();
+        Assert.Equal(state, vm.Current);
+        Assert.Single(vm.Chips).Remove.Execute(null);
+        Assert.Equal(state with { Tag = null }, vm.Current);
+        vm.Reset.Execute(null);
+        Assert.Equal(new SaveFilter(Sort: 3), vm.Current);
+        Assert.False(vm.Reset.CanExecute(null));
+    }
+
+    [Fact]
+    public void CampaignChoiceLinksTheOriginAndKeepsIndependentNames()
+    {
+        var origin = Sample() with { OriginName = "Family" };
+        var child = Sample() with { History = origin.Campaign, CustomName = "Reference run", OriginName = "Family" };
+        SaveCardViewModel[] cards = [new(origin, null, false), new(child, null, false), new(Sample(), null, false)];
+        var state = FilterViewModel.ChooseCampaign(new(Campaign: child.Campaign), cards);
+        Assert.Equal(origin.Campaign, state.Lineage);
+        var choices = FilterViewModel.Choices(cards, false, state.Lineage);
+        Assert.Equal(3, choices.Count);
+        Assert.StartsWith("Reference run", choices.Single(c => c.Key == child.Campaign).Title);
+        Assert.StartsWith("Family", FilterViewModel.Choices(cards, true, null).Single(c => c.Key == origin.Campaign).Title);
     }
 }

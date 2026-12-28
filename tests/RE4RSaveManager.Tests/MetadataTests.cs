@@ -26,7 +26,7 @@ public class MetadataTests : IDisposable
         var bytes = store.Fetch(sample.Slot, sample.Sha);
         bytes[^1] = marker;
         SaveFiles.Write(store.Name(sample.Slot), bytes, when);
-        Assert.True(store.Scan(true));
+        Assert.True(store.Capture.Scan(true));
     }
 
     object Report(long when) => new
@@ -137,7 +137,7 @@ public class MetadataTests : IDisposable
     {
         Capture(1, tick);
         SaveFiles.Write(store.Name(14), store.Fetch(sample.Slot, sample.Sha), tick);
-        store.Scan(true);
+        store.Capture.Scan(true);
         SaveFiles.Write(store.Data("ONStartup.json"), JsonSerializer.SerializeToUtf8Bytes(
             new { session = "run", slots = new { } }), tick);
         store.Metadata.CaptureStartup();
@@ -165,7 +165,7 @@ public class MetadataTests : IDisposable
     {
         var bytes = store.Fetch(sample.Slot, sample.Sha);
         SaveFiles.Write(store.Name(sample.Slot), bytes, sample.Stamp);
-        store.Scan(true);
+        store.Capture.Scan(true);
         var local = NativeTime.For(sample.Stamp, DateTime.UtcNow);
         SaveFiles.Write(store.Data("ONArchive13.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
