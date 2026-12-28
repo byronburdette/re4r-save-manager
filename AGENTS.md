@@ -16,6 +16,16 @@ Explain consequential steps before acting. Answer questions as questions. If a d
 
 Keep the reusable dependency cache in `.local/cache`. Put temporary test environments, verification copies, audit files and trial releases in separate task folders under `.local`. Before finishing each task, remove the temporary files you created and verify cleanup. Preserve unrelated work and the cache. If anything must remain, report its path and why.
 
+## Repository and pull request maintenance
+
+Keep the app reliable throughout a long reference playthrough and easy to use and obtain from GitHub. Preserve rigorous save verification, recovery, upgrade safety and regression tests. Keep routine maintenance low by batching nonurgent updates and avoiding infrastructure without a concrete benefit.
+
+Codex handles repository maintenance and pull request review when the owner asks. This is an on-demand role. There is no unattended approval or merge service. Check open pull requests, Dependabot alerts and failing checks. Explain each proposal in plain language, what it changes, risks to saves or costs, and recommend merge, revision or closure.
+
+Review the exact diff and head commit, including workflow, script and dependency changes, before running outside code. Keep approval required for all external fork contributors. Approving a workflow permits a test run only. Use isolated fixtures, preserve locked restores and verify relevant tests on the combined changes. For app package changes review all three lock files per docs/Updates.md. Never merge a failed proposal as-is.
+
+Keep decisions with the owner. Only approve runs, post reviews, request changes, close or merge a pull request when authorized for that action or batch. Verify the resulting main branch checks and report outcomes. Merging does not authorize a release or local installation.
+
 ## Cost policy
 
 Keep development, automation and distribution free of recurring fees and usage-based charges. Check current pricing before introducing a service or changing repository visibility, runners, storage or retention. Use standard GitHub-hosted runners only while the repository is public. Avoid paid runners, remote artifact uploads and billable caches. If a change could incur charges, stop and obtain explicit owner approval before enabling it.
