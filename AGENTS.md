@@ -16,6 +16,10 @@ Explain consequential steps before acting. Answer questions as questions. If a d
 
 Keep the reusable dependency cache in `.local/cache`. Put temporary test environments, verification copies, audit files and trial releases in separate task folders under `.local`. Before finishing each task, remove the temporary files you created and verify cleanup. Preserve unrelated work and the cache. If anything must remain, report its path and why.
 
+## Cost policy
+
+Keep development, automation and distribution free of recurring fees and usage-based charges. Check current pricing before introducing a service or changing repository visibility, runners, storage or retention. Use standard GitHub-hosted runners only while the repository is public. Avoid paid runners, remote artifact uploads and billable caches. If a change could incur charges, stop and obtain explicit owner approval before enabling it.
+
 ## Design constraints
 
 - This is a Windows WPF application for finding reference saves from a long playthrough. Use WPF UI controls and CommunityToolkit.Mvvm where appropriate. Keep the existing layout and familiar shortcuts. Avoid hand-building standard controls.
