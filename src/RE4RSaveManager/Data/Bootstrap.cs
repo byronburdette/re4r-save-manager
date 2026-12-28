@@ -15,12 +15,11 @@ static class Bootstrap
         var temp = target + "." + Guid.NewGuid() + ".tmp";
         try
         {
-            using (var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temp, Pooling = false }.ToString()))
+            using (var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = temp, Pooling = false, ForeignKeys = true }.ToString()))
             {
                 db.Open();
+                DatabaseMigrator.Initialize(db);
                 using var cmd = db.CreateCommand();
-                cmd.CommandText = System.Text.Encoding.UTF8.GetString(Resources.Read("Schema.sql"));
-                cmd.ExecuteNonQuery();
                 if (seed != null)
                 {
                     seed(cmd);

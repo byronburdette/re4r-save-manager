@@ -20,12 +20,20 @@ sealed partial class MetadataService
     {
         if (!store.current.TryGetValue(slot, out var now) || now.sha != sha)
             return false;
-        var live = Read(store.Name(slot), false);
-        return live.stamp == now.stamp && Hash(live.bytes) == sha;
+        try
+        {
+            var live = Read(store.Name(slot), false);
+            return live.stamp == now.stamp && Hash(live.bytes) == sha;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            // The watcher owns slot retries. A transient writer cannot vouch for this report.
+            return false;
+        }
     }
     // System rows can belong to the previous contents of a restored slot. Require
     // independent file information and retain any previously verified fields.
-    bool MergeStartup(int slot, string sha, JsonElement item, long id, string fields, string detail)
+    bool MergeStartup(int slot, string sha, JsonElement item, long id, string fields, string detail, long reportTicks)
     {
         if (!item.TryGetProperty("row", out var row) || !ValidRow(row, slot) ||
            !item.TryGetProperty("restored", out var restored) || restored.ValueKind != JsonValueKind.False ||
@@ -37,13 +45,9 @@ sealed partial class MetadataService
         {
             if (!long.TryParse(Value(item, "stamp"), out var stamp) || stamp < 0 || stamp > DateTime.MaxValue.Ticks)
                 return false;
-            // RE4R also renders older saves with the offset in effect at startup.
-            // Compare the two actual offsets, never accept an arbitrary hour of drift.
-            var utc = new DateTime(store.current[slot].stamp, DateTimeKind.Utc);
-            long delta = (utc.ToLocalTime().Ticks / TimeSpan.TicksPerSecond) - (stamp / TimeSpan.TicksPerSecond);
-            long atLaunch = (utc.Ticks + TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).Ticks) / TimeSpan.TicksPerSecond - stamp / TimeSpan.TicksPerSecond;
-            exactFile = delta == 0 || atLaunch == 0;
-            if (!exactFile && delta != 1 && atLaunch != 1 || detail != "" && detail != text)
+            var delta = MatchTime(slot, sha, store.current[slot].stamp, stamp, reportTicks);
+            exactFile = delta == 0;
+            if (delta == null || detail != "" && detail != text)
                 return false;
         }
         else
@@ -120,6 +124,9 @@ sealed partial class MetadataService
     }
     internal bool CaptureStartup()
     {
+        foreach (var key in store.issues.Keys.Where(k => k is >= 500 and <= 520).ToArray())
+            if (Environment.TickCount64 > expires || !File.Exists(store.Data($"ONRecovered{key - 500}.json")))
+                store.issues.Remove(key);
         var file = new FileInfo(store.Data("ONStartup.json"));
         if (!file.Exists || file.Length > 262144)
             return false;
@@ -152,7 +159,7 @@ sealed partial class MetadataService
                 bool missing = rd.IsDBNull(3);
                 rd.Close();
                 if ((fields == "" || detail == "") && boot.TryGetProperty("s" + slot, out var item) && item.ValueKind == JsonValueKind.Object)
-                    changed |= MergeStartup(slot, now.sha, item, id, fields, detail);
+                    changed |= MergeStartup(slot, now.sha, item, id, fields, detail, tick);
                 if (missing && StillCurrent(slot, now.sha))
                     jobs[slot] = now.sha;
             }
@@ -175,7 +182,9 @@ sealed partial class MetadataService
             var f = new FileInfo(store.Data($"ONRecovered{slot}.json"));
             if (!f.Exists || f.Length > 65536 || f.LastWriteTimeUtc.Ticks < tick || DateTime.UtcNow.Ticks - f.LastWriteTimeUtc.Ticks < TimeSpan.TicksPerMillisecond * 100)
                 continue;
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(f.FullName));
+            using var doc = Report(f, 500 + slot);
+            if (doc == null)
+                continue;
             var e = doc.RootElement;
             if (Value(e, "ticket") != ticket || Value(e, "session") != session || Value(e, "sha") != sha ||
                !Number(e, "slot", out int actual) || actual != slot || !e.TryGetProperty("completed", out var ok) || ok.ValueKind != JsonValueKind.True)

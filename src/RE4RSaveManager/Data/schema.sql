@@ -10,3 +10,5 @@ CREATE TABLE IF NOT EXISTS loaded_facts(save_id INTEGER PRIMARY KEY REFERENCES s
 CREATE INDEX IF NOT EXISTS by_campaign ON save_campaign(guid);
 CREATE TABLE IF NOT EXISTS recycled(save_id INTEGER PRIMARY KEY REFERENCES saves(id),deleted_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS thumbnail_conflicts(chapter INTEGER,progress INTEGER,complete INTEGER,expected INTEGER,observed INTEGER,PRIMARY KEY(chapter,progress,complete,expected,observed));
+CREATE INDEX IF NOT EXISTS slot_time ON saves(slot,stamp);
+CREATE INDEX IF NOT EXISTS cards ON saves(stamp DESC,id DESC,slot,sha,detail,fields,pattern,source,label,star);

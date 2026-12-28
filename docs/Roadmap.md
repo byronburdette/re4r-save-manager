@@ -13,11 +13,13 @@ Verification on Windows with SDK 11.0.101 included 16 passing .NET tests and a s
 
 ## Phase 2. Data integrity (2)
 
-- [ ] Test same-second menu collisions, late and reordered reports, rapid overwrites and conflicting evidence. Share matching rules, prefer verified identifiers and reject ambiguous assignments without delaying gameplay.
-- [ ] Centralize native timestamp conversion. Test both daylight saving transitions and different save and launch offsets in capture, startup recovery and restored menus.
-- [ ] Isolate malformed, missing and locked reports so other metadata sources and file capture continue independently.
-- [ ] Recognize existing libraries before writes. Reject unrelated or newer schemas. Consolidate schema definitions into transactional, versioned SQLite migrations using user_version. Verify recovery copies before consequential upgrades and test interruption, rollback and repeat startup.
-- [ ] Explicitly enforce foreign keys and verify them in exports alongside integrity and payload checks. Test migration and export against synthetic legacy libraries.
+- [x] Test same-second menu collisions, late and reordered reports, rapid overwrites and conflicting evidence. Share matching rules, prefer verified identifiers and reject ambiguous assignments without delaying gameplay.
+- [x] Centralize native timestamp conversion. Test both daylight saving transitions and different save and launch offsets in capture, startup recovery and restored menus.
+- [x] Isolate malformed, missing and locked reports so other metadata sources and file capture continue independently.
+- [x] Recognize existing libraries before writes. Reject unrelated or newer schemas. Consolidate schema definitions into transactional, versioned SQLite migrations using user_version. Verify recovery copies before consequential upgrades and test interruption, rollback and repeat startup.
+- [x] Explicitly enforce foreign keys and verify them in exports alongside integrity and payload checks. Test migration and export against synthetic legacy libraries.
+
+Verification included a locked restore, clean Release build, 39 passing .NET tests and 2,750 simulated Lua draws. Tests used synthetic libraries, including a legacy WAL database, failed migration transaction, conflicting journal events, same-second menu collisions, both seasonal clock transitions and blocked reports. Compared the legacy table definitions with a pre-upgrade backup read-only. No live migration, installed observer update or in-game verification. Check both menus during Phase 3.
 
 ## Phase 3. Game integration (2, 4)
 

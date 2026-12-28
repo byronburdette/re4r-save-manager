@@ -82,21 +82,12 @@ internal sealed class SaveMonitor : IDisposable
                         if (full)
                             nextFull = now + 30000;
                     }
-                    string problem = "";
                     if (now >= nextFeed || final)
                     {
-                        try
-                        {
-                            changed |= store.Metadata.CaptureEvents() | store.Metadata.Feed();
-                            store.Metadata.PublishFiles();
-                            changed |= store.Metadata.CaptureLoad() | store.Metadata.CaptureStartup();
-                        }
-                        catch (Exception e) { problem = "Metadata retry • " + e.Message; }
+                        changed |= store.Metadata.ProcessReports();
                         nextFeed = now + 150;
                     }
-                    else if (Status.StartsWith("Metadata retry"))
-                        problem = Status;
-                    Status = problem.Length > 0 ? problem : store.Warning;
+                    Status = store.Warning;
                     if (changed)
                     {
                         Interlocked.Exchange(ref snapshot, new(store.current));

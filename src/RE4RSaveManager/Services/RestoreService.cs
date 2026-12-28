@@ -89,10 +89,12 @@ sealed class RestoreService(ArchiveStore store)
                 throw new InvalidDataException("Missing restore record");
             var fields = r.GetString(0);
             var detail = r.GetString(1);
+            var time = NativeTime.For(intent.Stamp, DateTime.UtcNow);
             object payload = TryFields(fields, intent.Slot, out var validated) && detail != "" ? new
             {
                 slot = intent.Slot,
-                stamp = (new DateTime(intent.Stamp, DateTimeKind.Utc).ToLocalTime().Ticks / 10000000).ToString(),
+                stamp = time.Saved.ToString(),
+                sessionStamp = time.Session.ToString(),
                 detail,
                 row = validated
             } : new

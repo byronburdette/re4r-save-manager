@@ -52,21 +52,16 @@ sealed class ArchiveStore : IDisposable
         Settings = settings ?? Settings.Defaults(root, config);
         if (!Directory.Exists(paths.Saves))
             throw new DirectoryNotFoundException(paths.Saves);
-        db = Open(Path.Combine(Settings.Storage.Database, "Library.sqlite"));
+        db = DatabaseMigrator.OpenLibrary(Settings.Storage);
         Campaigns = new(this);
         Backups = new(this);
         Restores = new(this);
         RecycleBin = new(this);
         Metadata = new(this);
-        Campaigns.EnsureCampaigns();
-        Exec("CREATE TABLE IF NOT EXISTS thumbnail_conflicts(chapter INTEGER,progress INTEGER,complete INTEGER,expected INTEGER,observed INTEGER,PRIMARY KEY(chapter,progress,complete,expected,observed));");
-        Exec("CREATE TABLE IF NOT EXISTS recycled(save_id INTEGER PRIMARY KEY REFERENCES saves(id),deleted_at INTEGER NOT NULL);");
-        Exec("CREATE TABLE IF NOT EXISTS annotations(save_id INTEGER PRIMARY KEY REFERENCES saves(id), tags TEXT NOT NULL, notes TEXT NOT NULL)");
-        Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE INDEX IF NOT EXISTS slot_time ON saves(slot,stamp); CREATE INDEX IF NOT EXISTS cards ON saves(stamp DESC,id DESC,slot,sha,detail,fields,pattern,source,label,star)");
     }
     internal static SqliteConnection Open(string f)
     {
-        var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = f, Pooling = false, Mode = SqliteOpenMode.ReadWrite }.ToString());
+        var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = f, Pooling = false, ForeignKeys = true, Mode = SqliteOpenMode.ReadWrite }.ToString());
         c.Open();
         return c;
     }

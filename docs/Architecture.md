@@ -12,7 +12,7 @@ Paths below are relative to [src/RE4RSaveManager](../src/RE4RSaveManager).
 | `Views` | WPF markup, input, dialogs, window lifetime, focus and gallery virtualization. Related control events share the same window through partial classes. |
 | `ViewModels` | CommunityToolkit.Mvvm provides change notifications and the save command. `SaveFilter` evaluates search, campaign scope, filters and sort order independently of controls. |
 | `Models` | `Entry` describes a save version. `Paths` holds machine-specific folder locations. |
-| `Data` | `Bootstrap` initializes a library from `schema.sql`. Each `ArchiveStore` owns a SQLite connection, initializes compatible tables and tracks its current slots. |
+| `Data` | `Bootstrap` initializes a library from `schema.sql`. Each `ArchiveStore` owns a SQLite connection and tracks its current slots. `DatabaseMigrator` identifies and upgrades compatible libraries. |
 | `Services` | Save monitoring, verified writes, restores, backups, recycling, campaigns, thumbnail decoding and tray resources. |
 | `Integration/REFramework` | The Lua observer and C# report validation, event matching, recovery and thumbnail mapping. |
 
@@ -21,6 +21,12 @@ Paths below are relative to [src/RE4RSaveManager](../src/RE4RSaveManager).
 The desktop and capture worker open separate SQLite connections. `SaveMonitor` uses file notifications plus periodic scans and passes snapshots of current slot hashes to the UI. File capture must continue during modal dialogs and while the window is hidden.
 
 A slot and content hash identify a version. SQLite holds the bytes and metadata. The game sees just the active version. The restore and recycle services check the live files again before acting. A visible list position or an old UI badge cannot authorize a write.
+
+## SQLite compatibility
+
+The first managed schema uses SQLite application ID `0x52453452` and user version 1. The embedded `schema.sql` is the baseline for new libraries and compatible, unversioned libraries. Existing files must have the expected core tables, keys and column layouts before upgrade. Newer versions and foreign identities are rejected. Keep version 1 stable when adding future migration steps.
+
+A legacy upgrade first creates a standalone recovery copy in the configured library backup directory. It checks SQLite integrity, foreign key relationships and the hashes of all saves and pictures. The migration takes a write transaction, checks that no other connection committed a change since the backup started, then applies the schema and identity together. Interrupted transactions can be retried. The backup is retained. An ordinary launch of an already versioned library skips the backup and schema writes.
 
 ## Tests
 

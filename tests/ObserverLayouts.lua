@@ -51,6 +51,7 @@ local function trial(nf,nd,mode,misalign,invalid)
   ds[i+nd-21]=d
   local f={get_Slot=i,get_LastUpdateTimeStamp=tonumber(p.stamp)*10000000,get_Detail=p.detail,get_EmptyData=false,get_DataCrashed=false}
   if i==17 then
+   if p.sessionStamp then f.get_LastUpdateTimeStamp=tonumber(p.sessionStamp)*10000000 end
    if invalid=="wrongSlot" then f.get_Slot=16 end
    if invalid=="wrongTime" then f.get_LastUpdateTimeStamp=0 end
    if invalid=="empty" then f.get_EmptyData=true end
@@ -71,6 +72,7 @@ local function trial(nf,nd,mode,misalign,invalid)
 end
 trial(21,21,1,false)
 trial(20,20,2,false)
+p17.sessionStamp="127056"
 trial(21,20,2,false)
 trial(20,21,2,true)
 trial(20,20,2,true)

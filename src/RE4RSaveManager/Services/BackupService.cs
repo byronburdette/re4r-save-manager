@@ -9,10 +9,12 @@ namespace RE4RSaveManager;
 
 sealed class BackupService(ArchiveStore store)
 {
+    static bool HasDatabaseFiles(string path) =>
+        new[] { "", "-shm", "-wal", "-journal" }.Any(suffix => File.Exists(path + suffix));
+
     internal static void RequireNewDatabase(string directory)
     {
-        var file = Path.Combine(directory, "Library.sqlite");
-        if (new[] { "", "-shm", "-wal", "-journal" }.Any(suffix => File.Exists(file + suffix)))
+        if (HasDatabaseFiles(Path.Combine(directory, "Library.sqlite")))
             throw new IOException("A library or recovery files already exist there. Select a different folder.");
     }
 
@@ -35,9 +37,11 @@ sealed class BackupService(ArchiveStore store)
         });
     }
 
-    public void Export(string path)
+    public void Export(string path) => ExportVerified(store.db, path);
+
+    internal static void ExportVerified(SqliteConnection source, string path)
     {
-        if (File.Exists(path))
+        if (HasDatabaseFiles(path))
             throw new IOException("Choose a new filename.");
         var temp = path + "." + Guid.NewGuid() + ".tmp";
         try
@@ -47,19 +51,23 @@ sealed class BackupService(ArchiveStore store)
             }
             using (var copy = ArchiveStore.Open(temp))
             {
-                store.db.BackupDatabase(copy);
+                source.BackupDatabase(copy);
                 using var c = copy.CreateCommand();
                 c.CommandText = "PRAGMA journal_mode=DELETE";
-                c.ExecuteScalar();
+                if ((string?)c.ExecuteScalar() != "delete")
+                    throw new InvalidDataException("Could not make the backup self-contained.");
                 c.CommandText = "PRAGMA integrity_check";
                 if ((string?)c.ExecuteScalar() != "ok")
                     throw new InvalidDataException("SQLite verification failed");
+                DatabaseMigrator.CheckRelationships(copy);
                 c.CommandText = "SELECT sha,bytes FROM saves UNION ALL SELECT sha,png FROM pictures";
                 using var r = c.ExecuteReader();
                 while (r.Read())
                     if (Hash((byte[])r[1]) != r.GetString(0))
                         throw new InvalidDataException("Backup checksum mismatch");
             }
+            if (HasDatabaseFiles(path))
+                throw new IOException("The backup destination changed during verification.");
             File.Move(temp, path);
         }
         finally { File.Delete(temp); }

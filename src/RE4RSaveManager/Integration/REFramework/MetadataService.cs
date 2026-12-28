@@ -10,12 +10,58 @@ namespace RE4RSaveManager;
 sealed partial class MetadataService(ArchiveStore store)
 {
     readonly Dictionary<string, long> feeds = new();
+    internal bool ProcessReports()
+    {
+        bool changed = false;
+        void Run(int key, string source, Func<bool> read)
+        {
+            try
+            {
+                changed |= read();
+                store.issues.Remove(key);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException
+                or InvalidDataException or SqliteException)
+            {
+                store.issues[key] = $"Metadata retry • {source} • {e.Message}";
+            }
+        }
+        Run(400, "save events", CaptureEvents);
+        Run(401, "menu", Feed);
+        Run(402, "file hashes", () => { PublishFiles(); return false; });
+        Run(403, "ONLoadedSave", CaptureLoad);
+        Run(404, "startup", CaptureStartup);
+        return changed;
+    }
+
+    // A timestamp identifies a native menu second, not a unique file. Check
+    // both offsets, including duplicated wall times during a fall-back transition.
+    int? MatchTime(int slot, string sha, long stamp, long localTicks, long reportTicks)
+    {
+        var session = new DateTime(reportTicks, DateTimeKind.Utc);
+        var delta = NativeTime.For(stamp, session).Delta(localTicks);
+        if (delta == null)
+            return null;
+        using var query = store.Cmd("""
+            SELECT stamp FROM saves WHERE slot=$0 AND sha<>$1 AND stamp BETWEEN $2 AND $3
+            """, slot, sha, stamp - 2 * TimeSpan.TicksPerDay, stamp + 2 * TimeSpan.TicksPerDay);
+        using var reader = query.ExecuteReader();
+        while (reader.Read())
+        {
+            var other = reader.GetInt64(0);
+            if (NativeTime.For(other, session).Delta(localTicks) != null ||
+                (delta == 1 && Math.Abs(stamp - other) < 2 * TimeSpan.TicksPerSecond))
+                return null;
+        }
+        return delta;
+    }
+
     JsonDocument? Report(FileInfo file, int key)
     {
         try
         {
             var doc = JsonDocument.Parse(File.ReadAllBytes(file.FullName));
-            if (!ValidReport(doc.RootElement, key))
+            if (File.GetLastWriteTimeUtc(file.FullName) != file.LastWriteTimeUtc || !ValidReport(doc.RootElement, key))
             {
                 doc.Dispose();
                 throw new JsonException();
@@ -130,7 +176,12 @@ sealed partial class MetadataService(ArchiveStore store)
             if (slot == 0)
                 continue;
             var f = new FileInfo(store.Data($"ONEvent{slot}.json"));
-            if (!f.Exists || feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks || Math.Abs(now.stamp - f.LastWriteTimeUtc.Ticks) > TimeSpan.TicksPerSecond)
+            if (!f.Exists || Math.Abs(now.stamp - f.LastWriteTimeUtc.Ticks) > TimeSpan.TicksPerSecond)
+            {
+                store.issues.Remove(200 + slot);
+                continue;
+            }
+            if (feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks)
                 continue;
             using var doc = Report(f, 200 + slot);
             if (doc == null)
@@ -170,7 +221,12 @@ sealed partial class MetadataService(ArchiveStore store)
         for (int n = 0; n < 2; n++)
         {
             var f = new FileInfo(store.Data($"ONRows{n}.json"));
-            if (!f.Exists || feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks)
+            if (!f.Exists)
+            {
+                store.issues.Remove(300 + n);
+                continue;
+            }
+            if (feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks)
                 continue;
             using var doc = Report(f, 300 + n);
             if (doc == null)
@@ -187,9 +243,8 @@ sealed partial class MetadataService(ArchiveStore store)
                    !x.TryGetProperty("row", out var incoming) || !ValidRow(incoming, i) ||
                    !x.TryGetProperty("description", out var description) || description.ValueKind != JsonValueKind.String)
                     continue;
-                var seconds = new DateTime(now.stamp, DateTimeKind.Utc).ToLocalTime().Ticks / TimeSpan.TicksPerSecond;
-                var delta = seconds - stamp / TimeSpan.TicksPerSecond;
-                if (delta is < 0 or > 1)
+                var delta = MatchTime(i, now.sha, now.stamp, stamp, f.LastWriteTimeUtc.Ticks);
+                if (delta == null)
                     continue;
                 var entries = Window(i, now.stamp, 2 * TimeSpan.TicksPerSecond);
                 var rec = entries.FirstOrDefault(e => e.Slot == i && e.Sha == now.sha);
@@ -202,8 +257,6 @@ sealed partial class MetadataService(ArchiveStore store)
                 {
                     if (delta != 1 || rec.Fields == "" || rec.Source != "Save event")
                         continue;
-                    if (entries.Any(e => e.Id != rec.Id && e.Slot == i && Math.Abs(e.Stamp - now.stamp) < 2 * TimeSpan.TicksPerSecond))
-                        continue;
                 }
                 int? observed = null;
                 var key = new DateTime(stamp).ToString("MM/dd/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
@@ -213,6 +266,8 @@ sealed partial class MetadataService(ArchiveStore store)
                 if (rec.Detail != "" && rec.Detail != detail)
                     continue;
                 if (!detail.Replace("\r", "").Split('\n').Contains("Times Saved: " + incoming.GetProperty("SaveCount")))
+                    continue;
+                if (!StillCurrent(i, now.sha))
                     continue;
                 int? mapped = ThumbnailMap.Resolve(incoming);
                 bool mismatch = mapped.HasValue && observed.HasValue && mapped != observed;

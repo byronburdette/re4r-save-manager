@@ -31,6 +31,8 @@ On first launch choose the RE4R win64_save folder and the reframework folder con
 
 The default folders beside App are Data, Backups/Game and Backups/Library. Open **Settings → Storage locations** to change the five paths. Close RE4R and choose **Apply and restart**. A database change requires a destination without an existing library or SQLite recovery files. The manager finishes capture, makes a verified SQLite copy and retains the previous file for recovery. Only the selected database remains active. Changing other paths affects future operations. Existing backups, Steam files and installed scripts stay where they are.
 
+On first opening a compatible unversioned library, the manager saves a verified pre-upgrade copy in your library backup folder. Allow space for a full copy. It leaves the original library unchanged if backup verification fails. See [SQLite compatibility](docs/Architecture.md#sqlite-compatibility).
+
 If migrating from an older release, read the [migration notes](docs/Updates.md#upgrading-a-legacy-installation) before first launch. Keep a separate verified backup. Read the [Steam Cloud precautions](docs/SteamCloud.md) before restoring.
 
 ## Updates

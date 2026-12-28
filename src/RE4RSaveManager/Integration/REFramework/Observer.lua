@@ -6,6 +6,9 @@ for i=1,20 do
  local ok,p=pcall(json.load_file,"ONArchive"..i..".json")
  if ok and p and p.slot==i and p.row and p.row.SlotIndex==i then plans[i]=p end
 end
+local function matchesStamp(plan,value)
+ return value==plan.stamp or value==plan.sessionStamp
+end
 local function info(o)
  local r={}
  for _,k in ipairs(fields) do r[k]=o:get_field(k) end
@@ -107,7 +110,7 @@ local function scan(args)
     local stat=note(i)
     stat.draws=stat.draws+1
     stat.frame=frame
-    stat.matched=p.detail==detail and tostring(stamp//10000000)==p.stamp
+    stat.matched=p.detail==detail and matchesStamp(p,tostring(stamp//10000000))
     stat.original=info(o)
     diagDirty=true
     if stat.matched then
@@ -202,7 +205,7 @@ local function inspect(a)
    if plans[i] then
     v.stamp=tostring(f:call("get_LastUpdateTimeStamp")//10000000)
     v.detailMatch=plans[i].detail==f:call("get_Detail")
-    v.stampMatch=plans[i].stamp==v.stamp
+    v.stampMatch=matchesStamp(plans[i],v.stamp)
    end
    layout.files[tostring(j)]=v
   end
