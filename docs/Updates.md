@@ -68,4 +68,6 @@ Dependabot checks NuGet and GitHub Actions monthly. Routine minor and patch upda
 
 ## Automation costs
 
+Windows checks skip pushes to `main` and pull requests when every changed file is `README.md`, `AGENTS.md` or under `docs/`. Any other changed path triggers the usual checks. Manual runs remain available from the Actions tab.
+
 Keep this project free of subscriptions and metered charges. Windows checks run on a standard GitHub-hosted runner only for a public repository. The job skips private repositories. Build products remain on the temporary runner. The workflow uploads no artifacts and requests no shared dependency cache. Review [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) before changing visibility, runners, storage or services. Obtain the owner's explicit approval before introducing any potential recurring or usage-based cost.
