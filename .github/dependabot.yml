@@ -3,8 +3,16 @@ updates:
   - package-ecosystem: nuget
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      sqlite:
+        patterns:
+          - "Microsoft.Data.Sqlite.Core"
+          - "SQLitePCLRaw.provider.winsqlite3"
+      routine:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly

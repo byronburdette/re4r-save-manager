@@ -66,7 +66,8 @@ See [performance measurements](Performance.md). Locked restore and Release build
 
 Local verification passed with 53 non-desktop tests, six desktop scenarios, 5,500 simulated draws, formatting checks, a warning-free build and verified packages. See [release rehearsal](Updates.md#disposable-rehearsal) and [diagnostics](Troubleshooting.md). Retained broad exception handling at application, UI and worker boundaries so failures can be reported without abandoning capture. Short-lived partial reads still retry.
 
-- [ ] Verify GitHub-hosted jobs after an authorized push, including the manual desktop job. Rehearse the production feed only with an approved release.
+- [x] Verified [push checks](https://github.com/byronburdette/re4r-save-manager/actions/runs/52218522945) and [manual desktop checks](https://github.com/byronburdette/re4r-save-manager/actions/runs/52218738031) on GitHub-hosted Windows.
+- [ ] Rehearse the production feed only with an approved release.
 - [ ] Obtain approval for public screenshots and discuss licensing before adding either. Keep the native-art preview private.
 - [ ] Plan xUnit v3 migration separately and preserve the scenario host.
 

@@ -97,8 +97,12 @@ static partial class ScenarioWindow
                         await Task.Delay(50);
                     Require(store.List().Any(x => x.Slot == 18 && x.Sha == SaveFiles.Hash(bytes)), "hidden capture");
                     w.notification.trayMenu!.Items[4].PerformClick();
-                    await Task.Delay(250);
-                    Require(w.IsVisible && w.WindowState != WindowState.Minimized && w.SettingsPopup.IsOpen, "tray settings");
+                    // The tray command posts to the dispatcher. Wait for the actual popup layout.
+                    for (int i = 0; i < 60 && (!w.SettingsPopup.IsOpen || !w.StorageButton.IsVisible); i++)
+                        await Task.Delay(50);
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                    Require(w.IsVisible && w.WindowState != WindowState.Minimized && w.SettingsPopup.IsOpen,
+                        $"tray settings (visible={w.IsVisible}, state={w.WindowState}, open={w.SettingsPopup.IsOpen})");
                     Require(w.RestartUpdate.IsVisible && w.ApplyUpdate.IsVisible && w.StorageButton.IsVisible, "settings actions");
                     var popup = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetParent(System.Windows.Media.VisualTreeHelper.GetParent(w.SettingsContent));
                     var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)popup.ActualWidth, (int)popup.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);

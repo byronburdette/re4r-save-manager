@@ -17,6 +17,8 @@ dotnet restore src/RE4RSaveManager -r win-x64 -p:PublishSingleFile=true -p:SelfC
 dotnet restore RE4RSaveManager.slnx --force-evaluate
 ~~~
 
+Dependabot groups available SQLite library and provider version updates for review. A proposal can still omit the test or single-file publish lock. If locked restore reports NU1004, inspect the dependency changes, refresh the locks above in an isolated branch and rerun locked restore, the full test suite and package verification. Keep strict checking enabled.
+
 ## Runtime
 
 Program disables Velopack’s default automatic application on startup. The first instance starts capture and requests a stable release check. Existing downloaded updates take priority. Reopening from the tray only activates the window. Check for updates runs on demand, with no timer. An unavailable feed must leave capture working.
@@ -56,7 +58,7 @@ Exit through the tray, close the game and preserve a verified export and any rec
 
 The pinned .NET 11 SDK and Windows Desktop runtime passed local checks. Microsoft lists .NET 11 support through November 14, 2028. Review the [support table](https://dotnet.microsoft.com/en-us/download/dotnet) and current patches before shipping. The app uses [Microsoft.Data.Sqlite.Core with an explicit provider](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/custom-versions) and [Windows SQLite](https://learn.microsoft.com/en-us/windows/apps/develop/data-access/sqlite-data-access). Keep Windows patched and check migration, WAL backup and integrity on supported systems.
 
-Dependabot is configured for weekly NuGet and Actions reviews once merged. Review the SDK and vpk tool manually. Keep project references while duplication is minimal. The Phase 6 scan reported no known vulnerable direct or transitive packages. The legacy xUnit 2 package needs a separate v3 migration with the custom STA entry point verified. Evaluate SQLite, test SDK and runner major upgrades independently. Align Velopack tool and library versions.
+Dependabot checks NuGet and GitHub Actions monthly. Routine minor and patch updates for NuGet are grouped. Major changes outside the SQLite group stay separate. Repository security alerts are enabled separately. Review the SDK and vpk tool manually. Keep project references while duplication is minimal. The Phase 6 scan reported no known vulnerable direct or transitive packages. The legacy xUnit 2 package needs a separate v3 migration with the custom STA entry point verified. Evaluate SQLite, test SDK and runner major upgrades independently. Align Velopack tool and library versions.
 
 ## Automation costs
 
