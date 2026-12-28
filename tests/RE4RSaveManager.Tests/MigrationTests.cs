@@ -14,7 +14,7 @@ public class MigrationTests : IDisposable
     {
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
         storage = Settings.Defaults(workspace.Root, new Paths(workspace.Root, workspace.Root)).Storage;
-        Bootstrap.Create(workspace.Root, workspace.Root, SyntheticArchive.Seed);
+        Bootstrap.Create(workspace.Root, SyntheticArchive.Seed);
     }
 
     static long Scalar(SqliteConnection db, string sql)

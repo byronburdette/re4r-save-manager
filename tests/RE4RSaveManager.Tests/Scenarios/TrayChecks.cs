@@ -48,7 +48,7 @@ static partial class ScenarioWindow
         var paths = new Paths(Path.Combine(root, "saves"), Path.Combine(root, "framework"));
         foreach (var p in new[] { paths.Saves, Path.Combine(paths.Framework, "autorun"), Path.Combine(paths.Framework, "data") })
             Directory.CreateDirectory(p);
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         var settings = Settings.Defaults(root, paths) with
         {
             StartHidden = true,

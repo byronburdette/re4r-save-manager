@@ -12,7 +12,7 @@ static partial class ScenarioWindow
             Directory.CreateDirectory(Path.Combine(root, "framework")).FullName);
         Directory.CreateDirectory(Path.Combine(paths.Framework, "data"));
         Directory.CreateDirectory(Path.Combine(paths.Framework, "autorun"));
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         var app = App.CreateApplication();
         app.ShutdownMode = ShutdownMode.OnMainWindowClose;
         var next = Path.Combine(root, "new");

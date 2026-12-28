@@ -11,7 +11,7 @@ static partial class ScenarioWindow
         var paths = new Paths(Directory.CreateDirectory(Path.Combine(root, "game")).FullName,
             Directory.CreateDirectory(Path.Combine(root, "framework")).FullName);
         Directory.CreateDirectory(Path.Combine(paths.Framework, "data"));
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         var app = App.CreateApplication();
         app.ShutdownMode = ShutdownMode.OnMainWindowClose;
         using var store = new ArchiveStore(root, paths);

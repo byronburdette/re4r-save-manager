@@ -4,6 +4,37 @@ namespace RE4RSaveManager.Tests;
 
 public class ThumbnailTests
 {
+    [Fact]
+    public void NewLibraryContainsAllNativeImagesInOriginalOrder()
+    {
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+        using var workspace = new TestWorkspace();
+        Bootstrap.Create(workspace.Root);
+        using var store = new ArchiveStore(workspace.Root, new Paths(workspace.Root, workspace.Root));
+        var bytes = Enumerable.Range(0, 32).SelectMany(store.Picture).ToArray();
+        Assert.Equal("C618597C63DECB37EC88BF898A835A210B6DBFC0EDBD416D5C4D86C3F2B8A5EF", SaveFiles.Hash(bytes));
+    }
+
+    [Fact]
+    public void ExistingLibraryFillsOnlyMissingImagesAndSkipsRepeatWrites()
+    {
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+        using var workspace = new TestWorkspace();
+        Bootstrap.Create(workspace.Root, SyntheticArchive.Seed);
+        using var store = new ArchiveStore(workspace.Root, new Paths(workspace.Root, workspace.Root));
+        var saves = store.List().Select(s => s.Sha).ToArray();
+        byte[] prior = [1, 2, 3];
+        store.Exec("INSERT INTO pictures VALUES(5,$0,$1)", prior, SaveFiles.Hash(prior));
+        Bootstrap.EnsureThumbnails(store.db);
+        Assert.Equal(prior, store.Picture(5));
+        Assert.All(Enumerable.Range(0, 32), index => Assert.NotEmpty(store.Picture(index)));
+        Assert.Equal(saves, store.List().Select(s => s.Sha));
+        using var changes = store.Cmd("SELECT total_changes()");
+        var before = changes.ExecuteScalar();
+        Bootstrap.EnsureThumbnails(store.db);
+        Assert.Equal(before, changes.ExecuteScalar());
+    }
+
     // Independent reference from native menu measurements and chapter settings.
     // Indices are progress values, not the number of times the player saved.
     static readonly Dictionary<int, int[]> Expected = new()

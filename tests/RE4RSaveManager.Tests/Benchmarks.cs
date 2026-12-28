@@ -14,7 +14,7 @@ static class Benchmarks
         var paths = new Paths(Directory.CreateDirectory(Path.Combine(root, "game")).FullName,
             Directory.CreateDirectory(Path.Combine(root, "framework")).FullName);
         Directory.CreateDirectory(Path.Combine(paths.Framework, "data"));
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         if (profile is "monitor" or "fast")
         {
             using var archive = new ArchiveStore(root, paths);

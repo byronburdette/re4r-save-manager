@@ -16,7 +16,7 @@ public class MetadataTests : IDisposable
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
         var root = workspace.Root;
         Directory.CreateDirectory(Path.Combine(root, "data"));
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         store = new ArchiveStore(root, new Paths(root, root));
         sample = store.List().First();
     }

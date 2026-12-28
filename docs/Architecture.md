@@ -52,6 +52,8 @@ The first managed schema uses SQLite application ID `0x52453452` and user versio
 
 A legacy upgrade first creates a standalone recovery copy in the configured library backup directory. It checks SQLite integrity, foreign key relationships and the hashes of all saves and pictures. The migration takes a write transaction, checks that no other connection committed a change since the backup started, then applies the schema and identity together. Interrupted transactions can be retried. The backup is retained. An ordinary launch of an already versioned library skips the backup and schema writes.
 
+The executable embeds 32 Main Story PNGs by native pattern index. Bootstrap inserts them into new libraries before publishing the database. After restore recovery, startup checks the existing indices and fills gaps in one transaction. Complete sets require no writes. Existing images retain their stored hashes and normal verification.
+
 ## Tests
 
 [DesktopTests](../tests/RE4RSaveManager.Tests/DesktopTests.cs) launches one process per scenario because WPF allows one application instance per application domain. The test host uses the production window against generated files. The archive scenario includes the gallery, annotations, restoration, recycling, export, monitoring and corruption checks. Other scenarios cover startup metadata, tray interaction, shutdown during writes and storage restart. The restart scenario simulates pending recovery, cancelled closure, a conflicting destination, resumed capture and a verified copy with a pending draft. It uses a callback in place of launching another executable. Focused tests cover lineage, edit state and slot protection.

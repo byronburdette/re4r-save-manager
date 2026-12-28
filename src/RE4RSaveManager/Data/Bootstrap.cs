@@ -5,7 +5,7 @@ namespace RE4RSaveManager;
 
 static class Bootstrap
 {
-    public static void Create(string app, string root, Action<SqliteCommand>? seed = null)
+    public static void Create(string root, Action<SqliteCommand>? seed = null)
     {
         var target = Path.Combine(root, "Library.sqlite");
         if (File.Exists(target))
@@ -17,30 +17,47 @@ static class Bootstrap
             {
                 db.Open();
                 DatabaseMigrator.Initialize(db);
-                using var cmd = db.CreateCommand();
-                if (seed != null)
-                {
-                    seed(cmd);
-                }
+                if (seed == null)
+                    EnsureThumbnails(db);
                 else
                 {
-                    for (int i = 0; i < 32; i++)
-                    {
-                        var path = Path.Combine(app, "Pictures", $"{i:00}.png");
-                        if (!File.Exists(path))
-                            continue;
-                        var png = File.ReadAllBytes(path);
-                        cmd.Parameters.Clear();
-                        cmd.CommandText = "INSERT INTO pictures VALUES($i,$png,$sha)";
-                        cmd.Parameters.AddWithValue("$i", i);
-                        cmd.Parameters.AddWithValue("$png", png);
-                        cmd.Parameters.AddWithValue("$sha", SaveFiles.Hash(png));
-                        cmd.ExecuteNonQuery();
-                    }
+                    using var cmd = db.CreateCommand();
+                    seed(cmd);
                 }
             }
             File.Move(temp, target);
         }
         finally { File.Delete(temp); }
+    }
+
+    // Older libraries may have imported only part of the native set.
+    internal static void EnsureThumbnails(SqliteConnection db)
+    {
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT pattern FROM pictures WHERE pattern BETWEEN 0 AND 31";
+        var missing = Enumerable.Range(0, 32).ToHashSet();
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read())
+                missing.Remove(reader.GetInt32(0));
+        if (missing.Count == 0)
+            return;
+
+        using var tx = db.BeginTransaction();
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT INTO pictures(pattern,png,sha) VALUES($i,$png,$sha) ON CONFLICT(pattern) DO NOTHING";
+        foreach (int index in missing)
+        {
+            using var image = typeof(Bootstrap).Assembly.GetManifestResourceStream($"Thumbnails.{index:00}.png")
+                ?? throw new InvalidDataException($"Missing bundled thumbnail {index:00}.");
+            using var buffer = new MemoryStream();
+            image.CopyTo(buffer);
+            byte[] png = buffer.ToArray();
+            cmd.Parameters.Clear();
+            cmd.Parameters.AddWithValue("$i", index);
+            cmd.Parameters.AddWithValue("$png", png);
+            cmd.Parameters.AddWithValue("$sha", SaveFiles.Hash(png));
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
     }
 }

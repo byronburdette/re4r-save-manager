@@ -22,7 +22,7 @@ public class RestoreTests
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         using var store = new ArchiveStore(root, new Paths(root, Path.Combine(root, "framework")));
         var incoming = store.List().First();
         var target = store.Name(incoming.Slot);
@@ -45,7 +45,7 @@ public class RestoreTests
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         using var store = new ArchiveStore(root, new Paths(root, root));
         var sample = store.List().First();
         var when = DateTime.UtcNow.AddMinutes(-1).Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond;
@@ -79,7 +79,7 @@ public class RestoreTests
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
         var saves = Directory.CreateDirectory(Path.Combine(root, "saves")).FullName;
-        Bootstrap.Create(root, root);
+        Bootstrap.Create(root);
         using var store = new ArchiveStore(root, new Paths(saves, Path.Combine(root, "framework")));
         SaveFiles.Write(store.Name(0), Buffer(1));
         SaveFiles.Write(store.Name(1), Buffer(2));
@@ -105,7 +105,7 @@ public class RestoreTests
         using var workspace = new TestWorkspace();
         var root = workspace.Root;
         var paths = new Paths(Directory.CreateDirectory(Path.Combine(root, "saves")).FullName, Path.Combine(root, "framework"));
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         using var source = new ArchiveStore(root, paths);
         source.Preferences.Save(source.Preferences.Current with
         {

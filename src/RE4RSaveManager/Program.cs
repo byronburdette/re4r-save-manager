@@ -63,6 +63,7 @@ static class Program
             lib.Restores.RecoverRestore();
         }
         catch (Exception ex) { Diagnostics.Current?.Record(Operation.Recovery, ex); MessageBox.Show(ex.Message, "Restore recovery"); }
+        Bootstrap.EnsureThumbnails(lib.db);
         lib.Capture.Scan(true);
 
         var window = new MainWindow(lib);
@@ -91,7 +92,7 @@ static class Program
         if (!File.Exists(Path.Combine(chosen.Database, "Library.sqlite")))
         {
             BackupService.RequireNewDatabase(chosen.Database);
-            Bootstrap.Create(root, chosen.Database);
+            Bootstrap.Create(chosen.Database);
         }
         var settings = new Settings(chosen);
         settings.Save(root);

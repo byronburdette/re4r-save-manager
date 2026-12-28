@@ -10,7 +10,7 @@ To distribute an approved release, publish the portable ZIP, releases.win.json a
 
 ### Release notes
 
-Lead with changes players will notice and any migration or backup steps. Link the [portable Windows ZIP](https://github.com/byronburdette/re4r-save-manager/releases/latest/download/RE4RSaveManager-win-Portable.zip) for the latest release. Use a tag-specific download link in historical notes. Include its SHA-256 hash, the signing status, the runtime requirement and a link to setup for that version. Identify the full package and JSON index as updater files. Keep private saves, thumbnail sets and development fixtures out of releases.
+Lead with changes players will notice and any migration or backup steps. Link the [portable Windows ZIP](https://github.com/byronburdette/re4r-save-manager/releases/latest/download/RE4RSaveManager-win-Portable.zip) for the latest release. Use a tag-specific download link in historical notes. Include its SHA-256 hash, the signing status, the runtime requirement and a link to setup for that version. Identify the full package and JSON index as updater files. The executable includes the 32 Main Story thumbnails. Keep private saves, source atlases and development fixtures out of releases.
 
 ## Dependency changes
 

@@ -7,11 +7,11 @@ Return to an earlier fight, puzzle or cutscene in **Resident Evil 4 Remake**. Sa
 
 **[Download for Windows x64 · Portable ZIP](https://github.com/byronburdette/re4r-save-manager/releases/latest/download/RE4RSaveManager-win-Portable.zip)** · [Setup](#installation-and-storage) · [User guide](docs/Guide.md) · [Troubleshooting](docs/Troubleshooting.md)
 
-Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework and thumbnail artwork supplied separately
+Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework installed separately
 
 ![Grid of six Main Story saves with native thumbnails and the selected Gorge save’s notes](docs/images/gallery.png)
 
-*The screenshots use a sample library with fictional saves and the game's native menu thumbnails. The download excludes the thumbnail set.*
+*The screenshots show fictional saves with the game's native menu thumbnails.*
 
 ## What you can do
 
@@ -25,9 +25,8 @@ Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework and thum
 
 1. Install the Windows x64 **Desktop Runtime** from [Microsoft’s .NET 11 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/11.0). Install [REFramework for RE4](https://github.com/praydog/REFramework/releases) separately. Run the game once, then close it.
 2. Extract the portable ZIP into a writable folder such as `D:\RE4R Save Manager\App`. Keep its contents together. The current Windows build is unsigned.
-3. **For native previews**, place your own 32 Main Story thumbnail PNGs in `Data\Pictures` beside the `App` folder **before creating your library**. Name them `00.png` through `31.png` by game image index. Without them you can still archive saves. A library export already contains its stored pictures.
-4. Run the top-level `RE4RSaveManager.exe`. Select your Steam `win64_save` and `reframework` folders and confirm the database and backup locations. [Storage and migration details](docs/Guide.md#installation-and-storage)
-5. [Connect the game](#connect-the-game), then leave the manager running while you play. Look for **Watching saves**.
+3. Run the top-level `RE4RSaveManager.exe`. Select your Steam `win64_save` and `reframework` folders and confirm the database and backup locations. [Storage and migration details](docs/Guide.md#installation-and-storage)
+4. [Connect the game](#connect-the-game), then leave the manager running while you play. Look for **Watching saves**.
 
 ## Connect the game
 
@@ -69,7 +68,7 @@ Yes, in the [tested single-PC workflow](docs/SteamCloud.md). Let Steam finish sy
 
 **Do I need REFramework?**
 
-Setup requires a `reframework` folder containing `autorun` and `data`. After setup, file capture works even when the Lua observer is disabled. The observer supplies menu details, campaign identity and matching corrections for restored saves. It identifies thumbnail indices. The picture files come from your library.
+Setup requires a `reframework` folder containing `autorun` and `data`. After setup, file capture works even when the Lua observer is disabled. The observer supplies menu details, campaign identity and matching corrections for restored saves. It identifies thumbnail indices. The manager includes all 32 native Main Story thumbnails and automatically fills missing pictures in older libraries.
 
 **Can I recover a save I already overwrote?**
 
@@ -102,6 +101,6 @@ Run tools/Test-Lua.ps1 with PowerShell 7 and the Visual C++ x64 build tools. It 
 
 Original code and documentation are available under the [MIT License](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.txt) for dependencies and their terms.
 
-This unofficial utility is independent of Capcom. Resident Evil and its artwork belong to their respective rights holders. The MIT license does not cover the character artwork in the icons or the native game images visible in the screenshots.
+This unofficial utility is independent of Capcom. Resident Evil and its artwork belong to their respective rights holders. The MIT license does not cover the character artwork in the icons or the game thumbnails bundled with the app and shown in the screenshots.
 
 Thanks to the [REFramework](https://github.com/praydog/REFramework) project for the Lua integration, [WPF UI](https://github.com/lepoco/wpfui) for the desktop controls and [Velopack](https://github.com/velopack/velopack) for portable updates.

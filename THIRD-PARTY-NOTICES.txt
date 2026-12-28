@@ -2,8 +2,8 @@ RE4R Save Manager | Third-party notices
 
 The project MIT license covers original code and documentation. Third-party
 software and artwork retain their own terms. Resident Evil, game artwork,
-the character artwork used in the application icons and the thumbnail images
-visible in documentation belong to their respective rights holders. No rights
+the character artwork used in the application icons and the native thumbnail
+images in the app and documentation belong to their respective owners. No rights
 to those assets are granted under the project license. This independent
 utility is not affiliated with or endorsed by Capcom.
 

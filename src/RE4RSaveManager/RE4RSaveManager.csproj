@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets/Icons/*.ico" />
+    <EmbeddedResource Include="Assets/Thumbnails/*.png" LogicalName="Thumbnails.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Data/schema.sql" LogicalName="Schema.sql" />
     <EmbeddedResource Include="Integration/REFramework/Observer.lua" LogicalName="Observer.lua" />
   </ItemGroup>

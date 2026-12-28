@@ -11,7 +11,7 @@ static partial class Checks
         foreach (var p in new[] { paths.Saves, Path.Combine(paths.Framework, "autorun"), Path.Combine(paths.Framework, "data") })
             Directory.CreateDirectory(p);
 
-        Bootstrap.Create(root, root, SyntheticArchive.Seed);
+        Bootstrap.Create(root, SyntheticArchive.Seed);
         using var lib = new ArchiveStore(root, paths);
         static void Check(bool value,
             [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(value))] string? expression = null,

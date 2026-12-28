@@ -11,6 +11,8 @@
 !/tests/**/*.cs
 !/tests/**/*.csproj
 !/src/RE4RSaveManager/Assets/Icons/*.ico
+!/src/RE4RSaveManager/Assets/Thumbnails/[0-2][0-9].png
+!/src/RE4RSaveManager/Assets/Thumbnails/3[01].png
 !/src/RE4RSaveManager/Integration/REFramework/Observer.lua
 !/src/RE4RSaveManager/Data/schema.sql
 **/bin/

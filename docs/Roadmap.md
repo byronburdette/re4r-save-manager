@@ -68,7 +68,7 @@ Local verification passed with 53 non-desktop tests, six desktop scenarios, 5,50
 
 - [x] Verified [push checks](https://github.com/byronburdette/re4r-save-manager/actions/runs/52218522945) and [manual desktop checks](https://github.com/byronburdette/re4r-save-manager/actions/runs/52218738031) on GitHub-hosted Windows.
 - [x] Verified the [live GitHub update](Updates.md#live-update-verification) from 1.1.0 to 1.1.1. Startup discovery, background download and user-initiated restart succeeded. The installed executable matched the release and the library and settings were preserved.
-- [x] Prepare the MIT license, third-party notices and public documentation with native thumbnails in sample-library views. Verified the local portable ZIP and update package include matching notices. The sample data is fictional. Keep the original private preview and standalone artwork out of Git.
+- [x] Prepare the MIT license, third-party notices and public documentation with native thumbnails in sample-library views. Verified the local portable ZIP and update package include matching notices. The sample data is fictional. Keep the original private preview out of Git.
 - [x] Published the owner-approved screenshots, description, eight topics and custom social preview. GitHub detected MIT and [Windows checks passed](https://github.com/byronburdette/re4r-save-manager/actions/runs/52337415549).
 - [ ] Plan xUnit v3 migration separately and preserve the scenario host.
 
