@@ -141,13 +141,19 @@ public partial class MainWindow
     {
         ShowObserver();
         BinHeader();
-        all = lib.List(inBin).Select(e => new SaveCardViewModel(e, thumbnails.Photo(e.Pattern), lib.Live(e))).ToList();
+        var previous = all.ToDictionary(c => c.Save.Id);
+        all = lib.List(inBin, id => previous.GetValueOrDefault(id)?.Save).Select(e =>
+        {
+            bool live = lib.Live(e);
+            return previous.TryGetValue(e.Id, out var card) && card.Live == live && card.Save == e
+                ? card : new SaveCardViewModel(e, thumbnails.Photo(e.Pattern), live);
+        }).ToList();
         rebuilding = true;
         try
         {
             Options(ChapterBox, "All chapters", all.OrderBy(c => c.ChapterNo).Select(c => c.ChapterLabel));
-            Options(LocationBox, "All locations", all.Select(c => c.Location).Order());
-            Options(ModeBox, "All difficulties", all.Select(c => c.Mode).Order());
+            Options(LocationBox, "All locations", all.Select(c => c.Location).Distinct().Order());
+            Options(ModeBox, "All difficulties", all.Select(c => c.Mode).Distinct().Order());
             Options(RunBox, "All playthroughs", all.OrderBy(c => c.Run).Select(c => c.RunLabel));
             Options(TagBox, "All tags", all.SelectMany(c => c.Labels).Order(StringComparer.OrdinalIgnoreCase));
             Options(SlotBox, "All slots", all.OrderBy(c => c.Save.Slot).Select(c => c.Save.SlotName));
@@ -245,13 +251,13 @@ public partial class MainWindow
         Restore.Icon = new Wpf.Ui.Controls.SymbolIcon(inBin ? Wpf.Ui.Controls.SymbolRegular.ArrowUndo24 : card.Live ? Wpf.Ui.Controls.SymbolRegular.Checkmark24 : e1.Slot == 0 ? Wpf.Ui.Controls.SymbolRegular.LockClosed24 : Wpf.Ui.Controls.SymbolRegular.ArrowDownload24);
         if (inBin)
         {
-            Restore.IsEnabled = true;
+            Restore.IsEnabled = copy == null;
             Restore.Content = "Recover";
             Hint.Visibility = Visibility.Visible;
             Hint.Text = "Recover returns this version to the archive. Game files stay unchanged.";
             return;
         }
-        Restore.IsEnabled = !card.Live && e1.Slot > 0;
+        Restore.IsEnabled = copy == null && !card.Live && e1.Slot > 0;
         Restore.Content = card.Live ? "Current version" : e1.Slot == 0 ? "Autosave • archive only" : "Restore to " + e1.SlotName;
         Hint.Visibility = card.Live || e1.Slot == 0 ? Visibility.Collapsed : Visibility.Visible;
         Hint.Text = "Close RE4R and let Steam finish syncing before restoring.";
@@ -259,7 +265,8 @@ public partial class MainWindow
     void ShowStatus()
     {
         string issue = monitor?.Status ?? "";
-        Status.Text = issue == "" ? "●  Watching saves" : issue;
+        string state = issue == "" ? "●  Watching saves" : issue;
+        Status.Text = copy == null ? state : (exitAfterCopy ? "Exiting after copy • " : "") + copyStatus + "   /   " + state;
         UpdateTray(issue);
     }
 }

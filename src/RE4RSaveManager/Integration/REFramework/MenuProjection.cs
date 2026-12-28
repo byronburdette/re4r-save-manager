@@ -15,7 +15,7 @@ static class MenuProjection
         };
     }
 
-    internal static List<Entry> Apply(List<Entry> rows)
+    internal static List<Entry> Apply(List<Entry> rows, Func<long, Entry?>? prior)
     {
         // Older libraries may have fields but no stored thumbnail.
         for (int i = 0; i < rows.Count; i++)
@@ -23,7 +23,10 @@ static class MenuProjection
             var e = rows[i];
             if (e.Fields == "")
                 continue;
-            if (ParseFields(e.Fields, e.Slot, out _) is not MenuRow parsed)
+            // Reuse only the parsed native data. Display evidence depends on the entire new result.
+            var old = prior?.Invoke(e.Id);
+            var menu = old?.Slot == e.Slot && old.Fields == e.Fields ? old.Menu : null;
+            if ((menu ?? ParseFields(e.Fields, e.Slot, out _)) is not MenuRow parsed)
             {
                 rows[i] = e with
                 {

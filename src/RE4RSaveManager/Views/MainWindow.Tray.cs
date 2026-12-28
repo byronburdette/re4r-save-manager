@@ -60,7 +60,7 @@ public partial class MainWindow
     }
     internal void StartCapture()
     {
-        monitor ??= new SaveMonitor(lib);
+        monitor ??= new SaveMonitor(lib, () => observer.GameActive);
         AdjustTimer();
         timer.Start();
     }
@@ -108,6 +108,12 @@ public partial class MainWindow
         if (exiting || notification.tray == null || !preferences.CloseToTray)
         {
             exiting = true;
+            if (copy != null)
+            {
+                e.Cancel = true;
+                exitAfterCopy = true;
+                ShowStatus();
+            }
             return;
         }
         e.Cancel = true;

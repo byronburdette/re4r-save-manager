@@ -8,7 +8,7 @@ Settings lets you turn off Close to system tray. Start with Windows and Start mi
 
 Exit stops capture after a short grace period and one last scan. The manager waits at least 750 ms and extends the grace period to three seconds for ongoing writes or capture issues, then waits for its worker to finish. A forced termination, a prolonged file lock or an overwrite before the next launch can still leave a version uncaptured.
 
-A background thread listens for file changes independently of the window, checks the configured save folder roughly every 100 ms and periodically rechecks file contents. It reads changed files twice and validates the header and observed PC block size. A failed slot is retried independently. The status line reports capture issues. This does not prove a file will load. It cannot recover a save overwritten before capture or while closed. No waiting or confirmation is required when you save in RE4R. The watcher records distinct file contents per slot.
+A background thread listens for file changes independently of the window, checks the configured save folder roughly every 100 ms during play (once per second when idle with RE4R closed) and periodically rechecks file contents. It reads changed files twice and validates the header and observed PC block size. A failed slot is retried independently. The status line reports capture issues. This does not prove a file will load. It cannot recover a save overwritten before capture or while closed. No waiting or confirmation is required when you save in RE4R. The watcher records distinct file contents per slot.
 
 ## Build and test on Windows
 
@@ -97,6 +97,8 @@ We tested whether changing the filename could move a save to another slot on the
 The second test ruled out the original file taking precedence over the copy. The filename alone cannot reliably assign a destination slot. The manager preserves the archived bytes and uses the original slot for both file replacement and menu correction. Changing a menu label cannot redirect which save the game loads.
 
 ## Create Full Backup
+
+Both backup buttons run in the background. The bottom status line shows progress. You can keep browsing and capture continues. An export contains a single SQLite snapshot. Saves or edits made while verification is underway will appear in the next export. Restore, storage changes, another copy and update restarts wait until the operation finishes. Exiting normally lets the copy finish before closing.
 
 Close RE4R and click Create Full Backup to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder in the configured game backup folder. Previous backups are kept. Use Export library separately to preserve your SQLite history and labels.
 

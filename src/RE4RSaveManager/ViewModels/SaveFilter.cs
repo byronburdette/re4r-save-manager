@@ -6,11 +6,17 @@ sealed record SaveFilter(string Query = "", string? Campaign = null, string? Lin
     public List<SaveCardViewModel> Apply(IEnumerable<SaveCardViewModel> all)
     {
         var tokens = Query.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        static bool Match(string? filter, string value) => filter == null || filter == value;
-        var cards = all.Where(c => (Campaign == null || Campaign == c.Save.Campaign) && (Lineage == null || Lineage == c.Save.Origin) && (!Favorites || c.Save.Star) && Match(Chapter, c.ChapterLabel) && Match(Location, c.Location)
-          && Match(Mode, c.Mode) && Match(Run, c.RunLabel) && Match(Slot, c.Save.SlotName)
-          && (Tag == null || c.Labels.Contains(Tag, StringComparer.OrdinalIgnoreCase))
-          && tokens.All(q => c.Search.Contains(q, StringComparison.OrdinalIgnoreCase)));
+        var cards = all.Where(c =>
+            (Campaign == null || Campaign == c.Save.Campaign) &&
+            (Lineage == null || Lineage == c.Save.Origin) &&
+            (!Favorites || c.Save.Star) &&
+            (Chapter == null || Chapter == c.ChapterLabel) &&
+            (Location == null || Location == c.Location) &&
+            (Mode == null || Mode == c.Mode) &&
+            (Run == null || Run == c.RunLabel) &&
+            (Slot == null || Slot == c.Save.SlotName) &&
+            (Tag == null || c.Labels.Contains(Tag, StringComparer.OrdinalIgnoreCase)) &&
+            (tokens.Length == 0 || tokens.All(q => c.Search.Contains(q, StringComparison.OrdinalIgnoreCase))));
         return (Sort switch
         {
             1 => cards.OrderBy(c => c.Save.Stamp).ThenBy(c => c.Save.Id),

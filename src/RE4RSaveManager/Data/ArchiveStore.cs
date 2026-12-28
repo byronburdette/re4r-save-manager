@@ -67,7 +67,7 @@ sealed class ArchiveStore : IDisposable
         }
         tx.Commit();
     }
-    public List<Entry> List(bool bin = false)
+    public List<Entry> List(bool bin = false, Func<long, Entry?>? prior = null)
     {
         const string query = """
             SELECT id,slot,sha,stamp,detail,fields,pattern,source,label,star,tags,notes,
@@ -100,7 +100,7 @@ sealed class ArchiveStore : IDisposable
                 MenuProjection.WithLoadedFacts(entry, r.GetInt32(16), r.GetInt32(17), r.GetInt32(18)));
         }
         r.Close();
-        return MenuProjection.Apply(rows);
+        return MenuProjection.Apply(rows, prior);
     }
     public byte[] Picture(int n)
     {

@@ -7,14 +7,22 @@ static class ScenarioHost
     [STAThread]
     static int Main(string[] args)
     {
-        if (args is not [("restart" or "tray" or "hidden" or "archive" or "load"), var id])
-            return 2;
         try
         {
+            if (args is ["benchmark", var profile])
+            {
+                SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+                using var workspace = new TestWorkspace();
+                return Benchmarks.Run(workspace.Root, profile);
+            }
+            if (args is not [("copy" or "restart" or "tray" or "hidden" or "archive" or "load"), var id])
+                return 2;
             var root = TestWorkspace.Location(id);
             if (!Directory.Exists(root) || Directory.EnumerateFileSystemEntries(root).Any())
                 return 2;
             SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+            if (args[0] == "copy")
+                return ScenarioWindow.CopyChecks(root);
             if (args[0] == "restart")
                 return ScenarioWindow.RestartChecks(root);
             if (args[0] is "tray" or "hidden")

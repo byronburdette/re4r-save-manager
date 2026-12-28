@@ -10,6 +10,7 @@ public partial class MainWindow
 
     internal void RequestRestart(Action restart, Storage? next = null)
     {
+        RequireIdleCopy();
         SaveFiles.Closed();
         lib.Restores.RequireResolved();
         Commit();
@@ -74,7 +75,12 @@ public partial class MainWindow
         finally
         {
             try { observer.Dispose(); }
-            finally { StopCapture(); }
+            finally
+            {
+                // Exceptional shutdown may bypass Closing. The worker never waits for WPF.
+                try { copy?.GetAwaiter().GetResult(); }
+                finally { StopCapture(); }
+            }
         }
     }
 }

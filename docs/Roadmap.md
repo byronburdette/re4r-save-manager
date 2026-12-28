@@ -47,9 +47,12 @@ Phase 4 verification used a locked restore, clean Release build and 55 passing t
 
 ## Phase 5. Performance (5)
 
-- [ ] Benchmark synthetic libraries of 100, 1,000, 5,000 and 10,000 saves. Record startup, refresh, filtering, scroll latency and memory. Evaluate incremental refresh, caching or SQL filtering only where measurements justify it.
-- [ ] Move long backups and exports off the dispatcher with safe connection ownership, progress and conflict protection. Test capture during export, errors and shutdown.
-- [ ] Measure idle CPU and file activity with the game closed and during play. Evaluate adaptive polling while retaining notifications, rescans and rapid overwrite coverage.
+- [x] Benchmark synthetic libraries of 100, 1,000, 5,000 and 10,000 saves. Record startup, refresh, filtering, scroll latency and memory. Evaluate incremental refresh, caching or SQL filtering only where measurements justify it.
+- [x] Move long backups and exports off the dispatcher with safe connection ownership, progress and conflict protection. Test capture during export, errors and shutdown.
+- [x] Measure game-closed and synthetic active monitoring. Evaluate adaptive polling while retaining notifications, rescans and rapid overwrite coverage.
+- [ ] Measure CPU and file activity during a real gameplay session with the revised build. Obtain permission before a live check.
+
+See [performance measurements](Performance.md). Locked restore and Release build succeeded with 56 tests passing including a sixth WPF scenario for concurrent capture, snapshot isolation, copy conflicts, failure recovery and deferred exit. No live game or installation changes.
 
 ## Phase 6. Release quality and documentation (6–12)
 

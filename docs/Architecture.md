@@ -22,6 +22,12 @@ The desktop and capture worker open separate SQLite connections. `SaveMonitor` u
 
 A slot and content hash identify a version. SQLite holds the bytes and metadata. The game sees just the active version. The restore and recycle services check the live files again before acting. A visible list position or an old UI badge cannot authorize a write.
 
+### Background copies and polling
+
+The backup buttons commit the current draft and pass immutable storage paths to a worker. Library export opens its own read-only connection, uses SQLite backup, verifies the private staged copy and publishes it without overwriting an existing file. The game folder backup requires RE4R closed before and after copying. The UI samples progress on its existing timer. Normal exit defers closing until completion. Exceptional shutdown joins only the background task, which never waits for WPF. Storage migration still runs exclusively during restart with capture stopped.
+
+The existing process check in ObserverSession supplies the game state. Start in fast mode and stay fast on errors, during play or for two seconds after file activity. Idle polling checks slots and reports once per second. File notifications wake the worker immediately. A transition back to fast mode forces both checks, and full content checks still run every 30 seconds and at exit.
+
 ### Desktop lifetime
 
 `Program.RunDesktop` scopes the activation event, named mutex and UI connection. A second launch signals the existing instance. First-run setup uses the storage dialog. The old undocumented `--init` switch had no repository callers and bypassed setup, so it was removed. Synthetic tests call `Bootstrap.Create` directly. Pending restore recovery precedes the initial scan.
@@ -35,6 +41,8 @@ Closing to the tray keeps the window and workers alive. Actual exit uses `MainWi
 The five editor text fields use two-way bindings. Preserve a draft by save ID when background capture refreshes the gallery. If campaign data arrives during editing, refresh the names for the new identity and retain the note, label and tags. Persist before changing selection. Failed writes must leave the draft dirty.
 
 The Recycle Bin suspends a typed filter snapshot, including campaign and origin IDs, independently of labels and counts. Restore the archive sort when saving settings from the bin. WPF handles focus, popup placement, selection events, scrolling and virtualization. Keep control references out of view models.
+
+Refresh still reads the complete metadata query. For a matching ID, slot and raw JSON, reuse the typed menu row. Recompute inferred labels across the new result before comparing entire entries and live flags to reuse unchanged cards. The previous gallery bounds the cache. See the [performance measurements](Performance.md).
 
 Keep native JSON for exact comparison and restore. Typed display values, including inferred labels and loaded facts, never constitute a restorable native row.
 

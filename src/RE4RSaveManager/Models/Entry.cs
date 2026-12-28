@@ -41,7 +41,16 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
     {
         get; init;
     }
-    public string Part(string start) => Detail.Split('\n').FirstOrDefault(x => x.StartsWith(start))?[start.Length..].Trim() ?? "";
+    public string Part(string start)
+    {
+        foreach (var range in Detail.AsSpan().Split('\n'))
+        {
+            var line = Detail.AsSpan(range);
+            if (line.StartsWith(start, StringComparison.Ordinal))
+                return line[start.Length..].Trim().ToString();
+        }
+        return "";
+    }
     public string Place => Part("Area:") is { Length: > 0 } area ? area : Detail.Contains("CHAPTER 16") ? "Chapter 16" : MatchedPlace ?? "Location pending";
     public string Title => Label.Length > 0 ? Label : Place;
     public string Chapter => Part("CHAPTER ") is { Length: > 0 } n ? "Chapter " + n : MatchedChapter ?? "";

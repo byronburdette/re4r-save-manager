@@ -51,22 +51,22 @@ public partial class MainWindow : Window
             Do(() => lib.SetFavorite(entry.Id, value));
             Star.IsChecked = Selected?.Star == true;
         }
-        Backup.Click += async (_, _) => await RunDialogAction(async () =>
+        Backup.Click += async (_, _) => await RunCopy(null);
+        Export.Click += async (_, _) =>
         {
-            var folder = lib.Backups.FullBackup();
-            if (await Prompt("Backup complete", "Verified the full save folder backup.\n\n" + folder + "\n\nOpen the backup folder?", "Open folder"))
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder) { UseShellExecute = true });
-        });
-        Export.Click += async (_, _) => await RunDialogAction(async () =>
-        {
-            var dialog = new SaveFileDialog { InitialDirectory = Directory.CreateDirectory(lib.Preferences.Current.Storage.LibraryBackups).FullName, FileName = $"RE4RSaveManager-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite", Filter = "SQLite library|*.sqlite" };
-            if (dialog.ShowDialog(this) == true)
+            try
             {
-                Commit();
-                lib.Backups.Export(dialog.FileName);
-                await Prompt("Export complete", "Verified library copy saved to " + dialog.FileName);
+                var dialog = new SaveFileDialog
+                {
+                    InitialDirectory = Directory.CreateDirectory(lib.Preferences.Current.Storage.LibraryBackups).FullName,
+                    FileName = $"RE4RSaveManager-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite",
+                    Filter = "SQLite library|*.sqlite"
+                };
+                if (dialog.ShowDialog(this) == true)
+                    await RunCopy(dialog.FileName);
             }
-        });
+            catch (Exception error) { MessageBox.Show(this, error.Message, "Export library"); }
+        };
         Install.Click += async (_, _) => await RunDialogAction(async () =>
         {
             SettingsPopup.IsOpen = false;

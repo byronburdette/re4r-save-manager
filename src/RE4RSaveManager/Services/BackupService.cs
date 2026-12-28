@@ -1,7 +1,5 @@
 using System.IO;
-using System.Diagnostics;
 using System.Security.Cryptography;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 
@@ -38,7 +36,19 @@ sealed class BackupService(ArchiveStore store)
 
     public void Export(string path) => ExportVerified(store.db, path);
 
-    internal static void ExportVerified(SqliteConnection source, string path)
+    // Worker owns its connection. Never share the window or monitor connection across threads.
+    internal static string Copy(Storage storage, string? destination, Action<string> report)
+    {
+        if (destination == null)
+            return FullBackup(storage, report);
+        if (Storage.Inside(destination, storage.Saves) || Storage.Inside(destination, storage.Framework))
+            throw new IOException("Choose a destination outside the game save and REFramework folders.");
+        using var source = DatabaseMigrator.Open(Path.Combine(storage.Database, "Library.sqlite"), SqliteOpenMode.ReadOnly);
+        ExportVerified(source, destination, report);
+        return destination;
+    }
+
+    internal static void ExportVerified(SqliteConnection source, string path, Action<string>? report = null)
     {
         if (HasDatabaseFiles(path))
             throw new IOException("Choose a new filename.");
@@ -50,7 +60,9 @@ sealed class BackupService(ArchiveStore store)
             }
             using (var copy = DatabaseMigrator.Open(temp))
             {
+                report?.Invoke("Copying library…");
                 source.BackupDatabase(copy);
+                report?.Invoke("Checking database integrity…");
                 using var c = copy.CreateCommand();
                 c.CommandText = "PRAGMA journal_mode=DELETE";
                 if ((string?)c.ExecuteScalar() != "delete")
@@ -59,11 +71,18 @@ sealed class BackupService(ArchiveStore store)
                 if ((string?)c.ExecuteScalar() != "ok")
                     throw new InvalidDataException("SQLite verification failed");
                 DatabaseMigrator.CheckRelationships(copy);
+                c.CommandText = "SELECT (SELECT count(*) FROM saves) + (SELECT count(*) FROM pictures)";
+                long total = Convert.ToInt64(c.ExecuteScalar());
+                long done = 0;
                 c.CommandText = "SELECT sha,bytes FROM saves UNION ALL SELECT sha,png FROM pictures";
                 using var r = c.ExecuteReader();
                 while (r.Read())
+                {
                     if (Hash((byte[])r[1]) != r.GetString(0))
                         throw new InvalidDataException("Backup checksum mismatch");
+                    if (++done % 64 == 0 || done == total)
+                        report?.Invoke($"Verifying library • {done:N0} of {total:N0}");
+                }
             }
             if (HasDatabaseFiles(path))
                 throw new IOException("The backup destination changed during verification.");
@@ -71,11 +90,13 @@ sealed class BackupService(ArchiveStore store)
         }
         finally { File.Delete(temp); }
     }
-    public string FullBackup()
+    public string FullBackup() => FullBackup(store.Preferences.Current.Storage, null);
+
+    static string FullBackup(Storage storage, Action<string>? report)
     {
         Closed();
-        string source = Path.GetFullPath(store.paths.Saves);
-        string parent = Path.GetFullPath(store.Preferences.Current.Storage.GameBackups);
+        string source = Path.GetFullPath(storage.Saves);
+        string parent = Path.GetFullPath(storage.GameBackups);
         if ((parent + Path.DirectorySeparatorChar).StartsWith(Path.TrimEndingDirectorySeparator(source) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Backup destination is inside the save folder.");
         string[] Inventory(string dir)
@@ -103,8 +124,10 @@ sealed class BackupService(ArchiveStore store)
         Directory.CreateDirectory(stage);
         try
         {
+            int done = 0;
             foreach (var name in files)
             {
+                report?.Invoke($"Copying game files • {++done} of {files.Length}");
                 var from = Path.Combine(source, name);
                 var to = Path.Combine(stage, name);
                 if (Directory.Exists(from))
@@ -114,8 +137,10 @@ sealed class BackupService(ArchiveStore store)
             }
             if (!files.SequenceEqual(Inventory(stage)))
                 throw new IOException("Incomplete backup.");
+            done = 0;
             foreach (var name in files)
             {
+                report?.Invoke($"Verifying game files • {++done} of {files.Length}");
                 var from = Path.Combine(source, name);
                 var to = Path.Combine(stage, name);
                 if (Directory.Exists(to))

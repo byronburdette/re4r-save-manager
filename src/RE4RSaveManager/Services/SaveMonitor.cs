@@ -11,6 +11,7 @@ internal sealed class SaveMonitor : IDisposable
 {
     readonly ArchiveStore ui;
     readonly Settings settings;
+    readonly Func<bool> gameActive;
     readonly FileSystemWatcher watcher;
     readonly Thread worker;
     readonly AutoResetEvent wake = new(false);
@@ -22,9 +23,10 @@ internal sealed class SaveMonitor : IDisposable
     int disposed;
     volatile bool rescan;
     public volatile string Status = "";
-    public SaveMonitor(ArchiveStore owner)
+    public SaveMonitor(ArchiveStore owner, Func<bool>? gameActive = null)
     {
         ui = owner;
+        this.gameActive = gameActive ?? (() => true);
         settings = owner.Preferences.Current;
         names = Enumerable.Range(0, 21).ToDictionary(i => Path.GetFileName(ui.Name(i)), StringComparer.OrdinalIgnoreCase);
         watcher = new FileSystemWatcher(ui.paths.Saves, "*.bin")
@@ -66,12 +68,18 @@ internal sealed class SaveMonitor : IDisposable
             {
                 using var store = new ArchiveStore(ui.Root, ui.paths, settings);
                 long nextScan = 0, nextFull = 0, nextFeed = 0;
-                bool changed = true;
+                bool changed = true, wasFast = true;
                 do
                 {
                     // Snapshot once so a shutdown arriving mid-pass cannot skip the final scan.
                     bool final = stopping;
                     long now = Environment.TickCount64;
+                    // Keep full cadence during play, retries and a burst of file notifications.
+                    bool fast = gameActive() || now - Interlocked.Read(ref activity) < 2000 ||
+                        !dirty.IsEmpty || store.issues.Count != 0;
+                    if (fast && !wasFast)
+                        nextScan = nextFeed = 0;
+                    wasFast = fast;
                     foreach (var slot in dirty.Keys)
                         if (dirty.TryRemove(slot, out _))
                             changed |= store.Capture.ScanSlot(slot, true);
@@ -80,14 +88,14 @@ internal sealed class SaveMonitor : IDisposable
                         bool full = rescan || now >= nextFull || final;
                         rescan = false;
                         changed |= store.Capture.Scan(full);
-                        nextScan = now + 100;
+                        nextScan = now + (fast ? 100 : 1000);
                         if (full)
                             nextFull = now + 30000;
                     }
                     if (now >= nextFeed || final)
                     {
                         changed |= store.Metadata.ProcessReports();
-                        nextFeed = now + 150;
+                        nextFeed = now + (fast ? 150 : 1000);
                     }
                     Status = store.Warning;
                     if (changed)
@@ -97,7 +105,7 @@ internal sealed class SaveMonitor : IDisposable
                     }
                     if (final)
                         break;
-                    wake.WaitOne(50);
+                    wake.WaitOne(fast ? 50 : 500);
                 } while (true);
             }
             catch (Exception e) { Status = "Capture retry • " + e.Message; if (!stopping) wake.WaitOne(250); }

@@ -15,6 +15,7 @@ internal sealed class ObserverSession(ObserverInstaller installer, string framew
     string token = "";
     DateTime since;
     bool replied;
+    internal volatile bool GameActive = true;
     internal volatile ObserverStatus Status = new(ObserverState.Starting, "Checking observer…");
 
     static long? GameStart()
@@ -41,9 +42,15 @@ internal sealed class ObserverSession(ObserverInstaller installer, string framew
             {
                 do
                 {
-                    try { Status = Poll(GameStart(), DateTime.UtcNow); }
+                    try
+                    {
+                        long? game = GameStart();
+                        GameActive = game != null;
+                        Status = Poll(game, DateTime.UtcNow);
+                    }
                     catch (Exception ex)
                     {
+                        GameActive = true;
                         Status = new(ObserverState.Error, "Observer check failed. " + ex.Message);
                     }
                 } while (await timer.WaitForNextTickAsync(stop.Token));
