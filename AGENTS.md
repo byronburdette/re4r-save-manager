@@ -12,6 +12,8 @@ Treat all database files, raw saves, Steam identifiers, machine paths, logs, ext
 
 Explain consequential steps before acting. Answer questions as questions. If a decision is needed, reach a safe stopping point, ask once and wait for the answer. Avoid stacking prompts. Describe game-closed work literally. Use “offline” only for network connectivity. Correct obvious spelling mistakes in user-facing copy. Do not infer permission to publish, change Steam settings, load gameplay or replace live saves from earlier experiments.
 
+Keep the reusable dependency cache in `.local/cache`. Put temporary test environments, verification copies, audit files and trial releases in separate task folders under `.local`. Before finishing each task, remove the temporary files you created and verify cleanup. Preserve unrelated work and the cache. If anything must remain, report its path and why.
+
 ## Design constraints
 
 - This is a Windows WPF application for finding reference saves from a long playthrough. Use WPF UI controls and CommunityToolkit.Mvvm where appropriate. Keep the existing layout and familiar shortcuts. Avoid hand-building standard controls.
