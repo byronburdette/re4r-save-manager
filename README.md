@@ -2,9 +2,9 @@
 
 Archive and restore versions of Resident Evil 4 Remake Main Story saves on Windows. See [architecture](docs/Architecture.md), [restoration](docs/SaveRestoration.md), [Steam Cloud tests](docs/SteamCloud.md) and [REFramework](docs/REFramework.md).
 
-Run RE4Archive.exe on Windows with .NET 11 Desktop Runtime. Leave it running during play. Minimize keeps the window on the taskbar. By default the X hides the window in the system tray and capture continues. Click the tray icon or launch the app again to reopen it. Right-click the icon for status, Open Archive, Settings and Exit. A red icon indicates a capture issue.
+Run RE4RSaveManager.exe on Windows with .NET 11 Desktop Runtime. Leave it running during play. Minimize keeps the window on the taskbar. By default the X hides the window in the system tray and capture continues. Click the tray icon or launch the app again to reopen it. Right-click the icon for status, Open Archive, Settings and Exit. A red icon indicates a capture issue.
 
-Settings lets you turn off Close to system tray. Start with Windows and Start minimized to tray are independent and both default to off. The first registers the current executable for your Windows account. Disable it before moving the app and enable it again at its new location. Window preferences live in Desktop.json beside the executable.
+Settings lets you turn off Close to system tray. Start with Windows and Start minimized to tray are independent and both default to off. The first registers the current executable for your Windows account. Disable it before moving the app and enable it again at its new location. Storage paths, window preferences and browser settings live in Data/Settings.json.
 
 Exit stops capture after a short grace period and one last scan. The manager waits at least 750 ms and extends the grace period to three seconds for ongoing writes or capture issues, then waits for its worker to finish. A forced termination, a prolonged file lock or an overwrite before the next launch can still leave a version uncaptured.
 
@@ -17,36 +17,28 @@ Use the .NET 11 SDK with Windows Desktop support. Run these commands from the re
 ~~~powershell
 dotnet build RE4RSaveManager.slnx -c Release
 dotnet test RE4RSaveManager.slnx -c Release --no-build
-dotnet publish .\src\RE4RSaveManager\RE4RSaveManager.csproj -c Release --no-self-contained -o .\artifacts\publish
+.\tools\Package.ps1 -Version 1.0.0
 ~~~
 
-The xUnit suite generates synthetic saves in the test output directory. Desktop scenarios may briefly show a window or tray icon. They run in separate processes against temporary save and framework directories. Developer tests are no longer part of the application executable.
+The tests use isolated synthetic files. WPF scenarios may briefly show a window or tray icon. The packaging script creates local artifacts only. See [packaging and updates](docs/Updates.md).
 
-Copy the complete publish output to a writable installation directory. When updating, exit the manager from its tray menu first. Preserve the existing database, configuration and backup folders. The executable name remains RE4Archive.exe to keep existing shortcuts and Windows startup registration working.
+## Installation and storage
 
-## First launch from source
+Extract the portable ZIP into a writable App directory and launch RE4RSaveManager.exe there. Keep the launcher, Update.exe, current directory and Velopack metadata together. This build requires the Windows x64 .NET 11 Desktop Runtime. Give the app a dedicated parent directory.
 
-Use a separate writable installation folder for the build output. Your library, machine configuration, game files and native artwork are excluded from this repository. If you already have a verified export, use the portable library instructions below. For a new library, optionally place your own native atlas images in Pictures, named 00.png through 31.png by pattern number. Missing artwork leaves blank previews. Run the following once from the installation folder.
+On first launch choose the RE4R win64_save folder and the reframework folder containing autorun and data. Choose the database location carefully. An existing Library.sqlite there will be opened. Otherwise setup creates a library. For a fresh library, place your own native atlas images in Data/Pictures as 00.png through 31.png before initialization. The repository excludes game artwork. A verified library export includes your existing pictures.
 
-~~~powershell
-$init = Start-Process .\RE4Archive.exe -ArgumentList '--init' -Wait -PassThru
-if ($init.ExitCode) { Get-Content .\test.log; throw 'Initialization failed' }
-~~~
+The default folders beside App are Data, Backups/Game and Backups/Library. Open **Settings → Storage locations** to change the five paths. Close RE4R and choose **Apply and restart**. A database change requires a destination without an existing library or SQLite recovery files. The manager finishes capture, makes a verified SQLite copy and retains the previous file for recovery. Only the selected database remains active. Changing other paths affects future operations. Existing backups, Steam files and installed scripts stay where they are.
 
-Initialization refuses to overwrite Archive.sqlite. Create Paths.json beside the executable using your actual local directories. The Saves directory should contain the numbered main story files. Framework points to the reframework directory containing autorun and data.
+If migrating from an older release, read the [migration notes](docs/Updates.md#upgrading-a-legacy-installation) before first launch. Keep a separate verified backup. Read the [Steam Cloud precautions](docs/SteamCloud.md) before restoring.
 
-~~~json
-{
-  "Saves": "D:/Steam/userdata/YOUR_ACCOUNT/2050650/remote/win64_save",
-  "Framework": "D:/SteamLibrary/steamapps/common/YOUR_GAME_DIRECTORY/reframework"
-}
-~~~
+## Updates
 
-Start RE4Archive.exe normally. Keep a separate verified backup before first use. Read the [Steam Cloud precautions](docs/SteamCloud.md) before restoring. This is an unofficial utility for a specific PC game build.
+The manager checks once when the process starts. Use **Settings → Check for updates** to check again. Available updates download in the background. **Restart to update** appears in the window and Settings when ready. Close the game before restarting. Closing to tray, exiting normally and starting again leave a pending update unapplied.
 
 ## Find a reference
 
-Use Grid for native thumbnails and List for a compact timeline. The size slider changes how many thumbnails fit per row. The app remembers the view, size and sort order in Browse.json on this computer.
+Use Grid for native thumbnails and List for a compact timeline. The size slider changes how many thumbnails fit per row. The app remembers the view, size and sort order in Settings.json on this computer.
 
 Press Ctrl+F to search by location, goal, date, label, tag, notes or hash. Each space-separated term must match. Open Filters for chapter, location, difficulty, playthrough, slot and tag. Collapse the panel to see removable chips for active selections. Favorites works alongside these filters. Clear filters resets the search and all selections while preserving the view and sort order. Campaign order groups saves by chapter, then the native progression index, playthrough and save count. This is an approximation when saves span different runs.
 
@@ -64,7 +56,7 @@ The app checks the corresponding on-disk slot again before recycling or permanen
 
 ## Campaigns and lineage
 
-Keep the archive running during play with the updated ONArchive.lua installed. New Main Story save events can supply the native campaign GUID and ordered New Game Plus history. A campaign includes all branches of the same run. A lineage includes every identified run sharing the earliest campaign GUID. Playthrough is a number within that history and can repeat in other campaigns.
+Keep the archive running during play with the updated RE4RSaveManager.lua installed. New Main Story save events can supply the native campaign GUID and ordered New Game Plus history. A campaign includes all branches of the same run. A lineage includes every identified run sharing the earliest campaign GUID. Playthrough is a number within that history and can repeat in other campaigns.
 
 Select a save and edit Campaign name for one run or Origin name for its entire lineage. Press Ctrl+S. The names are independent even on the first playthrough. Clearing either name restores its ID in the corresponding filter. Both names are searchable and included in library exports. Choosing an Origin limits Campaign to its family. Choosing a Campaign selects its Origin automatically. Select All campaigns to see the whole family or All origins to browse every run. Hover over the Origin name field for the full chain. Hover over the preview for thumbnail details and the file fingerprint.
 
@@ -72,9 +64,9 @@ Unclassified saves lack a verified identity. With the manager running, select a 
 
 ## Connect the game
 
-With RE4R closed, open the settings gear and click Enable REFramework. This copies Observer.lua to reframework\autorun\ONArchive.lua. Launch the game and open Main Story → Load Game. Scroll normally. The bridge reads native menu metadata and writes ONRows and ONMeta JSON reports under reframework\data. The date and count parser currently expects the English menu and US date format. The archive uses chapter and story progress to look up a texture ID, then maps it to the native image index. The verified Main Story build defines 31 regular combinations across 16 chapters. A missing progress entry within a known chapter defaults to image 0. Campaign completion uses image 16. Menu readings validate known mappings and supply images for unknown chapters. Conflicts are recorded in thumbnail_conflicts for diagnosis. These mappings are specific to this build. Native menu images use the extracted main campaign UV atlas.
+With RE4R closed, open the settings gear and click Enable REFramework. This writes the embedded Observer.lua to reframework\autorun\RE4RSaveManager.lua. Launch the game and open Main Story → Load Game. Scroll normally. The bridge reads native menu metadata and writes ONRows and ONMeta JSON reports under reframework\data. The date and count parser currently expects the English menu and US date format. The archive uses chapter and story progress to look up a texture ID, then maps it to the native image index. The verified Main Story build defines 31 regular combinations across 16 chapters. A missing progress entry within a known chapter defaults to image 0. Campaign completion uses image 16. Menu readings validate known mappings and supply images for unknown chapters. Conflicts are recorded in thumbnail_conflicts for diagnosis. These mappings are specific to this build. Native menu images use the extracted main campaign UV atlas.
 
-To disable the integration close RE4R and remove only ONArchive.lua from autorun. The desktop watcher can still archive files. Previously restored slots can show stale menu labels without the bridge.
+To disable the integration close RE4R and remove only RE4RSaveManager.lua from autorun. The desktop watcher can still archive files. Previously restored slots can show stale menu labels without the bridge.
 
 ## Save-time metadata
 
@@ -84,7 +76,7 @@ Keep the archive app running during play. The observer rotates through 32 event 
 
 **Restore always uses the original manual slot.** You can archive many versions of a save, but only one version can occupy that slot at a time. Restoring an older version replaces the current one in the same slot.
 
-The restore dialog recommends disabling Steam Cloud as a precaution. See [Steam Cloud](docs/SteamCloud.md) for the tested workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
+See [Steam Cloud](docs/SteamCloud.md) for the tested workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
 
 For records with native fields and file descriptions, the app writes an ONArchiveN.json plan if the bridge is installed. It applies only when slot, timestamp and game description match. The bridge temporarily substitutes the menu row while drawing and restores it afterward. This does not change the global menu cache. Use Load Game and check the slot. If anything looks unexpected, close without saving and keep the backups. Slots restored without a menu correction may still show details from a previous save.
 
@@ -101,17 +93,17 @@ The second test ruled out the original file taking precedence over the copy. The
 
 ## Create Full Backup
 
-Close RE4R and click Create Full Backup to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder under App\Backups. Previous backups are kept. Use Export library separately to preserve your SQLite history and labels.
+Close RE4R and click Create Full Backup to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder in the configured game backup folder. Previous backups are kept. Use Export library separately to preserve your SQLite history and labels.
 
 ## Interrupted restore
 
-The app records a pending restore beside the executable before replacing a slot. It checks the file hash and timestamp before publishing a matching menu correction. If the process stops during replacement, reopen the manager with RE4R closed before launching the game. It will check the pending record against the live file and archive. A natural overwrite expires the temporary menu correction for that slot.
+The app records a pending restore in Data before replacing a slot. It checks the file hash and timestamp before publishing a matching menu correction. If the process stops during replacement, reopen the manager with RE4R closed before launching the game. It will check the pending record against the live file and archive. A natural overwrite expires the temporary menu correction for that slot.
 
 ## Portable library
 
 Use Export library to move the archive. The running database uses SQLite write-ahead logging. Leave the associated -wal and -shm files in place and never copy just the open database. The verified export is self-contained.
 
-Export library writes a new verified SQLite copy, including save bytes, metadata, labels, favorites and main campaign pictures. Keep a separate backup. On another PC use the same Steam account and a compatible game build. Close the app, preserve any existing library, put the exported copy beside RE4Archive.exe as Archive.sqlite and update Paths.json for that computer. Install REFramework and enable integration separately. Cross-PC loading has not been tested. Machine paths, raw rollback folders and active bridge plans are separate from the library.
+Export library writes a new verified SQLite copy, including save bytes, metadata, labels, favorites and main campaign pictures. Keep a separate backup. On another PC use the same Steam account and a compatible game build. Close the app, preserve any existing library, put the exported copy in a fresh database folder as Library.sqlite and select that folder during setup. Configure the game and REFramework paths for that computer. Install REFramework and enable integration separately. Cross-PC loading has not been tested. Machine paths, raw rollback folders and active bridge plans are separate from the library.
 
 
 ## Automatic metadata recovery

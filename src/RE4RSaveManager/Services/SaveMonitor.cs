@@ -62,7 +62,7 @@ internal sealed class SaveMonitor : IDisposable
         {
             try
             {
-                using var store = new ArchiveStore(ui.Root, ui.paths);
+                using var store = new ArchiveStore(ui.Root, ui.paths, ui.Settings);
                 long nextScan = 0, nextFull = 0, nextFeed = 0;
                 bool changed = true;
                 do
@@ -71,8 +71,8 @@ internal sealed class SaveMonitor : IDisposable
                     bool final = stopping;
                     long now = Environment.TickCount64;
                     foreach (var slot in dirty.Keys)
-                    if (dirty.TryRemove(slot, out _))
-                        changed |= store.ScanSlot(slot, true);
+                        if (dirty.TryRemove(slot, out _))
+                            changed |= store.ScanSlot(slot, true);
                     if (rescan || now >= nextScan || final)
                     {
                         bool full = rescan || now >= nextFull || final;

@@ -12,11 +12,11 @@ static partial class Checks
         var paths = new Paths(Path.Combine(root, "saves"), Path.Combine(root, "framework"));
         foreach (var p in new[] { paths.Saves, Path.Combine(paths.Framework, "autorun"), Path.Combine(paths.Framework, "data") })
             Directory.CreateDirectory(p);
-        File.Copy(Path.Combine(app, "Observer.lua"), Path.Combine(root, "Observer.lua"));
+
         if (syntheticLibrary)
             Bootstrap.Create(app, root, SyntheticArchive.Seed);
         else
-            File.Copy(Path.Combine(app, "Archive.sqlite"), Path.Combine(root, "Archive.sqlite"));
+            File.Copy(Path.Combine(app, "Library.sqlite"), Path.Combine(root, "Library.sqlite"));
         using var lib = new ArchiveStore(root, paths);
         void Check(bool value)
         {
@@ -77,7 +77,7 @@ static partial class Checks
         var slot = records.Where(x => x.Slot == 13).OrderBy(x => x.Stamp).ToList();
         var original = slot.First(x => x.Detail.Contains("CHAPTER 3"));
         var other = slot.First(x => x.Detail.Contains("CHAPTER 6"));
-        using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + Path.Combine(root, "Archive.sqlite") + ";Pooling=False");
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + Path.Combine(root, "Library.sqlite") + ";Pooling=False");
         db.Open();
         using var cmd = db.CreateCommand();
         byte[] Bytes(Entry e)

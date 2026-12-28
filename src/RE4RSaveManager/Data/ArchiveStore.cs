@@ -32,17 +32,27 @@ sealed class ArchiveStore : IDisposable
     }
     public void SetFavorite(long id, bool favorite) => Exec("UPDATE saves SET star=$0 WHERE id=$1", favorite ? 1 : 0, id);
     public readonly string Root;
-    public string Plugin => Path.Combine(paths.Framework, "autorun", "ONArchive.lua");
+    public Settings Settings
+    {
+        get; private set;
+    }
+    public void SaveSettings(Settings next)
+    {
+        next.Save(Root);
+        Settings = next;
+    }
+    public string Plugin => Path.Combine(paths.Framework, "autorun", "RE4RSaveManager.lua");
     internal string Data(string file) => Path.Combine(paths.Framework, "data", file);
     public string Name(int n) => Path.Combine(paths.Saves, n switch { 0 => "data000.bin", >= 1 and <= 20 => $"data{n:000}Slot.bin", _ => throw new InvalidDataException() });
 
-    public ArchiveStore(string root, Paths config)
+    public ArchiveStore(string root, Paths config, Settings? settings = null)
     {
         Root = root;
         paths = config;
+        Settings = settings ?? Settings.Defaults(root, config);
         if (!Directory.Exists(paths.Saves))
             throw new DirectoryNotFoundException(paths.Saves);
-        db = Open(Path.Combine(root, "Archive.sqlite"));
+        db = Open(Path.Combine(Settings.Storage.Database, "Library.sqlite"));
         Campaigns = new(this);
         Backups = new(this);
         Restores = new(this);
@@ -265,11 +275,13 @@ sealed class ArchiveStore : IDisposable
     public void Install()
     {
         Closed();
-        var b = File.ReadAllBytes(Path.Combine(Root, "Observer.lua"));
+        var b = Resources.Read("Observer.lua");
+        if (File.Exists(Path.Combine(paths.Framework, "autorun", "ONArchive.lua")))
+            throw new IOException("An older ONArchive.lua is still installed. Move it out of autorun before enabling this version.");
         if (File.Exists(Plugin))
         {
             if (!File.ReadAllBytes(Plugin).SequenceEqual(b))
-                throw new IOException("Different ONArchive.lua already installed");
+                throw new IOException("Different RE4RSaveManager.lua already installed");
             return;
         }
         Write(Plugin, b, replace: false);

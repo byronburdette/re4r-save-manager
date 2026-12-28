@@ -37,4 +37,41 @@ public class RestoreTests
         Assert.Equal(Buffer(3), File.ReadAllBytes(store.Name(2)));
         Assert.Contains(store.List(), e => e.Slot == 1 && e.Sha == SaveFiles.Hash(Buffer(4)));
     }
+
+    [Fact]
+    public void SwitchingDatabasePreservesDataAndRejectsCollisions()
+    {
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
+        var root = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "Tests", Guid.NewGuid().ToString("N"))).FullName;
+        var paths = new Paths(Directory.CreateDirectory(Path.Combine(root, "saves")).FullName, Path.Combine(root, "framework"));
+        Bootstrap.Create(AppContext.BaseDirectory, root, SyntheticArchive.Seed);
+        using var source = new ArchiveStore(root, paths);
+        source.SaveSettings(source.Settings with
+        {
+            StartHidden = true,
+            Sort = 2
+        });
+        var next = source.Settings.Storage with
+        {
+            Database = Path.Combine(root, "new")
+        };
+        Directory.CreateDirectory(next.Database);
+        var marker = Path.Combine(next.Database, "Library.sqlite-wal");
+        File.WriteAllText(marker, "unrelated");
+        Assert.Throws<IOException>(() => source.Backups.SwitchStorage(next));
+        Assert.Equal(root, Settings.Load(root).Storage.Database);
+        Assert.Equal("unrelated", File.ReadAllText(marker));
+        next = next with
+        {
+            Database = Path.Combine(root, "clean")
+        };
+        source.Backups.SwitchStorage(next);
+        var settings = Settings.Load(root);
+        Assert.True(settings.StartHidden);
+        Assert.Equal(2, settings.Sort);
+        using var migrated = new ArchiveStore(root, paths, settings);
+        Assert.Equal(source.List(), migrated.List());
+        Assert.True(File.Exists(Path.Combine(root, "Library.sqlite")));
+        Assert.Throws<IOException>(() => BackupService.RequireNewDatabase(next.Database));
+    }
 }

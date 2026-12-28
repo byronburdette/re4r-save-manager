@@ -1,6 +1,6 @@
 # Architecture
 
-Open `RE4RSaveManager.slnx`. The solution contains one Windows application and one xUnit project. Keep the installation directory separate from both so a clean build cannot affect the live database.
+See [research findings](Research.md) and [packaging](Updates.md). Open RE4RSaveManager.slnx. The solution contains one Windows application and one xUnit project. Keep the installation directory separate from both so a clean build cannot affect the live database.
 
 ## Application map
 

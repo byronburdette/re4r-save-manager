@@ -9,9 +9,9 @@ static class Bootstrap
 {
     public static void Create(string app, string root, Action<SqliteCommand>? seed = null)
     {
-        var target = Path.Combine(root, "Archive.sqlite");
+        var target = Path.Combine(root, "Library.sqlite");
         if (File.Exists(target))
-            throw new IOException("Archive.sqlite already exists");
+            throw new IOException("Library.sqlite already exists");
         var temp = target + "." + Guid.NewGuid() + ".tmp";
         try
         {
@@ -19,7 +19,7 @@ static class Bootstrap
             {
                 db.Open();
                 using var cmd = db.CreateCommand();
-                cmd.CommandText = File.ReadAllText(Path.Combine(app, "schema.sql"));
+                cmd.CommandText = System.Text.Encoding.UTF8.GetString(Resources.Read("Schema.sql"));
                 cmd.ExecuteNonQuery();
                 if (seed != null)
                 {

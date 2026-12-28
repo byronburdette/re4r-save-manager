@@ -38,6 +38,12 @@ static partial class ScenarioWindow
                 throw new Exception("Incorrect deletion result");
         }
     }
+    sealed class StagedFeed : IUpdateFeed
+    {
+        public string? ReadyVersion => "2.0.0";
+        public Task DownloadAsync(IProgress<int> progress, CancellationToken token) => throw new Exception("Already staged");
+        public void Restart() => throw new Exception("Unexpected restart");
+    }
     internal static int TrayChecks(string app, bool hiddenOnly)
     {
         var root = Path.Combine(app, "Tests", Guid.NewGuid().ToString("N"));
@@ -45,13 +51,20 @@ static partial class ScenarioWindow
         foreach (var p in new[] { paths.Saves, Path.Combine(paths.Framework, "autorun"), Path.Combine(paths.Framework, "data") })
             Directory.CreateDirectory(p);
         Bootstrap.Create(app, root, SyntheticArchive.Seed);
-        File.WriteAllText(Path.Combine(root, "Desktop.json"), """{"CloseToTray":true,"StartHidden":true,"Explained":true}""");
-        using var store = new ArchiveStore(root, paths);
+        var settings = Settings.Defaults(root, paths) with
+        {
+            StartHidden = true,
+            Explained = true
+        };
+        settings.Save(root);
+        using var store = new ArchiveStore(root, paths, Settings.Load(root));
         using var signal = new EventWaitHandle(false, EventResetMode.AutoReset);
         var ui = App.CreateApplication();
         ui.ShutdownMode = ShutdownMode.OnMainWindowClose;
         var w = new MainWindow(store);
         ui.MainWindow = w;
+        _ = new StorageWindow(settings.Storage, Path.Combine(root, "App"));
+        w.StartUpdates(new UpdateService(new StagedFeed()));
         w.StartDesktop(signal);
         static void Require(bool ok, string stage)
         {
@@ -88,6 +101,7 @@ static partial class ScenarioWindow
                     w.notification.trayMenu!.Items[4].PerformClick();
                     await Task.Delay(250);
                     Require(w.IsVisible && w.WindowState != WindowState.Minimized && w.SettingsPopup.IsOpen, "tray settings");
+                    Require(w.RestartUpdate.IsVisible && w.ApplyUpdate.IsVisible && w.StorageButton.IsVisible, "settings actions");
                     var popup = (FrameworkElement)System.Windows.Media.VisualTreeHelper.GetParent(System.Windows.Media.VisualTreeHelper.GetParent(w.SettingsContent));
                     var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)popup.ActualWidth, (int)popup.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
                     image.Render(popup);

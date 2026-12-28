@@ -70,7 +70,7 @@ static partial class Checks
         var exported = Path.Combine(root, "bin.sqlite");
         lib.Backups.Export(exported);
         var folder = Directory.CreateDirectory(Path.Combine(root, "bin-export")).FullName;
-        File.Move(exported, Path.Combine(folder, "Archive.sqlite"));
+        File.Move(exported, Path.Combine(folder, "Library.sqlite"));
         using (var copy = new ArchiveStore(folder, paths))
         {
             Assert(copy.RecycleBin.BinCount() == 2 && copy.List(true).All(e => e.Tags == "discard"), "portable bin");

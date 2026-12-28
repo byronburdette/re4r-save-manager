@@ -8,7 +8,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ui:ThemesDictionary Theme="Dark" />
         <ui:ControlsDictionary />
-        <ResourceDictionary Source="/RE4Archive;component/Assets/Styles/ArchiveStyles.xaml" />
+        <ResourceDictionary Source="/RE4RSaveManager;component/Assets/Styles/Styles.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

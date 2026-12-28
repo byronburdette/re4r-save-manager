@@ -1,0 +1,29 @@
+# RE4R Save Manager
+
+## Start here
+
+This checkout is the development root. Open RE4RSaveManager.slnx. Read README.md and docs/Architecture.md, then the relevant notes in docs before changing capture, restores, deployment or the bridge. Keep these notes current. Check git status and respect existing edits. Commit completed changes locally. Push, create tags or publish a release only when the owner explicitly asks. A request to build is not a release request.
+
+The owner's working installation lives outside this checkout. Work on D, including build caches, test fixtures, packages and staging. Never use OneDrive or create a repository in a chat's default working directory. On this machine the sibling App directory is managed by Velopack, Data holds Settings.json and the default Library.sqlite, and Backups holds game, library and historical recovery files. Resolve configured paths before assuming any location. Steam may store live saves on another drive. Access them only as required for authorized work.
+
+Treat all database files, raw saves, Steam identifiers, machine paths, logs, extracted game artwork and research snapshots as private. Keep the Git allowlist restrictive. Inspect the staged file list and diff before committing. Never add a private fixture to make a test pass. Do not discard experimental results until the decision is documented and a verified private copy exists.
+
+## How to work
+
+Explain consequential steps before acting. Answer questions as questions. If a decision is needed, reach a safe stopping point, ask once and wait for the answer. Avoid stacking prompts. Describe game-closed work literally. Use “offline” only for network connectivity. Correct obvious spelling mistakes in user-facing copy. Do not infer permission to publish, change Steam settings, load gameplay or replace live saves from earlier experiments.
+
+## Design constraints
+
+- This is a Windows WPF application for finding reference saves from a long playthrough. Use WPF UI controls and CommunityToolkit.Mvvm where appropriate. Keep the existing layout and familiar shortcuts. Avoid hand-building standard controls.
+- The watcher must keep up without asking the player to wait. No in-game prompts. Keep UI and watcher connections separate. Close-to-tray continues capture. Actual exit drains pending writes. A forced kill risks losing changes.
+- A version belongs to its original manual slot and SHA-256 hash. Preserve timestamps. Autosaves are capture only. Revalidate before writes, deduplicate, preserve the outgoing version, and verify restored bytes. Never replace global progress automatically. See docs/SaveRestoration.md and docs/SteamCloud.md.
+- Protect any live version from recycling or deletion. Verify the matching file on disk. A gallery index or stale badge is insufficient.
+- Use the game's slot identity in both menus. Draw-time substitutions must be temporary. Use exact native thumbnails from game data. No screenshots or guessed replacements. Story progress and times saved differ. Campaign IDs and ancestry identify runs. Playthrough counts repeat. Campaign and origin names are independent.
+- Keep the Lua observer and C# report contract compatible. Match events to verified data. Missing evidence is preferable to incorrect metadata. Keep tests for rapid overwrites and stale events.
+- Preserve settings and SQLite data during updates. Use SQLite backup plus integrity and payload verification for live copies. Do not copy an open database without its WAL. Never silently overwrite or adopt a different library.
+- Check stable releases once per process startup and on manual request only. Download in the background. Never apply a staged update without Restart to update. Never interrupt gameplay for an update. Preserve single-instance, tray and clean shutdown behavior.
+- Use short internal names. Use RE4RSaveManager for the executable, installed observer and files exported into other applications' folders. Retain compatibility identifiers where changing them would break prior installs.
+
+## Verification
+
+Use the .NET 11 Windows Desktop SDK. Set TEMP, TMP, DOTNET_CLI_HOME, NUGET_PACKAGES and NUGET_HTTP_CACHE_PATH under the ignored .local directory. Run dotnet build -c Release and dotnet test -c Release --no-build on Windows with the game closed. Keep synthetic files separate from live directories. Test packaged upgrades with disposable releases, never by publishing a test release. Report which tests ran, what remains unverified, and whether the installed app or only source was updated.

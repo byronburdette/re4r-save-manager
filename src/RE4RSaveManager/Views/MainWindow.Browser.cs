@@ -95,35 +95,28 @@ public partial class MainWindow
             t.TextChanged += (_, _) => { if (!rebuilding && selected != null) CheckEdits(); };
 
         Closing += OnArchiveClosing;
-        var pref = Path.Combine(lib.Root, "Browse.json");
-        bool useList = false;
-        try
-        {
-            if (File.Exists(pref))
-            {
-                var settings = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(pref));
-                useList = settings.GetProperty("list").GetBoolean();
-                Zoom.Value = Math.Clamp(settings.GetProperty("size").GetDouble(), Zoom.Minimum, Zoom.Maximum);
-                SortBox.SelectedIndex = Math.Clamp(settings.GetProperty("sort").GetInt32(), 0, 4);
-            }
-        }
-        catch (Exception) {/* An unreadable local preference must not block capture. */}
+        var settings = lib.Settings;
+        bool useList = settings.List;
+        Zoom.Value = Math.Clamp(settings.Size, Zoom.Minimum, Zoom.Maximum);
+        SortBox.SelectedIndex = Math.Clamp(settings.Sort, 0, 4);
         Closed += (_, _) =>
         {
             try
             {
-                SaveFiles.Write(pref, JsonSerializer.SerializeToUtf8Bytes(new
-                {
-                    list = compact,
-                    size = Zoom.Value,
-                    sort = inBin ? savedSort : SortBox.SelectedIndex
-                }));
+                SaveBrowserSettings();
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         };
         View(useList);
     }
+    void SaveBrowserSettings() => lib.SaveSettings(lib.Settings with
+    {
+        List = compact,
+        Size = Zoom.Value,
+        Sort = inBin ? savedSort : SortBox.SelectedIndex
+    });
+
     void CheckEdits() => browser.CheckEdits(Selected, Label.Text, Tags.Text, Notes.Text, CampaignName.Text, OriginName.Text);
     internal void Commit()
     {
@@ -355,7 +348,7 @@ public partial class MainWindow
         Restore.IsEnabled = !card.Live && e1.Slot > 0;
         Restore.Content = card.Live ? "Current version" : e1.Slot == 0 ? "Autosave • archive only" : "Restore to " + e1.SlotName;
         Hint.Visibility = card.Live || e1.Slot == 0 ? Visibility.Collapsed : Visibility.Visible;
-        Hint.Text = "Close RE4R and disable Steam Cloud to restore.";
+        Hint.Text = "Close RE4R and let Steam finish syncing before restoring.";
     }
     void ShowStatus()
     {

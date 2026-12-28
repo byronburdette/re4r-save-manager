@@ -1,0 +1,20 @@
+<Window x:Class="RE4RSaveManager.StorageWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ Title="Storage locations" Width="650" MinWidth="480" SizeToContent="Height" MaxHeight="670"
+ WindowStartupLocation="CenterOwner" Background="#151B1E" Foreground="#F1F0E9"
+ Icon="/RE4RSaveManager;component/Assets/Icons/App.ico">
+ <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel Margin="24">
+   <TextBlock FontSize="22" FontWeight="SemiBold" Text="Storage locations"/>
+   <TextBlock x:Name="Summary" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="#BDD0D5"/>
+   <StackPanel Name="Folders"/>
+   <TextBlock Name="Problem" Foreground="#FFAD9B" TextWrapping="Wrap" Margin="0,12,0,0"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+    <ui:Button IsCancel="True" Content="Cancel" Margin="0,0,8,0"/>
+    <ui:Button Name="Accept" Content="Apply and restart" Appearance="Primary"/>
+   </StackPanel>
+  </StackPanel>
+ </ScrollViewer>
+</Window>

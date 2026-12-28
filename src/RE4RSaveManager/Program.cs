@@ -6,13 +6,20 @@ namespace RE4RSaveManager;
 
 static class Program
 {
+    internal static string ApplicationFolder => Velopack.Locators.VelopackLocator.Current.RootAppDir
+        ?? Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+
     [STAThread]
     public static int Main(string[] args)
     {
         try
         {
+            Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
             SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
-            var root = AppContext.BaseDirectory;
+            var application = ApplicationFolder;
+            var home = Directory.GetParent(application)?.FullName ?? application;
+            var root = Path.Combine(home, "Data");
+            Directory.CreateDirectory(root);
             if (args.Length > 0 && args is not ["--init"])
                 return 2;
             if (args is ["--init"])
@@ -27,25 +34,49 @@ static class Program
                 activate.Set();
                 return 0;
             }
-            using var lib = new ArchiveStore(root, JsonSerializer.Deserialize<Paths>(File.ReadAllText(Path.Combine(root, "Paths.json")))!);
+            var app = App.CreateApplication();
+            if (!File.Exists(Path.Combine(root, "Settings.json")))
+            {
+                var initial = new Storage(root, Path.Combine(home, "Backups", "Game"),
+                    Path.Combine(home, "Backups", "Library"), "", "");
+                var setup = new StorageWindow(initial, application, true);
+                if (setup.ShowDialog() != true)
+                    return 0;
+                var chosen = setup.Result!;
+                Directory.CreateDirectory(chosen.Database);
+                if (!File.Exists(Path.Combine(chosen.Database, "Library.sqlite")))
+                {
+                    BackupService.RequireNewDatabase(chosen.Database);
+                    Bootstrap.Create(root, chosen.Database);
+                }
+                new Settings(chosen).Save(root);
+            }
+            var settings = Settings.Load(root);
+            var storage = settings.Storage;
+            using var lib = new ArchiveStore(root, new Paths(storage.Saves, storage.Framework), settings);
             try
             {
                 lib.Restores.RecoverRestore();
             }
             catch (Exception ex) { MessageBox.Show(ex.Message, "Restore recovery"); }
             lib.Scan(true);
-            var app = App.CreateApplication();
             var window = new MainWindow(lib);
             app.MainWindow = window;
             app.ShutdownMode = ShutdownMode.OnMainWindowClose;
             app.SessionEnding += (_, _) => window.exiting = true;
             window.StartDesktop(activate);
-            return app.Run();
+            window.StartUpdates(new UpdateService(new ReleaseFeed()));
+            var result = app.Run();
+            lib.Dispose();
+            mutex.Dispose();
+            activate.Dispose();
+            window.AfterExit?.Invoke();
+            return result;
         }
         catch (Exception e)
         {
             if (args.Length > 0)
-                File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "test.log"), e.ToString());
+                Console.Error.WriteLine(e.Message);
             else
                 MessageBox.Show(e.Message, "RE4R Save Manager");
             return 1;

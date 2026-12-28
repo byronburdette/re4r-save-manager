@@ -9,6 +9,32 @@ namespace RE4RSaveManager;
 
 sealed class BackupService(ArchiveStore store)
 {
+    internal static void RequireNewDatabase(string directory)
+    {
+        var file = Path.Combine(directory, "Library.sqlite");
+        if (new[] { "", "-shm", "-wal", "-journal" }.Any(suffix => File.Exists(file + suffix)))
+            throw new IOException("A library or recovery files already exist there. Select a different folder.");
+    }
+
+    // Caller has stopped the worker and committed any edits.
+    internal void SwitchStorage(Storage next)
+    {
+        var previous = store.Settings.Storage;
+        if (File.Exists(Path.Combine(store.Root, "restore-pending.json")))
+            throw new IOException("Complete the pending restore before changing folders.");
+        foreach (var dir in new[] { next.Database, next.GameBackups, next.LibraryBackups })
+            Directory.CreateDirectory(dir);
+        if (!Storage.Same(previous.Database, next.Database))
+        {
+            RequireNewDatabase(next.Database);
+            Export(Path.Combine(next.Database, "Library.sqlite"));
+        }
+        store.SaveSettings(store.Settings with
+        {
+            Storage = next
+        });
+    }
+
     public void Export(string path)
     {
         if (File.Exists(path))
@@ -31,8 +57,8 @@ sealed class BackupService(ArchiveStore store)
                 c.CommandText = "SELECT sha,bytes FROM saves UNION ALL SELECT sha,png FROM pictures";
                 using var r = c.ExecuteReader();
                 while (r.Read())
-                if (Hash((byte[])r[1]) != r.GetString(0))
-                    throw new InvalidDataException("Backup checksum mismatch");
+                    if (Hash((byte[])r[1]) != r.GetString(0))
+                        throw new InvalidDataException("Backup checksum mismatch");
             }
             File.Move(temp, path);
         }
@@ -42,7 +68,7 @@ sealed class BackupService(ArchiveStore store)
     {
         Closed();
         string source = Path.GetFullPath(store.paths.Saves);
-        string parent = Path.GetFullPath(Path.Combine(store.Root, "Backups"));
+        string parent = Path.GetFullPath(store.Settings.Storage.GameBackups);
         if ((parent + Path.DirectorySeparatorChar).StartsWith(Path.TrimEndingDirectorySeparator(source) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new IOException("Backup destination is inside the save folder.");
         string[] Inventory(string dir)

@@ -20,3 +20,8 @@
 *_wpftmp.csproj
 
 !/.editorconfig
+/.local/
+!/AGENTS.md
+!/tools/*.ps1
+!/dotnet-tools.json
+/artifacts/

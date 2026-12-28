@@ -14,14 +14,14 @@ sealed class TrayService : IDisposable
     internal Icon? normalIcon, warningIcon;
     static Icon TrayIcon(string file)
     {
-        using var stream = Application.GetResourceStream(new Uri("/RE4Archive;component/Assets/Icons/" + file, UriKind.Relative)).Stream;
+        using var stream = Application.GetResourceStream(new Uri("/RE4RSaveManager;component/Assets/Icons/" + file, UriKind.Relative)).Stream;
         using var icon = new Icon(stream, Forms.SystemInformation.SmallIconSize);
         return (Icon)icon.Clone();
     }
     public void Show(Action open, Action settings, Action exit)
     {
-        normalIcon = TrayIcon("Archive.ico");
-        warningIcon = TrayIcon("Attention.ico");
+        normalIcon = TrayIcon("App.ico");
+        warningIcon = TrayIcon("Warning.ico");
         trayMenu = new Forms.ContextMenuStrip();
         trayMenu.Items.Add(new Forms.ToolStripMenuItem("RE4R Save Manager") { Enabled = false });
         trayStatus = new Forms.ToolStripMenuItem("Watching saves") { Enabled = false };

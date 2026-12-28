@@ -1,4 +1,4 @@
-<Window xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" x:Class="RE4RSaveManager.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:RE4RSaveManager" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RE4R Save Manager" Icon="/RE4Archive;component/Assets/Icons/Archive.ico" Background="#101517" Foreground="#F1F0E9" Width="1160" Height="800" MinWidth="990" MinHeight="620" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
+<Window xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" x:Class="RE4RSaveManager.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:local="clr-namespace:RE4RSaveManager" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="RE4R Save Manager" Icon="/RE4RSaveManager;component/Assets/Icons/App.ico" Background="#101517" Foreground="#F1F0E9" Width="1160" Height="800" MinWidth="990" MinHeight="620" WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14">
 <Window.Resources>
  <local:HeightRatio x:Key="ratio"/>
  <DataTemplate x:Key="picture">
@@ -59,7 +59,7 @@
 <Grid>
 <ui:Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" Icon="{ui:SymbolIcon Settings24}" Width="36" Height="32" Padding="0"/>
 <ui:Flyout Name="SettingsPopup" Placement="Bottom" Padding="16">
-  <StackPanel Name="SettingsContent" MinWidth="260" MaxWidth="300" KeyboardNavigation.TabNavigation="Cycle"><TextBlock Text="Game integration" Style="{StaticResource SettingsHeading}"/>
+  <StackPanel Name="SettingsContent" MinWidth="280" MaxWidth="310" KeyboardNavigation.TabNavigation="Cycle"><TextBlock Text="Game integration" Style="{StaticResource SettingsHeading}"/>
    <TextBlock Text="REFramework provides campaign IDs, menu details and thumbnail information." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#D0DADB" FontSize="{StaticResource ControlType}"/>
    <ui:Button Name="Install" HorizontalAlignment="Stretch" Margin="0" Content="Enable REFramework"/>
    <Separator Style="{StaticResource Divider}"/>
@@ -70,6 +70,13 @@
     <ui:ToggleSwitch Margin="{StaticResource SwitchSpacing}" Name="StartHidden" Content="Start minimized to tray"/>
    </StackPanel>
    <TextBlock Text="To stop capture, right-click the tray icon and choose Exit." TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource ControlType}"/>
+   <Separator Style="{StaticResource Divider}"/>
+   <ui:Button Name="StorageButton" Icon="{ui:SymbolIcon Folder24}" Content="Storage locations" HorizontalAlignment="Stretch"/>
+   <Separator Style="{StaticResource Divider}"/>
+   <TextBlock Name="VersionLabel" Style="{StaticResource SettingsHeading}"/>
+   <TextBlock Name="UpdateStatus" Margin="0,4,0,8" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}"/>
+   <ui:Button Name="CheckUpdates" Content="Check for updates" HorizontalAlignment="Stretch"/>
+   <ui:Button Name="ApplyUpdate" Content="Restart to update" Appearance="Primary" Margin="0,6,0,0" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
   </StackPanel>
 </ui:Flyout></Grid></StackPanel>
 <TextBlock Name="BrowserTitle" Text="Recycle Bin" Visibility="Collapsed" VerticalAlignment="Center" FontSize="24" FontWeight="SemiBold"/></DockPanel>
@@ -217,5 +224,5 @@
 </Grid><TextBlock Name="Hint" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" FontSize="{StaticResource CaptionType}" Margin="0,5,0,0"/></StackPanel>
 </Grid></Border>
 </Grid>
-<DockPanel Grid.Row="3" Margin="0,10,8,0"><TextBlock Name="Status" Foreground="#9BD1B8" TextTrimming="CharacterEllipsis"/></DockPanel>
+<DockPanel Grid.Row="3" Margin="0,10,8,0"><ui:Button Name="RestartUpdate" DockPanel.Dock="Right" Visibility="Collapsed" Appearance="Primary" Padding="12,5" Icon="{ui:SymbolIcon ArrowSync24}"/><TextBlock VerticalAlignment="Center" Name="Status" Foreground="#9BD1B8" TextTrimming="CharacterEllipsis"/></DockPanel>
 </Grid></Window>

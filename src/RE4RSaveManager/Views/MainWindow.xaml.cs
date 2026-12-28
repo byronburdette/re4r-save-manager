@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         DataContext = browser = new BrowserViewModel(() => Do(() => { }));
         SetupBrowser();
         SetupBin();
+        StorageButton.Click += (_, _) => ChangeStorage();
         Star.Checked += FavoriteChanged;
         Star.Unchecked += FavoriteChanged;
         void FavoriteChanged(object sender, RoutedEventArgs args)
@@ -43,7 +44,7 @@ public partial class MainWindow : Window
         });
         Export.Click += async (_, _) => await RunDialogAction(async () =>
         {
-            var dialog = new SaveFileDialog { InitialDirectory = lib.Root, FileName = $"Archive-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite", Filter = "SQLite library|*.sqlite" };
+            var dialog = new SaveFileDialog { InitialDirectory = Directory.CreateDirectory(lib.Settings.Storage.LibraryBackups).FullName, FileName = $"RE4RSaveManager-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite", Filter = "SQLite library|*.sqlite" };
             if (dialog.ShowDialog(this) == true)
             {
                 Commit();
@@ -54,7 +55,7 @@ public partial class MainWindow : Window
         Install.Click += async (_, _) => await RunDialogAction(async () =>
         {
             SettingsPopup.IsOpen = false;
-            if (await Prompt("Enable integration", "Add ONArchive.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.", "Enable"))
+            if (await Prompt("Enable integration", "Add RE4RSaveManager.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.", "Enable"))
                 lib.Install();
         });
         Restore.Click += async (_, _) => await RunDialogAction(async () =>
@@ -74,7 +75,7 @@ public partial class MainWindow : Window
                 return;
             }
             string warning = !File.Exists(lib.Plugin) || e.Detail == "" || e.Fields == "" ? "\nMenu correction unavailable. The game may show the previous save's details." : "";
-            if (await Prompt("Restore original slot", $"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep Steam Cloud off and RE4R closed until this finishes.{warning}", "Restore"))
+            if (await Prompt("Restore original slot", $"Replace {e.SlotName} with {e.Title} from {e.Date}?\n\n{plan.Message}\n\nKeep RE4R closed and wait for any Steam sync to finish before restoring.{warning}", "Restore"))
             {
                 lib.Restores.Restore(plan);
                 await Prompt("Restore complete", "Verified " + e.SlotName + ". Use Load Game to select it.");

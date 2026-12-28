@@ -15,7 +15,6 @@ public partial class MainWindow
     internal sealed record DesktopPreferences(bool CloseToTray = true, bool StartHidden = false, bool Explained = false);
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RunName = "RE4R Save Manager";
-    string PreferencesPath => Path.Combine(lib.Root, "Desktop.json");
     internal DesktopPreferences preferences = new();
     internal readonly TrayService notification = new();
     RegisteredWaitHandle? activation;
@@ -46,7 +45,12 @@ public partial class MainWindow
     }
     void SaveDesktop(DesktopPreferences next)
     {
-        SaveFiles.Write(PreferencesPath, JsonSerializer.SerializeToUtf8Bytes(next));
+        lib.SaveSettings(lib.Settings with
+        {
+            CloseToTray = next.CloseToTray,
+            StartHidden = next.StartHidden,
+            Explained = next.Explained
+        });
         preferences = next;
     }
     bool applyingOptions;
@@ -71,14 +75,7 @@ public partial class MainWindow
     }
     internal void StartDesktop(EventWaitHandle activate)
     {
-        if (File.Exists(PreferencesPath))
-        {
-            try
-            {
-                preferences = JsonSerializer.Deserialize<DesktopPreferences>(File.ReadAllBytes(PreferencesPath)) ?? new();
-            }
-            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { preferences = new(); }
-        }
+        preferences = new(lib.Settings.CloseToTray, lib.Settings.StartHidden, lib.Settings.Explained);
         ApplyOptions();
         foreach (var toggle in new[] { CloseToTray, StartHidden })
         {
