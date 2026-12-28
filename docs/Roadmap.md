@@ -26,7 +26,7 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 - [x] Distinguish absent, installed, connected, outdated, modified and failed observers. Version the protocol and coordinate safe upgrades with the game closed. Preserve unknown scripts and pending corrections.
 - [x] Move detailed hook traces, type discovery, layout inspection and substitution statistics behind a developer option. Preserve metadata capture, startup recovery, draw corrections and native thumbnail verification.
 - [x] Inventory legacy identifiers, ONEvent support and diagnostic files. Document compatibility requirements before retiring anything.
-- [ ] Measure native object retention and memory over prolonged save and load menu sessions. Verify both screens and actual loads separately. Require evidence before changing reference management.
+- [x] Measure native object retention and memory over prolonged save and load menu sessions. Verify both screens and actual loads separately. Require evidence before changing reference management.
 
 - [x] 3B. Version the script and define a session health contract. The Lua harness checks both modes and token echo.
 
@@ -34,7 +34,7 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 
 Phase 3A verification covered 2,750 draws in each mode, production row output and both diagnostic report gates. See [diagnostic mode](REFramework.md#diagnostic-mode-for-developers).
 
-3D verification included a locked restore and Release build with 47 passing tests, including stale tokens, older and modified scripts, startup errors, incompatible replies, game restarts and upgrade conflicts. 3E reproduced a stale restored label, fixed the one-second mismatch and verified both menus and gameplay. Release tests passed (49 .NET tests and 5,500 simulated draws). See [live measurements](Research.md#live-menu-check). The extended native retention test remains open. Obtain permission for further live testing. See the [live test checklist](REFramework.md#live-test-checklist).
+3D verification included a locked restore and Release build with 47 passing tests, including stale tokens, older and modified scripts, startup errors, incompatible replies, game restarts and upgrade conflicts. 3E reproduced a stale restored label, fixed the one-second mismatch and verified both menus and gameplay. Release tests passed (49 .NET tests and 5,500 simulated draws). See [live measurements](Research.md#live-menu-check). The [extended retention test](Research.md#extended-menu-retention-test) verified 6,626 balanced substitutions across both menus. Keep reference management unchanged. Obtain permission for further live testing. See the [live test checklist](REFramework.md#live-test-checklist).
 
 ## Phase 4. Responsibilities and UI (3, 9)
 
