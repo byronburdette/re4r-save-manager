@@ -45,6 +45,8 @@ Use Grid for native thumbnails and List for a compact timeline. The size slider 
 
 Press Ctrl+F to search by location, goal, date, label, tag, notes or hash. Each space-separated term must match. Open Filters for chapter, location, difficulty, playthrough, slot and tag. Collapse the panel to see removable chips for active selections. Favorites works alongside these filters. Clear filters resets the search and all selections while preserving the view and sort order. Campaign order groups saves by chapter, then the native progression index, playthrough and save count. This is an approximation when saves span different runs.
 
+Autosave is separate from the numbered manual slots. A completed campaign appears as **Completed** in the chapter filter and **New Playthrough** on the card unless you give it a personal label. RE4R records Chapter 16 in the description and selects the village thumbnail for this entry. The manager uses the campaign completion flag to distinguish it from a playable Chapter 16 save.
+
 Labels, comma-separated tags, favorites and multiline notes belong to the selected archived version. Save changes becomes available when an edit differs from the stored value. Click it below the fields or press Ctrl+S. Switching versions or closing normally also saves edits. Export library includes the annotations in the portable database. Current marks the version whose bytes match the active slot.
 
 ## Recycle Bin

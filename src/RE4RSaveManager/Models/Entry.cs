@@ -51,11 +51,12 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
         }
         return "";
     }
-    public string Place => Part("Area:") is { Length: > 0 } area ? area : Detail.Contains("CHAPTER 16") ? "Chapter 16" : MatchedPlace ?? "Location pending";
+    public bool Completed => Menu?.Location.CampaignCleared == true;
+    public string Place => Completed ? "New Playthrough" : Part("Area:") is { Length: > 0 } area ? area : Detail.Contains("CHAPTER 16") ? "Chapter 16" : MatchedPlace ?? "Location pending";
     public string Title => Label.Length > 0 ? Label : Place;
     public string Chapter => Part("CHAPTER ") is { Length: > 0 } n ? "Chapter " + n : MatchedChapter ?? "";
     public string SlotName => Slot == 0 ? "Autosave" : $"Slot {Slot:00}";
     public string Date => new DateTime(Stamp, DateTimeKind.Utc).ToLocalTime().ToString("MMM d, yyyy    HH:mm:ss");
-    public string Summary => string.Join("   /   ", new[] { SlotName, Chapter, Mode }.Where(x => x != ""));
+    public string Summary => string.Join("   /   ", new[] { SlotName, Completed ? "Completed" : Chapter, Mode }.Where(x => x != ""));
     public string Search => $"{Label} {Summary} {Place} {MatchedGoal} {Detail} {Date} {Sha} Slot {Slot}";
 }

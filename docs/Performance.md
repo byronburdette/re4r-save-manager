@@ -41,3 +41,15 @@ Control runs on the revised build in fast, adaptive, adaptive, fast order gave t
 | Fast | 140.6 | 3,683 | 203.1 | 4,318 |
 
 Idle reads and writes were zero in every run. Adaptive polling reduced other idle operations by about 86%. Active runs had 44–48 reads and 154 writes and captured every overwrite. Adaptive runs used about 47 ms more CPU over ten seconds of simulated activity despite identical active intervals. The short samples do not establish a cause. Retain immediate notifications and active polling. Measure the full manager during real gameplay before drawing conclusions about gameplay impact.
+
+## Live Phase 5 check
+
+The temporary Release build used a verified library copy and observer 1.1.1 with diagnostics off. One-second process samples covered two RE4R launches, including menu browsing and gameplay. The installed manager and its observer were restored after the test. CPU is the manager's process time divided by elapsed time, expressed as a percentage of one logical processor. The closed interval excludes the first 30 samples after manager startup. Each game interval spans the first through last observed sample of that game process.
+
+| Interval | Seconds | CPU | Read operations/s | Other I/O/s | Read MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before launch | 63.5 | 1.33% | 2.2 | 91 | 107.2 |
+| First launch | 324.1 | 1.91% | 116.2 | 556 | 538.2 |
+| Second launch | 87.7 | 1.71% | 368.7 | 552 | 262.3 |
+
+Manager working set ranged from 172–191 MiB and 198–212 MiB respectively. No manager write operations were recorded within either launch interval. No new save versions were created. Both sessions include startup and menu work. The shorter repeat session had proportionally more read operations. The counters do not identify individual paths or physical disk traffic. Repeated roughly 35.8 MiB read bursts every 30 seconds are consistent with two full reads of the monitored files (35.6 MiB for this set). Keep the fallback content checks. These measurements cover the manager only and cannot establish frame-rate impact or native object retention.

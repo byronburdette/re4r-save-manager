@@ -19,7 +19,7 @@ sealed class SaveCardViewModel : ObservableObject
     }
     public string ListSummary => Save.Summary + "    /    " + Save.CampaignTitle;
     public string Heading => Save.SlotName.ToUpperInvariant();
-    public string Chapter => ChapterNo == 999 ? "CHAPTER  —" : $"CHAPTER  {ChapterNo:00}";
+    public string Chapter => Save.Completed ? "COMPLETED" : ChapterNo == 999 ? "CHAPTER  —" : $"CHAPTER  {ChapterNo:00}";
     public int ChapterNo
     {
         get;
@@ -37,7 +37,7 @@ sealed class SaveCardViewModel : ObservableObject
         get;
     }
     public string RunLabel => Run < 0 ? "Unknown run" : "Playthrough " + Run;
-    public string ChapterLabel => ChapterNo == 999 ? "Unknown chapter" : "Chapter " + ChapterNo;
+    public string ChapterLabel => Save.Completed ? "Completed" : ChapterNo == 999 ? "Unknown chapter" : "Chapter " + ChapterNo;
     public string Mode => Save.Mode == "" ? "Unknown difficulty" : System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(Save.Mode.ToLowerInvariant());
     public string Goal
     {

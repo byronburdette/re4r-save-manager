@@ -13,6 +13,32 @@ public class BrowserViewModelTests
     };
 
     [Fact]
+    public void OnlyNativeCampaignCompletionDisplaysNewPlaythrough()
+    {
+        var location = new MenuLocation(25400, 1, 1, 0, 1, true, false);
+        var entry = Sample() with
+        {
+            Label = "", Detail = "CHAPTER 16\nGame Mode: PROFESSIONAL",
+            Menu = new MenuRow(location, 40, 200, 1)
+        };
+        var completed = new SaveCardViewModel(entry, null, true);
+        var regular = new SaveCardViewModel(entry with
+        {
+            Menu = new MenuRow(location with { CampaignCleared = false, ChapterCleared = true }, 40, 200, 1)
+        }, null, false);
+        Assert.Equal(16, completed.ChapterNo);
+        Assert.Equal("COMPLETED", completed.Chapter);
+        Assert.Equal("New Playthrough", entry.Title);
+        Assert.Contains("Completed", completed.ListSummary);
+        Assert.Equal("Chapter 16", regular.ChapterLabel);
+        Assert.Equal("My label", (entry with { Label = "My label" }).Title);
+        SaveCardViewModel[] cards = [regular, completed];
+        Assert.Equal([completed], new SaveFilter(Chapter: "Completed").Apply(cards));
+        Assert.Equal([completed], new SaveFilter("new playthrough", Slot: entry.SlotName).Apply(cards));
+        Assert.Equal([regular], new SaveFilter(Chapter: "Chapter 16").Apply(cards));
+    }
+
+    [Fact]
     public void CampaignAndLineageRemainDistinctAcrossRuns()
     {
         var root = Sample();
