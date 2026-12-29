@@ -29,12 +29,12 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
         get; init;
     }
     public string Mode => MenuRow.DifficultyName(Menu?.Difficulty) ??
-        (Part("Game Mode:") is { Length: > 0 } m ? m : MatchedMode ?? "");
+        Description?.Mode ?? MatchedMode ?? "";
     public string EventSummary()
     {
         if (Menu is not MenuRow row)
             return Summary + "\n" + Date + "\nMenu details pending";
-        return string.Join("\n", new[] { Summary, Place, MatchedGoal, $"Times saved   {row.SaveCount}",
+        return string.Join("\n", new[] { Summary, Place, Goal, $"Times saved   {row.SaveCount}",
             $"Playthrough   {row.Clears + 1}", Date, "Full menu description pending" }.Where(t => !string.IsNullOrEmpty(t)));
     }
     public string? MatchedPlace
@@ -45,18 +45,29 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
     {
         get; init;
     }
-    public string Part(string start)
+    public FileDetail? Description { get; private init; } = FileDetail.Parse(Detail);
+    public string Detail
     {
-        foreach (var range in Detail.AsSpan().Split('\n'))
+        get;
+        init
         {
-            var line = Detail.AsSpan(range);
-            if (line.StartsWith(start, StringComparison.Ordinal))
-                return line[start.Length..].Trim().ToString();
+            field = value;
+            Description = FileDetail.Parse(value);
         }
-        return "";
-    }
+    } = Detail;
     public bool Completed => Menu?.Location.CampaignCleared == true;
-    public string Place => Completed ? "New Playthrough" : Part("Area:") is { Length: > 0 } area ? area : ChapterNumber == 16 ? "Chapter 16" : MatchedPlace ?? "Location pending";
+    public string? NativePlace
+    {
+        get; init;
+    }
+    public string? NativeGoal
+    {
+        get; init;
+    }
+    public string Place => Completed ? "New Playthrough" : NativePlace ??
+        (Description?.Area is { Length: > 0 } area ? area : ChapterNumber == 16 ? "Chapter 16" : MatchedPlace ?? "Location pending");
+    public string Goal => Completed ? "" : NativeGoal ??
+        Description?.Goal ?? MatchedGoal ?? "";
     public string Title => Label.Length > 0 ? Label : Place;
     public int? ChapterNumber
     {
@@ -64,12 +75,12 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
         {
             if (Menu is { } row && StoryChapters.Number(row.Location.Chapter) is > 0 and var chapter)
                 return chapter;
-            return MatchedChapter ?? (int.TryParse(Part("CHAPTER "), out int number) ? number : null);
+            return MatchedChapter ?? Description?.Chapter;
         }
     }
     public string Chapter => ChapterNumber is int number ? $"Chapter {number}" : "";
     public string SlotName => Slot == 0 ? "Autosave" : $"Slot {Slot:00}";
     public string Date => new DateTime(Stamp, DateTimeKind.Utc).ToLocalTime().ToString("MMM d, yyyy    HH:mm:ss");
     public string Summary => string.Join("   /   ", new[] { SlotName, Completed ? "Completed" : Chapter, Mode }.Where(x => x != ""));
-    public string Search => $"{Label} {Summary} {Place} {MatchedGoal} {Detail} {Date} {Sha} Slot {Slot}";
+    public string Search => $"{Label} {Summary} {Place} {Goal} {Detail} {Date} {Sha} Slot {Slot}";
 }

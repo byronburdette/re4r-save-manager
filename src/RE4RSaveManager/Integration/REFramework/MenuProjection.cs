@@ -15,7 +15,8 @@ static class MenuProjection
         };
     }
 
-    internal static List<Entry> Apply(List<Entry> rows, Func<long, Entry?>? prior)
+    internal static List<Entry> Apply(List<Entry> rows, Func<long, Entry?>? prior,
+        IReadOnlyDictionary<(string, long), string> labels)
     {
         // Older libraries may have fields but no stored thumbnail.
         for (int i = 0; i < rows.Count; i++)
@@ -37,6 +38,8 @@ static class MenuProjection
             rows[i] = e with
             {
                 Menu = parsed,
+                NativePlace = parsed.Location.CampaignCleared ? null : labels.GetValueOrDefault(("area", parsed.Location.Gimmick)),
+                NativeGoal = parsed.Location.CampaignCleared ? null : labels.GetValueOrDefault(("goal", parsed.Location.Purpose)),
                 Pattern = parsed.Pattern ?? e.Pattern
             };
         }
@@ -53,12 +56,12 @@ static class MenuProjection
                 modes[id] = names = new();
             if (e.Mode != "")
                 names.Add(e.Mode);
-            if (e.Part("Area:") == "")
+            if (e.Completed || e.NativePlace == null && string.IsNullOrEmpty(e.Description?.Area))
                 continue;
             var key = row.Location;
             if (!places.TryGetValue(key, out var choices))
                 places[key] = choices = new();
-            choices.Add((e.Place, e.ChapterNumber, e.Part("Goal:")));
+            choices.Add((e.Place, e.ChapterNumber, e.Goal));
         }
         for (int i = 0; i < rows.Count; i++)
         {

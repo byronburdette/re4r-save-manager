@@ -13,7 +13,7 @@ Use the game’s slot identity to match menu data. Keep the schema and observer 
 
 The observer reads RE Engine objects through REFramework. SlotIndex identifies the slot. ChapterID and SaveSlotProgressNo drive thumbnail selection, with JustMainCampaignCleared marking a completed run. Campaign identity comes from _CurrentCampaignUniqueGuid and _ClearedCampaignGuids. These associations do not depend on translated labels.
 
-The browser prefers native chapter, SaveCount and MainCampaignClearCount values when available. The manager maps native difficulty ranks 10, 20, 30 and 40 to Assisted, Standard, Hardcore and Professional. Area and goal still come from get_Detail() or matching records.
+The browser prefers native chapter, SaveCount and MainCampaignClearCount values when available. The manager maps native difficulty ranks 10, 20, 30 and 40 to Assisted, Standard, Hardcore and Professional. Area and goal prefer native messages, followed by the file's own description and unambiguous matches in the library. Completed saves suppress both fields.
 
 ### Native label lookup verified in Main Story Load Game
 
@@ -29,9 +29,13 @@ Use `via.gui.message.get(System.Guid)` for the active language. The overload wit
 
 Across 21 rows, 18 ordinary rows matched both English labels directly, including the autosave. Two restored rows had stale IDs before draw correction. Their corrected IDs matched other verified rows with the expected labels. Resolve from the effective row after correction. A completed row returned a rejected placeholder for the location and a leftover final objective. Suppress both for completed saves.
 
-These lookups are verified for display only. Keep labels separate from raw fields and the exact file description used in restore verification. A translated label does not establish that a row belongs to a particular file. The save menu and capture during gameplay still need separate verification.
+The observer requests English (language 1) to match the manager UI. It keeps only plain strings and method definitions between calls. A save event may lack the menu instance needed to resolve a save point. Visiting the menu provides another opportunity. Each report keeps the optional labels outside the raw row. The manager checks the accompanying point and purpose against that row before caching names in SQLite. Rejected placeholders, missing messages and lookup failures never replace restore data. The integrated observer still needs a live check during gameplay and in both menus.
 
-Some validation also depends on text. Recovery and load checks use English detail labels to reject inconsistent records. Matching a texture observed in the menu uses the displayed US date, time and count. The file watcher uses file timestamps and hashes. Before removing a text check, verify an equivalent native comparison against both matching and deliberately mismatched records.
+### Independent file checks
+
+A restored slot can have stale native system metadata. Keep the independent file checks. The Lua observer compares the file's save and run counters with the event. FileDetail in C# checks the six-line completed or eight-line ordinary record, including the duration, numeric chapter and counters. It reads positions and delimiters without searching for English field names. Startup recovery still checks other records for ambiguous location and difficulty evidence. Unknown layouts, reordered fields and different numeral systems are outside the verified formats. Never use a translated label as proof of file identity.
+
+Exact file comparisons still use the original description. Save matching uses native timestamps, slot identity and file hashes. The optional image cross-check compares the displayed time to the exact native second. It understands year-first dates, US slash dates, day-first dotted dates and unambiguous day-first slash dates with a 24-hour clock. Conflicting readings are discarded. A missing observation leaves the native chapter and progress mapping available.
 
 ## Matching and recovery
 

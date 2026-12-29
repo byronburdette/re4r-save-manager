@@ -7,7 +7,7 @@ namespace RE4RSaveManager;
 internal static class DatabaseMigrator
 {
     const int ApplicationId = 0x52453452; // RE4R
-    const int CurrentVersion = 1;
+    const int CurrentVersion = 2;
 
     internal static SqliteConnection Open(string f, SqliteOpenMode mode = SqliteOpenMode.ReadWrite)
     {
@@ -33,7 +33,7 @@ internal static class DatabaseMigrator
             long owner = Scalar("PRAGMA application_id");
             if (version > CurrentVersion)
                 throw new InvalidDataException("This library requires a newer RE4R Save Manager.");
-            if (version == 0 && owner == 0)
+            if ((version == 0 && owner == 0) || (version == 1 && owner == ApplicationId))
             {
                 ValidateLegacy(db);
                 Directory.CreateDirectory(storage.LibraryBackups);

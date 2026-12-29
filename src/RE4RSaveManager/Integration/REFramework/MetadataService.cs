@@ -110,7 +110,7 @@ sealed partial class MetadataService(ArchiveStore store)
                 continue;
             var r = root.GetProperty("row");
             int slot = r.GetProperty("SlotIndex").GetInt32();
-            if (slot < 0 || slot > 20)
+            if (MenuRow.Parse(r, slot) is not MenuRow menu)
                 continue;
             // Events can precede file completion. Keep trying until the slot is stable.
             if (DateTime.UtcNow.Ticks - tick < TimeSpan.TicksPerMillisecond * 300)
@@ -151,16 +151,17 @@ sealed partial class MetadataService(ArchiveStore store)
                 continue;
             }
             if (oldFields != "" || oldDetail == "")
+            {
                 changed |= store.Campaigns.LinkCampaign(id, root, r);
+                changed |= CaptureLabels(root, menu);
+            }
             if (oldDetail != "")
             {
                 feeds[path] = tick;
                 continue;
             }
             string detail = root.TryGetProperty("detail", out var d) ? d.GetString() ?? "" : "";
-            var lines = detail.Replace("\r", "").Split('\n');
-            if (!lines.Contains("Times Saved: " + r.GetProperty("SaveCount")) ||
-               !lines.Contains("Number of Playthroughs: " + (r.GetProperty("MainCampaignClearCount").GetInt32() + 1)))
+            if (FileDetail.Parse(detail) is not FileDetail file || !file.Matches(menu))
                 detail = "";
             if (oldFields != "" && detail == "")
             {
@@ -187,6 +188,53 @@ sealed partial class MetadataService(ArchiveStore store)
             rows.Add(new(r.GetInt64(0), slot, r.GetString(1), r.GetInt64(2), r.GetString(4), r.GetString(3), r.IsDBNull(5) ? null : r.GetInt32(5), r.GetString(6), "", false));
         return rows;
     }
+    // This optional cross-check never determines save identity. Match the
+    // known native second exactly and discard conflicting observations.
+    internal static int? ObservedPattern(JsonElement report, DateTime stamp)
+    {
+        if (!report.TryGetProperty("observed", out var observations) || observations.ValueKind != JsonValueKind.Object)
+            return null;
+        int? result = null;
+        foreach (var format in ObservationFormats)
+        {
+            // A day-first slash date is only distinguishable from US order after day 12.
+            if (format == "dd/MM/yyyy HH:mm:ss" && stamp.Day <= 12)
+                continue;
+            var key = stamp.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+            if (!observations.TryGetProperty(key, out var value))
+                continue;
+            if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out int image) ||
+                image is < 0 or >= 32 || result.HasValue && result != image)
+                return null;
+            result = image;
+        }
+        return result;
+    }
+    static readonly string[] ObservationFormats = [
+        "MM/dd/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy/MM/dd HH:mm:ss", "dd.MM.yyyy HH:mm:ss"
+    ];
+
+    bool CaptureLabels(JsonElement report, MenuRow row)
+    {
+        if (row.Location.CampaignCleared || !report.TryGetProperty("labels", out var labels) ||
+            !Number(labels, "purpose", out int purpose) || purpose != row.Location.Purpose ||
+            !labels.TryGetProperty("point", out var point) || point.ValueKind != JsonValueKind.Number ||
+            !point.TryGetInt64(out long code) || code != row.Location.Gimmick)
+            return false;
+
+        // Keep the dictionary independent of raw restore fields and file identity.
+        bool Add(string key, long id)
+        {
+            if (id is <= 0 or >= uint.MaxValue || Value(labels, key) is not { Length: > 0 and <= 512 } text ||
+                string.IsNullOrWhiteSpace(text) || text.Any(char.IsControl) || text.Contains('<') ||
+                text.Contains("#Rejected#", StringComparison.OrdinalIgnoreCase))
+                return false;
+            using var insert = store.Cmd("INSERT OR IGNORE INTO native_labels(kind,code,label) VALUES($0,$1,$2)", key, id, text.Trim());
+            return insert.ExecuteNonQuery() == 1;
+        }
+        return Add("area", code) | Add("goal", purpose);
+    }
+
     public bool Feed()
     {
         bool changed = false;
@@ -230,17 +278,15 @@ sealed partial class MetadataService(ArchiveStore store)
                     if (delta != 1 || rec.Fields == "" || rec.Source != "Save event")
                         continue;
                 }
-                int? observed = null;
-                var key = new DateTime(stamp).ToString("MM/dd/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
-                if (x.TryGetProperty("observed", out var observations) && observations.ValueKind == JsonValueKind.Object && observations.TryGetProperty(key, out var uv) && uv.ValueKind == JsonValueKind.Number && uv.TryGetInt32(out int image) && image >= 0 && image < 32)
-                    observed = image;
+                var observed = ObservedPattern(x, new DateTime(stamp));
                 var detail = x.GetProperty("description").GetString()!;
                 if (rec.Detail != "" && rec.Detail != detail)
                     continue;
-                if (!detail.Replace("\r", "").Split('\n').Contains("Times Saved: " + menu.SaveCount))
+                if (FileDetail.Parse(detail) is not FileDetail file || !file.Matches(menu))
                     continue;
                 if (!StillCurrent(i, now.sha))
                     continue;
+                changed |= CaptureLabels(x, menu);
                 int? mapped = menu.Pattern;
                 bool mismatch = mapped.HasValue && observed.HasValue && mapped != observed;
                 if (mismatch)

@@ -238,6 +238,151 @@ public class MetadataTests : IDisposable
             Assert.Equal(sample.Sha, proof.GetProperty("sha").GetString());
     }
 
+    const string Localized = "Modus: Profi\nGespeichert: 507\n12:34:56\nKapitel 6\nOrt: Schlucht\nZiel: Fliehen\nDurchgänge: 3\nSprache: Deutsch";
+
+    [Theory]
+    [InlineData("507", "508")]
+    [InlineData("Durchgänge: 3", "Durchgänge: 2")]
+    [InlineData("Kapitel 6", "Kapitel 5")]
+    [InlineData("12:34:56", "12:61:00")]
+    [InlineData("Ort: Schlucht", "Ort: ")]
+    [InlineData("Modus", "Extra\nModus")]
+    public void InvalidFileEvidenceCannotSeedLabels(string original, string replacement)
+    {
+        Capture(3, tick);
+        SendMenu(Localized.Replace(original, replacement));
+        Assert.False(store.Metadata.Feed());
+        Assert.Empty(store.List().First().Fields);
+        Assert.All(store.List(), x => Assert.Null(x.NativePlace));
+    }
+
+    void SendMenu(string detail, long point = 1, string area = "Gorge", string goal = "Escape")
+    {
+        var report = new
+        {
+            description = detail,
+            row = JsonSerializer.Deserialize<JsonElement>(sample.Fields),
+            labels = new
+            {
+                point,
+                purpose = 1,
+                area,
+                goal
+            },
+            stamp = new DateTime(tick, DateTimeKind.Utc).ToLocalTime().Ticks.ToString()
+        };
+        SaveFiles.Write(store.Data("RE4RRows0.json"),
+            JsonSerializer.SerializeToUtf8Bytes(new Dictionary<int, object> { [sample.Slot] = report }));
+    }
+
+    [Fact]
+    public void LocalizedMenuResolvesNativeLabelsWithoutChangingRestoreData()
+    {
+        Capture(4, tick);
+        SendMenu(Localized);
+        Assert.True(store.Metadata.Feed());
+        var entry = store.List().First();
+        Assert.Equal(Localized, entry.Detail);
+        Assert.Equal(sample.Fields, entry.Fields);
+        Assert.Equal("Gorge", entry.Place);
+        Assert.Equal("Escape", entry.Goal);
+        Assert.Equal("Escape", new SaveCardViewModel(entry, null, true).Goal);
+        Assert.Equal("Gorge", store.List().Single(x => x.Id == sample.Id).NativePlace);
+        var completed = entry with
+        {
+            Menu = entry.Menu!.Value with
+            {
+                Location = entry.Menu.Value.Location with
+                {
+                    CampaignCleared = true
+                }
+            }
+        };
+        Assert.Equal("New Playthrough", completed.Place);
+        Assert.Empty(completed.Goal);
+    }
+
+    [Theory]
+    [InlineData(2, "Wrong point", "Wrong goal")]
+    [InlineData(1, "<COLOR>#Rejected#</COLOR>", "#Rejected#")]
+    public void BadLabelReportsPreserveValidRawRows(long point, string area, string goal)
+    {
+        Capture(5, tick);
+        SendMenu(Localized, point, area, goal);
+        Assert.True(store.Metadata.Feed());
+        var entry = store.List().First();
+        Assert.Equal(sample.Fields, entry.Fields);
+        Assert.Null(entry.NativePlace);
+        Assert.Null(entry.NativeGoal);
+        Assert.Equal("Schlucht", entry.Place);
+        Assert.Equal("Fliehen", entry.Goal);
+    }
+
+    [Fact]
+    public void LocalizedCompletedDetailHasNoAreaOrGoal()
+    {
+        var file = FileDetail.Parse("Mode：Pro\nSauvegardes：7\n10:26:15\nChapitre 16\nParties：2\nLangue：FR");
+        Assert.True(file?.Matches(new MenuRow(new MenuLocation(25400, 1, 2, 0, 3, true, false), 40, 7, 1)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StartupRequiresConsistentLocalizedPeer(bool matches)
+    {
+        store.Exec("UPDATE saves SET detail=$0 WHERE id=$1", Localized, sample.Id);
+        Capture(6, tick);
+        var row = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(sample.Fields)!;
+        if (!matches)
+            row["Purpose"] = JsonSerializer.SerializeToElement(999);
+        var item = new
+        {
+            row,
+            restored = false,
+            stamp = new DateTime(tick, DateTimeKind.Utc).ToLocalTime().Ticks.ToString(),
+            detail = Localized
+        };
+        var report = new
+        {
+            session = "localized",
+            slots = new Dictionary<string, object> { ["s" + sample.Slot] = item }
+        };
+        SaveFiles.Write(store.Data("RE4RStartup.json"), JsonSerializer.SerializeToUtf8Bytes(report), tick + TimeSpan.TicksPerSecond);
+        Assert.Equal(matches, store.Metadata.CaptureStartup());
+        Assert.Equal(matches ? Localized : "", store.List().First().Detail);
+    }
+
+    [Theory]
+    [InlineData("2026-11-23 17:42:10", 4)]
+    [InlineData("2026/11/23 17:42:10", 4)]
+    [InlineData("23.11.2026 17:42:10", 4)]
+    [InlineData("23/11/2026 17:42:10", 4)]
+    [InlineData("11/23/2026 17:42:10", 4)]
+    [InlineData("11/23/2026 17:42:11", null)]
+    public void OptionalThumbnailObservationRequiresExactTimeAndAgreement(string key, int? expected)
+    {
+        var stamp = new DateTime(2026, 11, 23, 17, 42, 10);
+        var observed = new Dictionary<string, int> { [key] = 4 };
+        Assert.Equal(expected, MetadataService.ObservedPattern(JsonSerializer.SerializeToElement(new
+        {
+            observed
+        }), stamp));
+        if (expected.HasValue)
+        {
+            observed["11/23/2026 17:42:10"] = 3;
+            observed["2026-11-23 17:42:10"] = 4;
+            Assert.Null(MetadataService.ObservedPattern(JsonSerializer.SerializeToElement(new
+            {
+                observed
+            }), stamp));
+        }
+        observed["2026/11/23 17:42:10"] = -1;
+        Assert.Null(MetadataService.ObservedPattern(JsonSerializer.SerializeToElement(new
+        {
+            observed
+        }), stamp));
+    }
+
     public void Dispose()
     {
         store.Dispose();

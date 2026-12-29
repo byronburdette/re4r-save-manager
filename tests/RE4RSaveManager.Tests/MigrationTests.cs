@@ -31,6 +31,19 @@ public class MigrationTests : IDisposable
     }
 
     [Fact]
+    public void VersionOneGetsNativeLabelsAfterVerifiedBackup()
+    {
+        using (var old = DatabaseMigrator.Open(Library))
+            Scalar(old, "DROP TABLE native_labels; PRAGMA user_version=1");
+        using var current = DatabaseMigrator.OpenLibrary(storage);
+        Assert.Equal(2, Scalar(current, "PRAGMA user_version"));
+        Assert.Equal(0, Scalar(current, "SELECT count(*) FROM native_labels"));
+        Assert.Equal(2, Scalar(current, "SELECT count(*) FROM saves"));
+        using var backup = DatabaseMigrator.Open(Assert.Single(Directory.GetFiles(storage.LibraryBackups)));
+        Assert.Equal(1, Scalar(backup, "PRAGMA user_version"));
+    }
+
+    [Fact]
     public void MigrationIncludesCommittedWalAndRunsOnlyOnce()
     {
         Prepare("DROP TABLE recycled; DROP INDEX cards;");
@@ -43,7 +56,7 @@ public class MigrationTests : IDisposable
         Assert.True(File.Exists(Library + "-wal"));
         using (var first = DatabaseMigrator.OpenLibrary(storage))
         {
-            Assert.Equal(1, Scalar(first, "PRAGMA user_version"));
+            Assert.Equal(2, Scalar(first, "PRAGMA user_version"));
             Assert.Equal(2, Scalar(first, "SELECT count(*) FROM saves WHERE label='WAL'"));
             Assert.Equal(0, Scalar(first, "SELECT count(*) FROM recycled"));
         }

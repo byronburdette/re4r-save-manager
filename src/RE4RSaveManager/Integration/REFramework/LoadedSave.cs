@@ -67,12 +67,8 @@ sealed partial class MetadataService
             if (ParseFields(fields, slot, out row) is not MenuRow menu || menu.Location.Chapter != chapter)
                 return false;
         }
-        if (detail != "")
-        {
-            var lines = detail.Replace("\r", "").Split('\n');
-            if (!lines.Contains("Times Saved: " + count) || !lines.Contains("Number of Playthroughs: " + (clears + 1)))
-                return false;
-        }
+        if (detail != "" && (FileDetail.Parse(detail) is not FileDetail file || !file.Matches(count, clears) || file.Chapter != StoryChapters.Number(chapter)))
+            return false;
         bool added = store.Campaigns.LinkCampaign(id, e, row);
         if (fields != "" || detail != "")
             return added;

@@ -118,7 +118,12 @@ sealed class ArchiveStore : IDisposable
                 MenuProjection.WithLoadedFacts(entry, r.GetInt32(16), r.GetInt32(17), r.GetInt32(18)));
         }
         r.Close();
-        return MenuProjection.Apply(rows, prior);
+        var labels = new Dictionary<(string, long), string>();
+        using var names = Cmd("SELECT kind,code,label FROM native_labels");
+        using var reader = names.ExecuteReader();
+        while (reader.Read())
+            labels[(reader.GetString(0), reader.GetInt64(1))] = reader.GetString(2);
+        return MenuProjection.Apply(rows, prior, labels);
     }
     public byte[] Picture(int n)
     {

@@ -15,7 +15,7 @@ static class SyntheticArchive
             byte[] b = new byte[4796];
             "DSSS"u8.CopyTo(b);
             b[5] = (byte)chapter;
-            string detail = $"CHAPTER {chapter}\nGame Mode: PROFESSIONAL\nArea: {place}\nGoal: {goal}\nTimes Saved: {count}\nNumber of Playthroughs: 3";
+            string detail = $"Game Mode: PROFESSIONAL\nTimes Saved: {count}\n12:34:56\nCHAPTER {chapter}\nArea: {place}\nGoal: {goal}\nNumber of Playthroughs: 3\nLanguage: English";
             string fields = JsonSerializer.Serialize(new
             {
                 SlotIndex = 13,

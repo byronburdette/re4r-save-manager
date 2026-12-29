@@ -115,6 +115,47 @@ local function screen(m,source)
  view.last=frame
  return view,fs,ds,id
 end
+-- Keep lookup results outside the restore row. Only cache plain strings and
+-- method definitions. A menu instance is valid only inside its callback.
+local messages,english={},nil
+local function lookup(owner,method,host,id)
+ if not id or id<=0 or id>=4294967295 then return end
+ local cacheKey=method..":"..id
+ if messages[cacheKey] then return messages[cacheKey] end
+ local fn=sdk.find_type_definition(owner):get_method(method)
+ if fn:is_static() then host=nil
+ elseif not host then
+  if owner~="chainsaw.PurposeManager" then return end
+  host=sdk.get_managed_singleton(owner)
+  if not host then return end
+ end
+ local guid=fn:call(host,id)
+ if not guid then return end
+ if not english then
+  for _,candidate in ipairs(sdk.find_type_definition("via.gui.message"):get_methods()) do
+   if candidate:get_name()=="get" then
+    local args=candidate:get_param_types()
+    if #args==2 and args[1]:get_full_name()=="System.Guid" and args[2]:get_full_name()=="via.Language" then
+     english=candidate;break
+    end
+   end
+  end
+ end
+ if not english then return end
+ local text=english:call(nil,guid,1)
+ if type(text)=="string" and text:find("%S") and not text:find("<",1,true) and not text:find("#Rejected#",1,true) then
+  messages[cacheKey]=text
+  return text
+ end
+end
+local function labels(m,r)
+ if r.JustMainCampaignCleared then return end
+ local okArea,area=pcall(lookup,"chainsaw.SaveLoadMenuGuiBehavior","getSavePointText",m,r.LastSaveGimmickCotextID)
+ local okGoal,goal=pcall(lookup,"chainsaw.PurposeManager","getPurposeAsGuid",nil,r.Purpose)
+ if not okArea then area=nil end
+ if not okGoal then goal=nil end
+ if area or goal then return {point=r.LastSaveGimmickCotextID,purpose=r.Purpose,area=area,goal=goal} end
+end
 local function scan(args)
  if failed then return end
  local m=sdk.to_managed_object(args[2])
@@ -173,9 +214,12 @@ local function scan(args)
      chapter=stat.display.ChapterID,count=stat.display.SaveCount,frame=frame}
     end
    end
-   if detail and (not rows[k] or rows[k].stamp~=tostring(stamp) or rows[k].description~=detail or rows[k].row.SaveCount~=o:get_field("SaveCount") or rows[k].row.ChapterID~=o:get_field("ChapterID")) then
+   if detail and (not rows[k] or rows[k].needsMenu or rows[k].stamp~=tostring(stamp) or rows[k].description~=detail or rows[k].row.SaveCount~=o:get_field("SaveCount") or rows[k].row.ChapterID~=o:get_field("ChapterID") or
+      rows[k].row.Purpose~=o:get_field("Purpose") or rows[k].row.LastSaveGimmickCotextID~=o:get_field("LastSaveGimmickCotextID") or
+      rows[k].row.JustMainCampaignCleared~=o:get_field("JustMainCampaignCleared")) then
     done=false;since=frame
-    rows[k]={stamp=tostring(stamp),description=detail,row=info(o)}
+    local row=info(o)
+    rows[k]={stamp=tostring(stamp),description=detail,row=row,labels=labels(m,row)}
     dirty=true
    end
   end
@@ -427,11 +471,22 @@ watch("chainsaw.CampaignManager","onStartInGame",function(a)
  json.dump_file("RE4RLoadedSave.json",event)
 end)
 local pending,details,serial={},{},0
+-- These are independent file values, not the system menu's counters.
+-- The manager also checks chapter, record shape and file identity.
+local function matchingCounts(text,r)
+ local lines={}
+ for line in text:gsub("\r",""):gmatch("([^\n]+)") do lines[#lines+1]=line end
+ if #lines~=6 and #lines~=8 then return false end
+ local function number(s)
+  return tonumber(s:gsub("：",":"):match(":%s*(%d+)%s*$"))
+ end
+ return number(lines[2])==r.SaveCount and number(lines[#lines-1])==r.MainCampaignClearCount+1
+end
 local function captureFile(file,source)
  if not file then return end
  local slot=file:call("get_Slot")
  local text=file:call("get_Detail")
- if type(text)~="string" or #text>2048 or not text:find("Times Saved: ",1,true) then return end
+ if type(text)~="string" or #text>2048 or #text==0 or not slot or slot<0 or slot>20 then return end
  local item={source=source,frame=frame,slot=slot,text=text,stamp=tostring(file:call("get_LastUpdateTimeStamp"))}
  record(item)
  details[#details+1]=item
@@ -457,11 +512,14 @@ local function readList(ev)
    local text=f:call("get_Detail")
    if type(text)~="string" then return end
    local stamp=tostring(f:call("get_LastUpdateTimeStamp"))
-   local count=tonumber(text:match("Times Saved: (%d+)"))
-   record({source="file list",frame=frame,slot=ev.row.SlotIndex,count=count,stamp=stamp})
-   if count~=ev.row.SaveCount or tonumber(text:match("Number of Playthroughs: (%d+)"))~=ev.row.MainCampaignClearCount+1 then return end
+   if not matchingCounts(text,ev.row) then return end
+   record({source="file list",frame=frame,slot=ev.row.SlotIndex,count=ev.row.SaveCount,stamp=stamp})
    local k=tostring(ev.row.SlotIndex)
-   rows[k]={stamp=stamp,description=text,row=ev.row}
+   local previous=rows[k]
+   local names=ev.labels
+   if previous and previous.labels and previous.row.LastSaveGimmickCotextID==ev.row.LastSaveGimmickCotextID and
+      previous.row.Purpose==ev.row.Purpose and not ev.row.JustMainCampaignCleared then names=previous.labels end
+   rows[k]={stamp=stamp,description=text,row=ev.row,labels=names,needsMenu=true}
    dirty=true
    ev.listDetail=text
    return true
@@ -487,11 +545,11 @@ re.on_frame(function()
  for j=1,#pending do
   local event=pending[j]
   local r=event.row
+  event.labels=labels(nil,r)
   local candidate=event.detail
   for _,v in ipairs(details) do
    if not v.used and v.slot==r.SlotIndex and math.abs(event.frame-v.frame)<=120 and
-      tonumber(v.text:match("Times Saved: (%d+)"))==r.SaveCount and
-      tonumber(v.text:match("Number of Playthroughs: (%d+)"))==r.MainCampaignClearCount+1 then
+      matchingCounts(v.text,r) then
     v.used=true
     if candidate and candidate~=v.text then candidate=nil;break end
     candidate=v.text

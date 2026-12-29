@@ -51,32 +51,18 @@ sealed partial class MetadataService
             text = detail;
         if (string.IsNullOrEmpty(text) || fields != "" && detail != "")
             return false;
-        var lines = text.Replace("\r", "").Split('\n');
-        int chapter = menu.Location.Chapter;
-        int number = StoryChapters.Number(chapter);
-        if (number == 0)
-            return false;
-        if (!lines.Contains("CHAPTER " + number) || !lines.Contains("Times Saved: " + menu.SaveCount) ||
-           !lines.Contains("Number of Playthroughs: " + (menu.Clears + 1)) ||
-           menu.Pattern is not int image)
+        if (FileDetail.Parse(text) is not FileDetail file || !file.Matches(menu) || menu.Pattern is not int image)
             return false;
         if (fields == "")
         {
-            // Match the description to previously confirmed native metadata. Reject
-            // ambiguous objectives (e.g. two Merchant Hideout progress numbers).
-            var labels = lines.Where(x => x.StartsWith("Area: ") || x.StartsWith("Goal: ") || x.StartsWith("Game Mode: ")).ToArray();
-            if (labels.Length < 3 && !menu.Location.CampaignCleared)
-                return false;
-            if (!labels.Any(x => x.StartsWith("Game Mode: ")))
-                return false;
-            using var peers = store.Cmd("SELECT fields,detail,slot FROM saves WHERE fields<>'' AND detail<>'' AND detail LIKE $0",
-              "%CHAPTER " + number + "%");
+            // Identical descriptions can represent different story progress.
+            using var peers = store.Cmd("SELECT fields,detail,slot FROM saves WHERE fields<>'' AND detail<>''");
             using var reader = peers.ExecuteReader();
             bool found = false;
             while (reader.Read())
             {
-                var other = reader.GetString(1).Replace("\r", "").Split('\n');
-                if (!other.Contains("CHAPTER " + number) || !labels.All(other.Contains))
+                if (FileDetail.Parse(reader.GetString(1)) is not FileDetail other || other.Chapter != file.Chapter ||
+                    other.Mode != file.Mode || other.Area != file.Area || other.Goal != file.Goal)
                     continue;
                 if (ParseFields(reader.GetString(0), reader.GetInt32(2), out _) is not MenuRow prior)
                     continue;
@@ -96,11 +82,10 @@ sealed partial class MetadataService
                     return false;
                 using var modes = store.Cmd("SELECT fields,slot,detail FROM saves WHERE fields<>'' AND detail<>''");
                 using var modeReader = modes.ExecuteReader();
-                string mode = labels.First(x => x.StartsWith("Game Mode: "));
                 bool verified = false;
                 while (modeReader.Read())
                 {
-                    if (!modeReader.GetString(2).Replace("\r", "").Split('\n').Contains(mode))
+                    if (FileDetail.Parse(modeReader.GetString(2))?.Mode != file.Mode)
                         continue;
                     if (ParseFields(modeReader.GetString(0), modeReader.GetInt32(1), out _) is not MenuRow example)
                         continue;
@@ -247,12 +232,8 @@ sealed partial class MetadataService
         if (!e.TryGetProperty("campaign", out var c) || !Number(c, "count", out int count) || count < 0 ||
            !Number(c, "clears", out int clears) || clears is < 0 or > 1000 || !Number(c, "difficulty", out int diff) || diff is < 0 or > 100)
             return false;
-        if (detail != "")
-        {
-            var lines = detail.Replace("\r", "").Split('\n');
-            if (!lines.Contains("Times Saved: " + count) || !lines.Contains("Number of Playthroughs: " + (clears + 1)))
-                return false;
-        }
+        if (detail != "" && (FileDetail.Parse(detail) is not FileDetail file || !file.Matches(count, clears)))
+            return false;
         // A missing menu row cannot attest completion. Never infer a self-link.
         if (fields == "")
             return store.Campaigns.LinkCampaign(id, e, JsonSerializer.SerializeToElement(new

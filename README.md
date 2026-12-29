@@ -30,7 +30,7 @@ Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework installe
 
 ## Connect the game
 
-With RE4R closed, open **Settings → Enable REFramework**. The manager installs its Lua observer in REFramework’s autorun folder. Start the game and open **Main Story → Load Game**. Settings should change from **Observer installed** to **Connected** within 90 seconds. The menu parser currently expects English text and US dates.
+With RE4R closed, open **Settings → Enable REFramework**. The manager installs its Lua observer in REFramework’s autorun folder. Start the game and open **Main Story → Load Game**. Settings should change from **Observer installed** to **Connected** within 90 seconds. The manager requests English location and objective names from the game. File checks support the verified save-description layouts. Other languages may leave some metadata incomplete.
 
 [View Settings](docs/images/settings.png) · [How the observer works](docs/Guide.md#connect-the-game) · [Troubleshoot a connection](docs/Troubleshooting.md)
 

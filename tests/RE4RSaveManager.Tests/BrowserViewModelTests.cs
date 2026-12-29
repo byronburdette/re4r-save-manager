@@ -45,7 +45,7 @@ public class BrowserViewModelTests
         var menu = sample with
         {
             Menu = new MenuRow(default, id, 1, 0),
-            Detail = "Game Mode: OTHER"
+            Detail = "Modus: OTHER\nAnzahl: 1\n00:00:10\nKapitel 6\nOrt: Haus\nZiel: Fliehen\nRunde: 1\nSprache: Deutsch"
         };
         Assert.Equal(expected ?? "OTHER", menu.Mode);
         Assert.Equal(expected ?? "", MenuProjection.WithLoadedFacts(sample, 22300, 1, id).Mode);

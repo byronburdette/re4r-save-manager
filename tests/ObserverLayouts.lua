@@ -42,6 +42,28 @@ end
 sdk.create_instance=function()return obj({})end
 sdk.find_type_definition=function()return {get_method=function()return {call=function(_,c,o)for _,k in ipairs(fields) do c[k]=o[k] end end}end}end
 
+local initial=sdk.find_type_definition
+local function param(n)return {get_full_name=function()return n end}end
+local getter={get_name=function()return "get"end,
+ get_param_types=function()return {param("System.Guid"),param("via.Language")}end,
+ call=function(_,host,guid,lang)assert(host==nil and lang==1);return guid end}
+sdk.find_type_definition=function(name)
+ if name=="via.gui.message" then return {get_methods=function()return {getter} end} end
+ if name=="chainsaw.SaveLoadMenuGuiBehavior" or name=="chainsaw.PurposeManager" then
+  return {get_method=function(_,method)
+   return {is_static=function()return method=="getPurposeAsGuid"end,call=function(_,owner,id)
+    if method=="getSavePointText" then assert(owner._CurrSaveSlotDetails);return "Location "..id end
+    assert(owner==nil);return "Objective "..id
+   end}
+  end}
+ end
+ return initial(name)
+end
+local localized="Modus: Profi\nGespeichert: 5\n12:00:00\nKapitel 2\nOrt: Haus\nZiel: Weg\nDurchgänge: 3\nSprache: Deutsch"
+assert(matchingCounts(localized,{SaveCount=5,MainCampaignClearCount=2}))
+assert(not matchingCounts(localized,{SaveCount=6,MainCampaignClearCount=2}))
+assert(not matchingCounts(localized,{SaveCount=5,MainCampaignClearCount=1}))
+assert(not labels(nil,{JustMainCampaignCleared=true}))
 local function list(n)
  return {call=function(s,k,i)if k=="get_Count" then return n end;assert(i>=0 and i<n);return s[i] or obj({}) end}
 end
@@ -51,7 +73,7 @@ local function trial(nf,nd,mode,misalign,invalid)
  local orig,items={},{}
  for _,p in ipairs({p13,p17}) do
   local i=p.slot
-  orig[i]=obj({SlotIndex=i,SaveCount=421,ChapterID=21300})
+  orig[i]=obj({SlotIndex=i,SaveCount=421,ChapterID=21300,Purpose=42,LastSaveGimmickCotextID=43})
   local d=obj({[key]=orig[i],call=function(s,k,v)assert(k=="set_Info");s[key]=v end})
   items[i]=d
   ds[i+nd-21]=d
@@ -71,6 +93,8 @@ local function trial(nf,nd,mode,misalign,invalid)
  for j=1,250 do
   hooks.draw[1]({[2]=m})
   check(items[13][key],p13.row)
+  assert(rows["13"].labels.area=="Location 3" and rows["13"].labels.goal=="Objective 2")
+  assert(not rows["13"].row.labels)
   if invalid then assert(items[17][key]==orig[17]) else check(items[17][key],p17.row) end
   assert(hooks.draw[2](7)==7)
   assert(items[13][key]==orig[13] and items[17][key]==orig[17] and not failed)
