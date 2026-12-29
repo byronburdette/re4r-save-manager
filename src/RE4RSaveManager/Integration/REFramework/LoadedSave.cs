@@ -13,12 +13,12 @@ sealed partial class MetadataService
             return;
         if (published != null && published.Count == store.current.Count && store.current.All(k => published.GetValueOrDefault(k.Key) == k.Value.sha))
             return;
-        Write(store.Data("ONCurrentFiles.json"), JsonSerializer.SerializeToUtf8Bytes(store.current.ToDictionary(k => "s" + k.Key, k => k.Value.sha)));
+        Write(store.Data("RE4RCurrentFiles.json"), JsonSerializer.SerializeToUtf8Bytes(store.current.ToDictionary(k => "s" + k.Key, k => k.Value.sha)));
         published = store.current.ToDictionary(k => k.Key, k => k.Value.sha);
     }
     internal bool CaptureLoad()
     {
-        var f = new FileInfo(store.Data("ONLoadedSave.json"));
+        var f = new FileInfo(store.Data("RE4RLoadedSave.json"));
         if (!f.Exists || f.Length > 65536 || feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks)
             return false;
         long tick = f.LastWriteTimeUtc.Ticks;

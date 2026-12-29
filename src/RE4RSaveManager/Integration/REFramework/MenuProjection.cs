@@ -10,7 +10,7 @@ static class MenuProjection
         return entry with
         {
             LoadedCount = count,
-            MatchedChapter = number > 0 ? "Chapter " + number : null,
+            MatchedChapter = number > 0 ? number : null,
             MatchedMode = difficulty == 40 ? "PROFESSIONAL" : null
         };
     }
@@ -43,7 +43,7 @@ static class MenuProjection
         // Derive only evidence-backed display values. Keep the exact file description separate.
         if (!rows.Any(e => e.Detail == "" && e.Fields != ""))
             return rows;
-        var places = new Dictionary<MenuLocation, HashSet<(string place, string chapter, string goal)>>();
+        var places = new Dictionary<MenuLocation, HashSet<(string place, int? chapter, string goal)>>();
         var modes = new Dictionary<int, HashSet<string>>();
         foreach (var e in rows.Where(e => e.Fields != "" && e.Detail != "").DistinctBy(e => (e.Fields, e.Detail)))
         {
@@ -58,7 +58,7 @@ static class MenuProjection
             var key = row.Location;
             if (!places.TryGetValue(key, out var choices))
                 places[key] = choices = new();
-            choices.Add((e.Place, e.Chapter, e.Part("Goal:")));
+            choices.Add((e.Place, e.ChapterNumber, e.Part("Goal:")));
         }
         for (int i = 0; i < rows.Count; i++)
         {

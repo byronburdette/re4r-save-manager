@@ -28,7 +28,7 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
     {
         get; init;
     }
-    public string Mode => Part("Game Mode:") is { Length: > 0 } m ? m : MatchedMode ?? "";
+    public string Mode => Menu?.Difficulty == 40 ? "PROFESSIONAL" : Part("Game Mode:") is { Length: > 0 } m ? m : MatchedMode ?? "";
     public string EventSummary()
     {
         if (Menu is not MenuRow row)
@@ -40,7 +40,7 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
     {
         get; init;
     }
-    public string? MatchedChapter
+    public int? MatchedChapter
     {
         get; init;
     }
@@ -55,9 +55,18 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
         return "";
     }
     public bool Completed => Menu?.Location.CampaignCleared == true;
-    public string Place => Completed ? "New Playthrough" : Part("Area:") is { Length: > 0 } area ? area : Detail.Contains("CHAPTER 16") ? "Chapter 16" : MatchedPlace ?? "Location pending";
+    public string Place => Completed ? "New Playthrough" : Part("Area:") is { Length: > 0 } area ? area : ChapterNumber == 16 ? "Chapter 16" : MatchedPlace ?? "Location pending";
     public string Title => Label.Length > 0 ? Label : Place;
-    public string Chapter => Part("CHAPTER ") is { Length: > 0 } n ? "Chapter " + n : MatchedChapter ?? "";
+    public int? ChapterNumber
+    {
+        get
+        {
+            if (Menu is { } row && StoryChapters.Number(row.Location.Chapter) is > 0 and var chapter)
+                return chapter;
+            return MatchedChapter ?? (int.TryParse(Part("CHAPTER "), out int number) ? number : null);
+        }
+    }
+    public string Chapter => ChapterNumber is int number ? $"Chapter {number}" : "";
     public string SlotName => Slot == 0 ? "Autosave" : $"Slot {Slot:00}";
     public string Date => new DateTime(Stamp, DateTimeKind.Utc).ToLocalTime().ToString("MMM d, yyyy    HH:mm:ss");
     public string Summary => string.Join("   /   ", new[] { SlotName, Completed ? "Completed" : Chapter, Mode }.Where(x => x != ""));

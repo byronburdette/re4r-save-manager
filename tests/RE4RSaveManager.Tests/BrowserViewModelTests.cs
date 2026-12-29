@@ -11,6 +11,28 @@ public class BrowserViewModelTests
         Tags = "Interior, Farm"
     };
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("CHAPTER 16\nGame Mode: STANDARD\nTimes Saved: 8\nNumber of Playthroughs: 2")]
+    [InlineData("Kapitel 6\nGespeichert: 506")]
+    public void NativeFieldsDriveFiltersEvenWithoutEnglishDetails(string description)
+    {
+        var row = new MenuRow(new MenuLocation(22300, 1, 2, 0, 3, false, false), 40, 506, 3);
+        var entry = Sample() with
+        {
+            Menu = row,
+            Detail = description
+        };
+        var card = new SaveCardViewModel(entry, null, false);
+        Assert.Equal(6, card.ChapterNo);
+        Assert.Equal("Chapter 6", entry.Chapter);
+        Assert.Equal(506, card.Count);
+        Assert.Equal(4, card.Run);
+        Assert.Equal("Professional", card.Mode);
+        Assert.Equal("Location pending", card.Location);
+        Assert.Equal(description, entry.Detail);
+    }
+
     [Fact]
     public void OnlyNativeCampaignCompletionDisplaysNewPlaythrough()
     {

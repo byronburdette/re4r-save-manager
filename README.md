@@ -24,7 +24,7 @@ Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework installe
 ## Installation and storage
 
 1. Install the Windows x64 **Desktop Runtime** from [Microsoft’s .NET 11 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/11.0). Install [REFramework for RE4](https://github.com/praydog/REFramework/releases) separately. Run the game once, then close it.
-2. Extract the portable ZIP into a writable folder such as `D:\RE4R Save Manager\App`. Keep its contents together. The current Windows build is unsigned.
+2. Extract the portable ZIP into a writable `App` folder inside a dedicated directory of your choice. Keep its contents together. The current Windows build is unsigned.
 3. Run the top-level `RE4RSaveManager.exe`. Select your Steam `win64_save` and `reframework` folders and confirm the database and backup locations. [Storage and migration details](docs/Guide.md#installation-and-storage)
 4. [Connect the game](#connect-the-game), then leave the manager running while you play. Look for **Watching saves**.
 

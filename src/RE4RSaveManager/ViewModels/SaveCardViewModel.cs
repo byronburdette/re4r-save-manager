@@ -63,10 +63,11 @@ sealed class SaveCardViewModel : ObservableObject
         Image = image;
         Live = live;
         int Number(string s, int fallback) => int.TryParse(s, out int n) ? n : fallback;
-        ChapterNo = Number(e.Chapter.Replace("Chapter ", ""), 999);
-        Run = Number(e.Part("Number of Playthroughs:"), e.Menu is { Clears: >= 0 } menu ? menu.Clears + 1 : e.Campaign != "" ? e.CampaignRound : -1);
+        ChapterNo = e.ChapterNumber ?? 999;
+        Run = e.Menu is { Clears: >= 0 and < int.MaxValue } menu ? menu.Clears + 1 :
+            Number(e.Part("Number of Playthroughs:"), e.Campaign != "" ? e.CampaignRound : -1);
         Progress = e.Menu?.Location.Progress ?? -1;
-        Count = Number(e.Part("Times Saved:"), e.LoadedCount ?? e.Menu?.SaveCount ?? -1);
+        Count = e.Menu?.SaveCount ?? e.LoadedCount ?? Number(e.Part("Times Saved:"), -1);
         Goal = e.Part("Goal:") is { Length: > 0 } goal ? goal : e.MatchedGoal ?? "";
         Update(e);
     }

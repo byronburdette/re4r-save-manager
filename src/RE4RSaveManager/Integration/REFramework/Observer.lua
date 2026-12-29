@@ -1,10 +1,10 @@
--- RE4R Save Manager observer 1.1.1 protocol 1
+-- RE4R Save Manager observer 2.0.0 protocol 2
 -- Main story. Read file details separately from the global menu cache.
 -- Opt in at script startup only. See docs/REFramework.md.
 local okConfig,config=pcall(json.load_file,"RE4RDiagnostics.json")
 local expires=okConfig and type(config)=="table" and tonumber(config.expires) or 0
 local diagnostics=expires>os.time() and expires<=os.time()+3600
-local health={observer="1.1.1",protocol=1,session=tostring({}).."-"..os.time(),ready=false}
+local health={observer="2.0.0",protocol=2,session=tostring({}).."-"..os.time(),ready=false}
 local lastHealth=-1
 local function unhealthy(stage)
  if not health.failure then health.failure=stage;lastHealth=-1 end
@@ -24,7 +24,7 @@ local fields={"SlotIndex","ChapterID","Difficulty","SaveCount","MainCampaignClea
 local key="<Info>k__BackingField"
 local plans,rows={},{}
 for i=1,20 do
- local ok,p=pcall(json.load_file,"ONArchive"..i..".json")
+ local ok,p=pcall(json.load_file,"RE4RRestore"..i..".json")
  if ok and p and p.slot==i and p.row and p.row.SlotIndex==i then plans[i]=p end
 end
 local verified={}
@@ -68,7 +68,7 @@ local frame,prior,since,done=0,nil,0,false
 local dirty,seq,depth,active,failed=false,0,0,{},false
 local function issue(e)
  unhealthy("menu restore")
- if not failed then log.error("ONArchive "..tostring(e)) end
+ if not failed then log.error("RE4RRestore "..tostring(e)) end
  failed=true
 end
 -- A copy lives only for the current draw. Never read a cached game object later.
@@ -159,7 +159,7 @@ local function scan(args)
       unhealthy("menu correction")
       stat.errors=stat.errors+1
       stat.lastError=tostring(c)
-      if stat.errors==1 then log.error("ONArchive slot "..k.." "..tostring(c)) end
+      if stat.errors==1 then log.error("RE4RRestore slot "..k.." "..tostring(c)) end
       if #active>n then
        restore(active[n+1])
        active[n+1]=nil
@@ -202,7 +202,7 @@ end)
 re.on_frame(function()
  if dirty then
   seq=seq+1
-  local ok,v=pcall(json.dump_file,"ONRows"..(seq%2)..".json",rows)
+  local ok,v=pcall(json.dump_file,"RE4RRows"..(seq%2)..".json",rows)
   dirty=not ok or v==false
   if dirty then unhealthy("menu write") end
  end
@@ -275,8 +275,8 @@ local function inspect(a)
      diagDirty=true
     end
     for _,v in pairs(rows) do
-     local count=v.description:match("Times Saved: (%d+)")
-     if count and t.m_saves:match("(%d+)%s*$")==count and t.pattern>=0 and t.pattern<32 then
+     local count=v.row.SaveCount
+     if count and tonumber(t.m_saves:match("(%d+)%s*$"))==count and t.pattern>=0 and t.pattern<32 then
       v.observed=v.observed or {}
       local k=t.m_date.." "..t.m_time
       if v.observed[k]==nil then v.observed[k]=t.pattern;dirty=true
@@ -291,7 +291,7 @@ end
 local warned=false
 sdk.hook(sdk.find_type_definition("chainsaw.SaveLoadMenuGuiBehavior"):get_method("lateUpdateOnActive"),function(a)
  local ok,e=pcall(inspect,a)
- if not ok and not warned then unhealthy("thumbnail read");log.error("ONArchive image "..tostring(e));warned=true end
+ if not ok and not warned then unhealthy("thumbnail read");log.error("RE4RRestore image "..tostring(e));warned=true end
 end,function(ret)return ret end)
 local lastFlush=-100
 re.on_frame(function()
@@ -300,7 +300,7 @@ re.on_frame(function()
  if diagnostics and diagDirty and frame-lastFlush>=15 then
   diag.stopped=failed
   diag.frame=frame
-  pcall(json.dump_file,"ONMenuCheck.json",diag)
+  pcall(json.dump_file,"RE4RMenuCheck.json",diag)
   lastFlush=frame
   diagDirty=false
  end
@@ -325,7 +325,10 @@ local function describe(name)
  end
 end
 if diagnostics then
-for _,n in ipairs({"share.SaveDataManager","share.GameSaveRequestArgs","chainsaw.ChainsawGameSaveRequestArgs","chainsaw.SaveFlowController","chainsaw.SaveSlotInfoManager","chainsaw.SaveDataSlot","via.storage.saveService.SaveService","chainsaw.SaveDataDetailSettingUserdata","chainsaw.GameSaveSlotDetailContents.GameSaveSlotDetailContents_Ver0x07"}) do
+for _,n in ipairs({"share.SaveDataManager","share.GameSaveRequestArgs","chainsaw.ChainsawGameSaveRequestArgs","chainsaw.SaveFlowController","chainsaw.SaveSlotInfoManager","chainsaw.SaveDataSlot","via.storage.saveService.SaveService","chainsaw.SaveDataDetailSettingUserdata",
+ "chainsaw.SaveDataDetailSetting","chainsaw.DifficultyMessageSetting","chainsaw.SaveLoadMenuGuiManager",
+ "chainsaw.SaveLoadMenuGuiBehavior","chainsaw.gui.SaveSlotInfo",
+ "chainsaw.GameSaveSlotDetailContents.GameSaveSlotDetailContents_Ver0x07"}) do
  local ok,e=pcall(describe,n)
  if not ok then trace.errors[n]=tostring(e) end
 end
@@ -398,7 +401,7 @@ watch("chainsaw.SaveLoadMenuGuiManager","setInfo",function(a)
  if request then return end
  local slot=sdk.to_int64(a[3]) & 0xffffffff
  if slot>20 then return end
- local files=json.load_file("ONCurrentFiles.json")
+ local files=json.load_file("RE4RCurrentFiles.json")
  local sha=files and files["s"..slot]
  if type(sha)=="string" then selected={slot=slot,sha=sha,frame=frame} end
 end)
@@ -421,7 +424,7 @@ watch("chainsaw.CampaignManager","onStartInGame",function(a)
  event.started=id
  local mgr=sdk.get_managed_singleton("share.SaveDataManager")
  event.loaded=mgr and mgr:call("get_LastLoadSuccessedGameSlot") or -1
- json.dump_file("ONLoadedSave.json",event)
+ json.dump_file("RE4RLoadedSave.json",event)
 end)
 local pending,details,serial={},{},0
 local function captureFile(file,source)
@@ -495,7 +498,7 @@ re.on_frame(function()
    end
   end
   event.detail=candidate
-  local ok,result=pcall(json.dump_file,string.format("ONMeta%02d.json",event.sequence%32),event)
+  local ok,result=pcall(json.dump_file,string.format("RE4RMeta%02d.json",event.sequence%32),event)
   if ok and result~=false then event.sent=true
   elseif frame-event.frame>120 then reportError("event","write failed");event.sent=true end
  end
@@ -511,7 +514,7 @@ re.on_frame(function()
   if elapsed>=60 then attempts[slot]=nil end
  end
  if diagnostics and traceDirty and frame>1 then
-  local ok,v=pcall(json.dump_file,"ONMetaReport.json",trace)
+  local ok,v=pcall(json.dump_file,"RE4RMetaReport.json",trace)
   traceDirty=not ok or v==false
  end
 end)
@@ -589,15 +592,15 @@ local function recovery()
   record({source="startup request",frame=frame})
   bootDetails(m)
   challenge=tostring(boot).."-"..tostring(frame).."-"..tostring(os.time())
-  json.dump_file("ONMissing.json",{session="waiting"})
-  json.dump_file("ONStartup.json",{session=challenge,slots=boot})
+  json.dump_file("RE4RMissing.json",{session="waiting"})
+  json.dump_file("RE4RStartup.json",{session=challenge,slots=boot})
   return
  end
  if not queue then
   polled=frame
-  local job=json.load_file("ONMissing.json")
+  local job=json.load_file("RE4RMissing.json")
   if not job or job.session~=challenge then return end
-  confirmTimes(job,challenge,json.load_file("ONCurrentFiles.json"))
+  confirmTimes(job,challenge,json.load_file("RE4RCurrentFiles.json"))
   if not job.slots then stopRecovery();return end
   queue=job
  end
@@ -615,7 +618,7 @@ local function recovery()
     break
    end
   end
-  if request.campaign then json.dump_file("ONRecovered"..request.slot..".json",request) end
+  if request.campaign then json.dump_file("RE4RRecovered"..request.slot..".json",request) end
   request=nil
   return
  end
@@ -624,7 +627,7 @@ local function recovery()
   local sha=queue.slots[key]
   if type(sha)=="string" and #sha==64 then
    queue.slots[key]=nil
-   local hashes=json.load_file("ONCurrentFiles.json")
+   local hashes=json.load_file("RE4RCurrentFiles.json")
    if not hashes or hashes[key]~=sha then return end
    local arg=assert(sdk.create_instance("share.GameLoadRequestArgs"))
    arg:add_ref()

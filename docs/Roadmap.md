@@ -25,7 +25,7 @@ Verification included a locked restore, clean Release build, 39 passing .NET tes
 
 - [x] Distinguish absent, installed, connected, outdated, modified and failed observers. Version the protocol and coordinate safe upgrades with the game closed. Preserve unknown scripts and pending corrections.
 - [x] Move detailed hook traces, type discovery, layout inspection and substitution statistics behind a developer option. Preserve metadata capture, startup recovery, draw corrections and native thumbnail verification.
-- [x] Inventory legacy identifiers, ONEvent support and diagnostic files. Document compatibility requirements before retiring anything.
+- [x] Retire prototype identifiers and the obsolete single-event reader. Use a single RE4R protocol for observer reports.
 - [x] Measure native object retention and memory over prolonged save and load menu sessions. Verify both screens and actual loads separately. Require evidence before changing reference management.
 
 - [x] 3B. Version the script and define a session health contract. The Lua harness checks both modes and token echo.

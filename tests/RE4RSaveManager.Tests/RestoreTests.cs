@@ -62,7 +62,7 @@ public class RestoreTests
             detail = sample.Detail
         });
         var data = Directory.CreateDirectory(Path.Combine(root, "data"));
-        SaveFiles.Write(Path.Combine(data.FullName, "ONMeta01.json"),
+        SaveFiles.Write(Path.Combine(data.FullName, "RE4RMeta01.json"),
             report, when + (500 + offsetMs) * TimeSpan.TicksPerMillisecond);
 
         Assert.Equal(expectedMatch, store.Metadata.CaptureEvents());

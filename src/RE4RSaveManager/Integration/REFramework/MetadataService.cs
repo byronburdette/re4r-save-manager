@@ -27,7 +27,7 @@ sealed partial class MetadataService(ArchiveStore store)
         Run(400, "save events", CaptureEvents);
         Run(401, "menu", Feed);
         Run(402, "file hashes", () => { PublishFiles(); return false; });
-        Run(403, "ONLoadedSave", CaptureLoad);
+        Run(403, "RE4RLoadedSave", CaptureLoad);
         Run(404, "startup", CaptureStartup);
         return changed;
     }
@@ -76,12 +76,12 @@ sealed partial class MetadataService(ArchiveStore store)
     }
     public bool CaptureEvents()
     {
-        var changed = CaptureJournal() | CaptureLegacyEvents();
+        var changed = CaptureJournal();
         // File details can arrive before the journal has associated an event with its save.
         if (changed)
         {
-            feeds.Remove(store.Data("ONRows0.json"));
-            feeds.Remove(store.Data("ONRows1.json"));
+            feeds.Remove(store.Data("RE4RRows0.json"));
+            feeds.Remove(store.Data("RE4RRows1.json"));
         }
         return changed;
     }
@@ -92,15 +92,15 @@ sealed partial class MetadataService(ArchiveStore store)
         if (!Directory.Exists(folder))
             return false;
         foreach (var key in store.issues.Keys.Where(k => k >= 100 && k < 132).ToArray())
-            if (!File.Exists(store.Data($"ONMeta{key - 100:00}.json")))
+            if (!File.Exists(store.Data($"RE4RMeta{key - 100:00}.json")))
                 store.issues.Remove(key);
-        foreach (var path in Directory.EnumerateFiles(folder, "ONMeta??.json"))
+        foreach (var path in Directory.EnumerateFiles(folder, "RE4RMeta??.json"))
         {
             var f = new FileInfo(path);
             long tick = f.LastWriteTimeUtc.Ticks;
             if (feeds.GetValueOrDefault(path) == tick)
                 continue;
-            if (!int.TryParse(Path.GetFileNameWithoutExtension(path)[6..], out var seq) || seq is < 0 or > 31)
+            if (!int.TryParse(Path.GetFileNameWithoutExtension(path)[^2..], out var seq) || seq is < 0 or > 31)
                 continue;
             using var doc = Report(f, 100 + seq);
             if (doc == null)
@@ -173,39 +173,6 @@ sealed partial class MetadataService(ArchiveStore store)
         }
         return changed;
     }
-    bool CaptureLegacyEvents()
-    {
-        bool changed = false;
-        foreach (var (slot, now) in store.current)
-        {
-            if (slot == 0)
-                continue;
-            var f = new FileInfo(store.Data($"ONEvent{slot}.json"));
-            if (!f.Exists || Math.Abs(now.stamp - f.LastWriteTimeUtc.Ticks) > TimeSpan.TicksPerSecond)
-            {
-                store.issues.Remove(200 + slot);
-                continue;
-            }
-            if (feeds.GetValueOrDefault(f.FullName) == f.LastWriteTimeUtc.Ticks)
-                continue;
-            using var doc = Report(f, 200 + slot);
-            if (doc == null)
-                continue;
-            var row = doc.RootElement;
-            var text = row.GetRawText();
-            if (row.GetProperty("SlotIndex").GetInt32() != slot)
-                continue;
-            long tick = f.LastWriteTimeUtc.Ticks;
-            var near = Window(slot, tick, TimeSpan.TicksPerSecond);
-            if (near.Count == 1 && near[0].Sha == now.sha && near[0].Fields == "" && near[0].Detail == "")
-            {
-                store.Exec("UPDATE saves SET fields=$0,pattern=$1,source=$2 WHERE id=$3", text, ThumbnailMap.Resolve(row), "Save event", near[0].Id);
-                changed = true;
-            }
-            feeds[f.FullName] = f.LastWriteTimeUtc.Ticks;
-        }
-        return changed;
-    }
     static bool SameRow(string fields, JsonElement row)
     {
         var source = JsonSerializer.Deserialize<JsonElement>(fields);
@@ -225,7 +192,7 @@ sealed partial class MetadataService(ArchiveStore store)
         bool changed = false;
         for (int n = 0; n < 2; n++)
         {
-            var f = new FileInfo(store.Data($"ONRows{n}.json"));
+            var f = new FileInfo(store.Data($"RE4RRows{n}.json"));
             if (!f.Exists)
             {
                 store.issues.Remove(300 + n);

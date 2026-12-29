@@ -66,4 +66,4 @@ The test project uses xUnit v3 with the Visual Studio adapter for VSTest. The `x
 
 [ScenarioHost](../tests/RE4RSaveManager.Tests/ScenarioHost.cs) is the test executable’s entry point. It delegates ordinary test discovery and execution to xUnit’s in-process runner. The parent test starts each WPF scenario in a separate process with a single-threaded apartment and a disposable workspace. The reserved `--scenario` switch keeps those child processes from launching the suite again. The [benchmark command](Performance.md) uses the same entry point.
 
-Run the complete suite locally with the [build and test commands](../README.md#build-and-test-on-windows). On GitHub, pushes run the non-desktop tests. To include the six desktop scenarios, run **Windows checks** manually with the desktop option enabled.
+Run the complete suite locally with the [build and test commands](../README.md#build-and-test-on-windows). On GitHub, pushes run the non-desktop tests. To include the seven desktop scenarios, run **Windows checks** manually with the desktop option enabled.

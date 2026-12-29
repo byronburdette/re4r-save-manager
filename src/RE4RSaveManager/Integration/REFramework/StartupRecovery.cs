@@ -133,7 +133,7 @@ sealed partial class MetadataService
 
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllBytes(store.Data($"ONArchive{slot}.json")));
+            using var doc = JsonDocument.Parse(File.ReadAllBytes(store.Data($"RE4RRestore{slot}.json")));
             var plan = doc.RootElement;
             if (!Number(plan, "slot", out var expected) || expected != slot || Value(plan, "detail") != detail ||
                 !plan.TryGetProperty("row", out var row) || !ValidRow(row, slot) || !SameRow(fields, row) ||
@@ -153,9 +153,9 @@ sealed partial class MetadataService
     internal bool CaptureStartup()
     {
         foreach (var key in store.issues.Keys.Where(k => k is >= 500 and <= 520).ToArray())
-            if (Environment.TickCount64 > expires || !File.Exists(store.Data($"ONRecovered{key - 500}.json")))
+            if (Environment.TickCount64 > expires || !File.Exists(store.Data($"RE4RRecovered{key - 500}.json")))
                 store.issues.Remove(key);
-        var file = new FileInfo(store.Data("ONStartup.json"));
+        var file = new FileInfo(store.Data("RE4RStartup.json"));
         if (!file.Exists || file.Length > 262144)
             return false;
         long tick = file.LastWriteTimeUtc.Ticks;
@@ -206,7 +206,7 @@ sealed partial class MetadataService
             session = token;
             requested = jobs;
             expires = Environment.TickCount64 + 300000;
-            Write(store.Data("ONMissing.json"), JsonSerializer.SerializeToUtf8Bytes(new
+            Write(store.Data("RE4RMissing.json"), JsonSerializer.SerializeToUtf8Bytes(new
             {
                 session,
                 ticket,
@@ -219,7 +219,7 @@ sealed partial class MetadataService
             return changed;
         foreach (var (slot, sha) in requested.ToArray())
         {
-            var f = new FileInfo(store.Data($"ONRecovered{slot}.json"));
+            var f = new FileInfo(store.Data($"RE4RRecovered{slot}.json"));
             if (!f.Exists || f.Length > 65536 || f.LastWriteTimeUtc.Ticks < tick || DateTime.UtcNow.Ticks - f.LastWriteTimeUtc.Ticks < TimeSpan.TicksPerMillisecond * 100)
                 continue;
             using var doc = Report(f, 500 + slot);

@@ -19,7 +19,7 @@ static class ScenarioHost
                 using var workspace = new TestWorkspace();
                 return Benchmarks.Run(workspace.Root, profile);
             }
-            if (args is not ["--scenario", ("copy" or "restart" or "tray" or "hidden" or "archive" or "load"), var id])
+            if (args is not ["--scenario", ("campaigns" or "copy" or "restart" or "tray" or "hidden" or "archive" or "load"), var id])
                 return 2;
             var root = TestWorkspace.Location(id);
             if (!Directory.Exists(root) || Directory.EnumerateFileSystemEntries(root).Any())
@@ -32,6 +32,8 @@ static class ScenarioHost
             if (args[1] is "tray" or "hidden")
                 return ScenarioWindow.TrayChecks(root, args[1] == "hidden");
             App.CreateApplication();
+            if (args[1] == "campaigns")
+                return ScenarioWindow.CampaignChecks(root);
             return Checks.Run(root, args[1] == "load");
         }
         catch (Exception error)

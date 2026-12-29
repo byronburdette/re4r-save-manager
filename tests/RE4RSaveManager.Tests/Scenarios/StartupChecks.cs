@@ -26,7 +26,7 @@ static partial class Checks
             row = prior,
             restored = false
         };
-        Send("ONStartup.json", new
+        Send("RE4RStartup.json", new
         {
             session,
             slots = new
@@ -35,7 +35,7 @@ static partial class Checks
             }
         });
         lib.Metadata.CaptureStartup();
-        var job = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(data, "ONMissing.json")));
+        var job = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(data, "RE4RMissing.json")));
         var ticket = job.GetProperty("ticket").GetString();
         Require(job.GetProperty("slots").GetProperty("s13").GetString() == original.Sha, "job");
         var id = Guid.NewGuid().ToString("N");
@@ -57,16 +57,16 @@ static partial class Checks
             completed = true,
             campaign
         };
-        Send("ONRecovered13.json", result with
+        Send("RE4RRecovered13.json", result with
         {
             ticket = "expired"
         });
         Require(!lib.Metadata.CaptureStartup(), "old ticket");
-        Send("ONRecovered13.json", result);
+        Send("RE4RRecovered13.json", result);
         Require(!lib.Metadata.CaptureStartup(), "ordinary self link");
         void Restart()
         {
-            Send("ONStartup.json", new
+            Send("RE4RStartup.json", new
             {
                 session,
                 slots = new
@@ -80,8 +80,8 @@ static partial class Checks
         Require(completed != original.Fields, "clear fixture");
         lib.Exec("UPDATE saves SET fields=$0 WHERE id=$1", completed, original.Id);
         Restart();
-        string Ticket() => JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(data, "ONMissing.json"))).GetProperty("ticket").GetString()!;
-        Send("ONRecovered13.json", result with
+        string Ticket() => JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(data, "RE4RMissing.json"))).GetProperty("ticket").GetString()!;
+        Send("RE4RRecovered13.json", result with
         {
             ticket = Ticket()
         });
@@ -89,7 +89,7 @@ static partial class Checks
         Require(!lib.Metadata.CaptureStartup(), "changed timestamp");
         SaveFiles.Write(target, bytes, original.Stamp);
         Restart();
-        Send("ONRecovered13.json", result with
+        Send("RE4RRecovered13.json", result with
         {
             ticket = Ticket()
         });
@@ -97,10 +97,10 @@ static partial class Checks
         var linked = lib.List().Single(s => s.Id == original.Id);
         Require(linked.Campaign == id && linked.History == ancestor, "completed chain");
         Restart();
-        Require(!JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(data, "ONMissing.json"))).GetProperty("slots").TryGetProperty("s13", out _), "already known");
+        Require(!JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(data, "RE4RMissing.json"))).GetProperty("slots").TryGetProperty("s13", out _), "already known");
         lib.Exec("UPDATE saves SET fields='' WHERE id=$0", original.Id);
         var stale = JsonSerializer.Deserialize<JsonElement>(original.Fields.Replace("\"SaveCount\":419", "\"SaveCount\":420"));
-        Send("ONStartup.json", new
+        Send("RE4RStartup.json", new
         {
             session,
             slots = new
@@ -123,7 +123,7 @@ static partial class Checks
         SaveFiles.Write(lib.Name(1), saved, tick + 10000);
         lib.Capture.Scan(true);
         string firstId = Guid.NewGuid().ToString("N");
-        Send("ONMeta01.json", new
+        Send("RE4RMeta01.json", new
         {
             revision = 2,
             row = clear,

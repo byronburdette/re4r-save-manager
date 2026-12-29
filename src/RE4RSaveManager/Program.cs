@@ -41,8 +41,8 @@ static class Program
 
     static (int Result, Action? Restart) RunDesktop()
     {
-        using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ONRE4Archive.Show");
-        using var instance = new Mutex(false, @"Local\ONRE4Archive", out bool first);
+        using var activate = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\RE4RSaveManager.Show");
+        using var instance = new Mutex(false, @"Local\RE4RSaveManager", out bool first);
         if (!first)
         {
             activate.Set();

@@ -16,12 +16,9 @@ internal sealed class ObserverInstaller
 {
     static readonly HashSet<string> Known = new()
     {
-        // Pre-versioned observer from 9b37b9c, LF and CRLF builds.
-        "5AEB42EC5891EEDE0ECC67DA6E77C7DBE35F64B6643CBF73277F6BAE3F5E59D9",
-        "627976B63689291EB58DCCD8349379CB20840B514F7CB4184BC5755FB17CA823",
-        // Pre-versioned timestamp correction from ef58e3b.
-        "31A75DD18DDFF6688C022CA1813C6867ECE97DABC6C125455755A540269E96B4",
-        "B19D440AFAE1D1958F5C37C07EF67D0F9F07D3683C296CB0102C77A948142C77"
+        // Observer 1.1.1 shipped in releases 1.1.1 and 1.1.2 (LF and CRLF).
+        "D3C30D814C78A4DBDB5B324323481469C3CAF6B87556A868D3CA6FDF2DE71D55",
+        "82354BDF33A9BB3D30F1BAB25D04B7EBD96C24CFB4FF81714AA5E7209E81030B"
     };
 
     static readonly byte[] Script = Resources.Read("Observer.lua");
@@ -29,7 +26,6 @@ internal sealed class ObserverInstaller
         .ReplaceLineEndings(Script.Contains((byte)'\r') ? "\n" : "\r\n"));
     readonly string plugin;
     readonly string rollback;
-    readonly string legacy;
     readonly Func<bool> running;
     readonly IReadOnlySet<string> previous;
     readonly object gate = new();
@@ -40,7 +36,6 @@ internal sealed class ObserverInstaller
     internal ObserverInstaller(string root, string framework, Func<bool> running, IReadOnlySet<string> previous)
     {
         plugin = Path.Combine(framework, "autorun", "RE4RSaveManager.lua");
-        legacy = Path.Combine(framework, "autorun", "ONArchive.lua");
         rollback = Path.Combine(root, "ObserverRollback");
         this.running = running;
         this.previous = previous;
@@ -61,16 +56,12 @@ internal sealed class ObserverInstaller
     {
         if (running())
             throw new IOException("Close RE4R before changing the observer.");
-        if (File.Exists(legacy))
-            throw new IOException("Move ONArchive.lua out of autorun first.");
     }
 
     public ObserverStatus Maintain(bool enable = false)
     {
         lock (gate)
         {
-            if (File.Exists(legacy))
-                return new(ObserverState.Incompatible, "Legacy ONArchive.lua found. Check autorun.");
             if (!File.Exists(plugin))
             {
                 if (!enable)

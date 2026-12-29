@@ -34,8 +34,6 @@ static class MenuFields
             return false;
         if (key >= 300)
             return true; // Validate each menu slot independently.
-        if (key >= 200)
-            return ValidRow(root, key - 200);
         return Number(root, "revision", out int rev) && rev == 2 && root.TryGetProperty("row", out var row) && ValidRow(row)
          && (!root.TryGetProperty("detail", out var detail) || detail.ValueKind is JsonValueKind.String or JsonValueKind.Null);
     }

@@ -17,7 +17,7 @@ re={on_frame=function(f)table.insert(ticks,f)end}
 json={load_file=function(f)
 if f=="RE4RRequest.json" then return {token=string.rep("a",32)} end
 if f=="RE4RDiagnostics.json" and debugMode then return {expires=os.time()+600} end
-if f=="ONArchive13.json" then return p13 elseif f=="ONArchive17.json" then return p17 end end,dump_file=function(f,v)writes[f]=true;if f=="RE4RHealth.json" then healthReport=v end end}
+if f=="RE4RRestore13.json" then return p13 elseif f=="RE4RRestore17.json" then return p17 end end,dump_file=function(f,v)writes[f]=true;if f=="RE4RHealth.json" then healthReport=v end end}
 log={error=function(e)lastError=e end}
 
 -- Share a chunk so the test can inspect the observer's draw diagnostics.
@@ -97,9 +97,9 @@ for j=1,3 do for _,tick in ipairs(ticks) do tick() end end
 ]=]
 assert(load(observer .. "\n" .. scenarios, "@ObserverLayouts", "t", _ENV))()
 assert(healthReport.ready and not healthReport.failure and healthReport.diagnostics==debugMode)
-assert(healthReport.protocol==1 and healthReport.observer=="1.1.1" and healthReport.token==string.rep("a",32))
-assert(writes["ONRows1.json"])
-assert((writes["ONMenuCheck.json"] or false)==debugMode)
-assert((writes["ONMetaReport.json"] or false)==debugMode)
+assert(healthReport.protocol==2 and healthReport.observer=="2.0.0" and healthReport.token==string.rep("a",32))
+assert(writes["RE4RRows1.json"])
+assert((writes["RE4RMenuCheck.json"] or false)==debugMode)
+assert((writes["RE4RMetaReport.json"] or false)==debugMode)
 end
 print("Passed 2,750 draws per mode and verified diagnostic file gating")

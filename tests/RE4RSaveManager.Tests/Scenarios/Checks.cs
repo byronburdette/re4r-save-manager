@@ -87,7 +87,7 @@ static partial class Checks
                     history = ""
                 }
             };
-            var report = Path.Combine(paths.Framework, "data", "ONLoadedSave.json");
+            var report = Path.Combine(paths.Framework, "data", "RE4RLoadedSave.json");
             void Send(object value) => SaveFiles.Write(report, JsonSerializer.SerializeToUtf8Bytes(value), DateTime.UtcNow.AddSeconds(-3).Ticks);
             Send(ev with
             {
@@ -168,7 +168,7 @@ static partial class Checks
         SaveFiles.Write(target, Bytes(other), other.Stamp);
         // Simulate interruptions before and after the atomic move, then a blocked menu write.
         var pending = Path.Combine(root, "restore-pending.json");
-        var menu = Path.Combine(paths.Framework, "data", "ONArchive13.json");
+        var menu = Path.Combine(paths.Framework, "data", "RE4RRestore13.json");
         void IntentFor(Entry entry) => SaveFiles.Write(pending, JsonSerializer.SerializeToUtf8Bytes(new
         {
             entry.Slot,
@@ -207,7 +207,7 @@ static partial class Checks
         Check(lib.List().Count == count - 2);
         var sample = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { { "13", new { description = other.Detail, row = JsonSerializer.Deserialize<JsonElement>(other.Fields), stamp = new DateTime(other.Stamp, DateTimeKind.Utc).ToLocalTime().Ticks.ToString() } } });
         lib.Exec("UPDATE saves SET fields='',detail='',pattern=NULL WHERE id=$0", other.Id);
-        File.WriteAllBytes(Path.Combine(paths.Framework, "data", "ONRows0.json"), sample);
+        File.WriteAllBytes(Path.Combine(paths.Framework, "data", "RE4RRows0.json"), sample);
         Check(lib.Metadata.Feed());
         Check(lib.List().Single(x => x.Id == other.Id).Pattern == other.Pattern);
         var synthetic = Bytes(other);
@@ -215,28 +215,32 @@ static partial class Checks
         var eventTime = DateTime.UtcNow.AddMinutes(-4);
         SaveFiles.Write(target, synthetic, eventTime.Ticks);
         lib.Capture.Scan();
-        var eventPath = Path.Combine(paths.Framework, "data", "ONEvent13.json");
-        SaveFiles.Write(eventPath, System.Text.Encoding.UTF8.GetBytes(other.Fields), eventTime.Ticks);
+        var eventPath = Path.Combine(paths.Framework, "data", "RE4RMeta13.json");
+        SaveFiles.Write(eventPath, JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            revision = 2,
+            row = JsonSerializer.Deserialize<JsonElement>(other.Fields)
+        }), eventTime.Ticks);
         Check(lib.Metadata.CaptureEvents());
         Check(lib.List().Any(x => x.Sha == SaveFiles.Hash(synthetic) && x.Fields == other.Fields));
         lib.Exec("UPDATE saves SET pattern=NULL WHERE sha=$0", SaveFiles.Hash(synthetic));
         eventTime = eventTime.AddSeconds(-1);
         var obs = new Dictionary<string, int> { { eventTime.ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), 5 } };
         var feed = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { { "13", new { description = other.Detail, row = JsonSerializer.Deserialize<JsonElement>(other.Fields), stamp = eventTime.ToLocalTime().Ticks.ToString(), observed = obs } } });
-        File.WriteAllBytes(Path.Combine(paths.Framework, "data", "ONRows1.json"), feed);
+        File.WriteAllBytes(Path.Combine(paths.Framework, "data", "RE4RRows1.json"), feed);
         Check(lib.Metadata.Feed());
         Check(lib.List().Any(x => x.Sha == SaveFiles.Hash(synthetic) && x.Pattern == 5 && x.Detail == other.Detail && x.Source == "Native menu"));
         var mismatch = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { { "13", new { description = other.Detail, row = JsonSerializer.Deserialize<JsonElement>(other.Fields), stamp = eventTime.AddSeconds(1).ToLocalTime().Ticks.ToString(), observed = new Dictionary<string, int> { { eventTime.AddSeconds(1).ToLocalTime().ToString("MM/dd/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), 27 } } } } });
-        SaveFiles.Write(Path.Combine(paths.Framework, "data", "ONRows1.json"), mismatch, DateTime.UtcNow.AddSeconds(-7).Ticks);
+        SaveFiles.Write(Path.Combine(paths.Framework, "data", "RE4RRows1.json"), mismatch, DateTime.UtcNow.AddSeconds(-7).Ticks);
         lib.Metadata.Feed();
         cmd.CommandText = "SELECT count(*) FROM thumbnail_conflicts WHERE expected=5 AND observed=27";
         Check(Convert.ToInt32(cmd.ExecuteScalar()) >= 1 && lib.List().Single(e => e.Sha == SaveFiles.Hash(synthetic)).Pattern == 5);
         lib.Restores.Restore(lib.Restores.Prepare(other));
         // Three rapid overwrites were captured before the event reader ran.
         var dataDir = Path.Combine(paths.Framework, "data");
-        var invalid = Path.Combine(dataDir, "ONMeta31.json");
+        var invalid = Path.Combine(dataDir, "RE4RMeta31.json");
         SaveFiles.Write(invalid, "{\"revision\":2,\"row\":{}}"u8.ToArray(), DateTime.UtcNow.AddMinutes(-3).Ticks);
-        Check(!lib.Metadata.CaptureEvents() && lib.Warning.Contains("ONMeta31"));
+        Check(!lib.Metadata.CaptureEvents() && lib.Warning.Contains("RE4RMeta31"));
         var testStart = DateTime.UtcNow.AddSeconds(-40);
         for (int j = 0; j < 3; j++)
         {
@@ -262,17 +266,17 @@ static partial class Checks
                 row,
                 detail = j == 0 ? original.Detail : j == 1 ? other.Detail : null
             };
-            SaveFiles.Write(Path.Combine(dataDir, $"ONMeta{j:00}.json"), JsonSerializer.SerializeToUtf8Bytes(ev), instant.AddMilliseconds(35).Ticks);
+            SaveFiles.Write(Path.Combine(dataDir, $"RE4RMeta{j:00}.json"), JsonSerializer.SerializeToUtf8Bytes(ev), instant.AddMilliseconds(35).Ticks);
         }
         var finalStamp = testStart.AddMilliseconds(1200).AddSeconds(-1);
         var early = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { { "13", new { description = original.Detail, row = JsonSerializer.Deserialize<JsonElement>(original.Fields), stamp = finalStamp.ToLocalTime().Ticks.ToString() } } });
-        SaveFiles.Write(Path.Combine(dataDir, "ONRows0.json"), early);
+        SaveFiles.Write(Path.Combine(dataDir, "RE4RRows0.json"), early);
         Check(!lib.Metadata.Feed());
         Check(lib.Metadata.CaptureEvents());
         Check(!lib.Metadata.CaptureEvents());
         File.Delete(invalid);
         lib.Metadata.CaptureEvents();
-        Check(!lib.Warning.Contains("ONMeta31"));
+        Check(!lib.Warning.Contains("RE4RMeta31"));
         var captured = lib.List().Where(v => v.Stamp >= testStart.Ticks && v.Stamp <= testStart.AddMilliseconds(1200).Ticks).OrderBy(v => v.Stamp).ToList();
         Check(captured.Count == 3 && captured.All(e => e.Pattern == 21 && e.Source == "Save event" && e.Mode == "PROFESSIONAL"));
         Check(captured[0].Campaign.Length == 32 && captured.Skip(1).All(e => e.Campaign == ""));
@@ -332,9 +336,9 @@ static partial class Checks
         SaveFiles.Write(target, last, at.Ticks);
         Check(lib.Capture.Scan());
         var beforeEvent = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object> { { "13", new { description = original.Detail, row = JsonSerializer.Deserialize<JsonElement>(original.Fields), stamp = at.AddSeconds(-1).ToLocalTime().Ticks.ToString() } } });
-        SaveFiles.Write(Path.Combine(dataDir, "ONRows0.json"), beforeEvent, at.Ticks);
+        SaveFiles.Write(Path.Combine(dataDir, "RE4RRows0.json"), beforeEvent, at.Ticks);
         Check(!lib.Metadata.Feed());
-        SaveFiles.Write(Path.Combine(dataDir, "ONMeta04.json"), JsonSerializer.SerializeToUtf8Bytes(new
+        SaveFiles.Write(Path.Combine(dataDir, "RE4RMeta04.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
             revision = 2,
             sequence = 4,
@@ -354,7 +358,7 @@ static partial class Checks
         unseen["ChapterID"] = 24200;
         unseen["SaveSlotProgressNo"] = 2;
         unseen["Stage"] = 98765;
-        SaveFiles.Write(Path.Combine(dataDir, "ONMeta05.json"), JsonSerializer.SerializeToUtf8Bytes(new
+        SaveFiles.Write(Path.Combine(dataDir, "RE4RMeta05.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
             revision = 2,
             sequence = 5,
@@ -387,7 +391,7 @@ static partial class Checks
                 difficulty = fresh["Difficulty"]!.GetValue<int>()
             }
         };
-        SaveFiles.Write(Path.Combine(dataDir, "ONMeta06.json"), JsonSerializer.SerializeToUtf8Bytes(reportAuto), autoStamp);
+        SaveFiles.Write(Path.Combine(dataDir, "RE4RMeta06.json"), JsonSerializer.SerializeToUtf8Bytes(reportAuto), autoStamp);
         Check(lib.Metadata.CaptureEvents() && lib.List().Single(e => e.Sha == SaveFiles.Hash(auto)).Origin == freshId);
         var hidden = new MainWindow(lib) { ShowInTaskbar = false, ShowActivated = false, Opacity = 0, WindowState = System.Windows.WindowState.Minimized };
         hidden.StartCapture();

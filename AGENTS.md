@@ -4,15 +4,15 @@
 
 This checkout is the development root. Open RE4RSaveManager.slnx. Read README.md and docs/Architecture.md, then the relevant notes in docs before changing capture, restores, deployment or the bridge. Keep these notes current. Check git status and respect existing edits. Commit completed changes locally. Push, create tags or publish a release only when the owner explicitly asks. A request to build is not a release request.
 
-The owner's working installation lives outside this checkout. Work on D, including build caches, test fixtures, packages and staging. Never use OneDrive or create a repository in a chat's default working directory. On this machine the sibling App directory is managed by Velopack, Data holds Settings.json and the default Library.sqlite, and Backups holds game, library and historical recovery files. Resolve configured paths before assuming any location. Steam may store live saves on another drive. Access them only as required for authorized work.
+Consult local workspace instructions when supplied, including a parent AGENTS.md in a dedicated workspace. Develop in this checkout. Resolve configured storage paths before working with an installation. Keep runtime data separate from source and use disposable workspaces for tests.
 
-Treat all database files, raw saves, Steam identifiers, machine paths, logs, extracted game artwork and research snapshots as private. Keep the Git allowlist restrictive. Inspect the staged file list and diff before committing. Never add a private fixture to make a test pass. The owner permits native thumbnails inside documentation screenshots of the actual UI using fictional data. Review visible details and filenames before staging. The owner also approved bundling the 32 indexed Main Story PNGs in Assets/Thumbnails. Keep other standalone game images private and obtain owner review before publishing new screenshots. Do not discard experimental results until the decision is documented and a verified private copy exists.
+Treat all database files, raw saves, Steam identifiers, machine paths, logs, extracted game artwork and research snapshots as private. Keep the Git allowlist restrictive. Inspect the staged file list and diff before committing. Never add a private fixture to make a test pass. Use fictional data in screenshots and tests. Review visible details before staging. The 32 indexed Main Story PNGs in Assets/Thumbnails are bundled resources. Keep other standalone game images private and obtain owner review before publishing new screenshots. Do not discard experimental results until the decision is documented and a verified private copy exists.
 
 Track the audit in [docs/Roadmap.md](docs/Roadmap.md). Check the next open step before starting audit work and update its status and verification in the same commit.
 
 ## How to work
 
-Explain consequential steps before acting. Answer questions as questions. If a decision is needed, reach a safe stopping point, ask once and wait for the answer. Avoid stacking prompts. Describe game-closed work literally. Use “offline” only for network connectivity. Correct obvious spelling mistakes in user-facing copy. Do not infer permission to publish, change Steam settings, load gameplay or replace live saves from earlier experiments.
+Explain consequential changes. Obtain explicit authorization before publishing, changing game settings, loading gameplay or replacing live saves.
 
 Keep the reusable dependency cache in `.local/cache`. Put temporary test environments, verification copies, audit files and trial releases in separate task folders under `.local`. Before finishing each task, remove the temporary files you created and verify cleanup. Preserve unrelated work and the cache. If anything must remain, report its path and why.
 
@@ -42,7 +42,7 @@ Keep development, automation and distribution free of recurring fees and usage-b
 - Check stable releases once per process startup and on manual request only. Download in the background. Never apply a staged update without Restart to update. Never interrupt gameplay for an update. Preserve single-instance, tray and clean shutdown behavior.
 - Use short internal names. Use RE4RSaveManager for the executable, installed observer and files exported into other applications' folders. Retain compatibility identifiers where changing them would break prior installs.
 
-For observer troubleshooting, follow the time-limited diagnostic procedure and compatibility inventory in docs/REFramework.md. Keep diagnostics off during ordinary gameplay.
+For observer troubleshooting, follow the time-limited diagnostic procedure and report file inventory in docs/REFramework.md. Keep diagnostics off during ordinary gameplay.
 
 ## Verification
 

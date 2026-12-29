@@ -8,6 +8,7 @@ public class DesktopTests
 {
     [Theory]
     [InlineData("archive")]
+    [InlineData("campaigns")]
     [InlineData("load")]
     [InlineData("hidden")]
     [InlineData("tray")]

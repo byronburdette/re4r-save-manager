@@ -9,13 +9,21 @@
 
 Use the game’s slot identity to match menu data. Keep the schema and observer at their expected output names when changing the build.
 
+## Native fields and language limits
+
+The observer reads RE Engine objects through REFramework. SlotIndex identifies the slot. ChapterID and SaveSlotProgressNo drive thumbnail selection, with JustMainCampaignCleared marking a completed run. Campaign identity comes from _CurrentCampaignUniqueGuid and _ClearedCampaignGuids. These associations do not depend on translated labels.
+
+The browser prefers native chapter, SaveCount and MainCampaignClearCount values when available. Difficulty 40 is verified as Professional. Other difficulty names, area and goal still depend on labels in the game’s get_Detail() string or matching records. Stage, Purpose and LastSaveGimmickCotextID are recorded, but their mapping to localized names has yet to be verified.
+
+Some validation also depends on text. Recovery and load checks use English detail labels to reject inconsistent records. Matching a texture observed in the menu uses the displayed US date, time and count. The file watcher uses file timestamps and hashes. Before removing a text check, verify an equivalent native comparison against both matching and deliberately mismatched records.
+
 ## Matching and recovery
 
 A menu timestamp has only second-level precision. The manager compares the save-time and report-time UTC offsets and skips a row when another archived version of the same slot can explain that timestamp. The one-second early menu allowance still requires corroboration. The journal uses its finer-grained event timing. Load and recovery responses also require matching slot and content identifiers.
 
 Restore plans retain the original local timestamp and include a second value calculated with the offset at restore time. The updated observer accepts either exact second only with matching native slot and description. An older observer only understands the original timestamp. If the offset changes between restore and launch, a new correction may be needed. The manager never accepts an arbitrary one-hour difference.
 
-Starting with observer 1.1.1, a restored entry can also match exactly one second early. RE4R can record the description before the file finishes writing. Keep the manager running through title startup for this check. The manager requires an unambiguous timestamp, matching archive and disk timestamps, matching slot, native description and menu fields in the restore plan, and a fresh hash of the live file. It sends the observed second and hash in `ONMissing.json` under `confirmed.sN` for slot N. The observer checks the startup session, hash against `ONCurrentFiles.json`, and one-second difference against the plan. This exception lasts only for that script session. The displayed time remains the game's own.
+Starting with observer 1.1.1, a restored entry can also match exactly one second early. RE4R can record the description before the file finishes writing. Keep the manager running through title startup for this check. The manager requires an unambiguous timestamp, matching archive and disk timestamps, matching slot, native description and menu fields in the restore plan, and a fresh hash of the live file. It sends the observed second and hash in `RE4RMissing.json` under `confirmed.sN` for slot N. The observer checks the startup session, hash against `RE4RCurrentFiles.json`, and one-second difference against the plan. This exception lasts only for that script session. The displayed time remains the game's own.
 
 If the correct save loads under a stale label, compare the startup and recovery sessions, then check the confirmation and current hash before inspecting the two menu layouts. Never widen the time window to force a match.
 
@@ -36,23 +44,23 @@ if (Test-Path -LiteralPath $flag) { throw 'Inspect the existing diagnostic reque
 
 Launch RE4R, open the relevant menu, and reproduce the issue. Check file modification times before trusting reports. Requests more than one hour ahead, missing files and expired requests leave tracing off. Tracing stops after expiry at the next 60-frame check. Removing the flag prevents activation on the next launch. Close the game and remove only the flag you created. Keep diagnostic files private. Delete only test outputs you own, preserving pre-existing files.
 
-- `ONMenuCheck.json` records menu layouts, matched slots and temporary substitutions. Compare the screen's file and detail indices by slot. Check errors, stopped state and swaps versus restores. A difference during a draw needs another sample after the menu settles.
-- `ONMetaReport.json` records hook setup, calls, type information, errors and the most recent 64 events. Check whether the expected hook ran and compare the event order with the journal. The trace may contain campaign identifiers and descriptions.
+- `RE4RMenuCheck.json` records menu layouts, matched slots and temporary substitutions. Compare the screen's file and detail indices by slot. Check errors, stopped state and swaps versus restores. A difference during a draw needs another sample after the menu settles.
+- `RE4RMetaReport.json` records hook setup, calls, type information, errors and the most recent 64 events. Check whether the expected hook ran and compare the event order with the journal. The trace may contain campaign identifiers and descriptions.
 - Normal mode still reads native thumbnail patterns and writes production metadata. Never remove production messages as diagnostic cleanup. Run `lua tests/ObserverLayouts.lua` to check both modes without a game.
 
-## Compatibility inventory
+## Report files
 
-Keep the ON prefixes on disk. Existing installations and pending corrections use these names. The script reads `ONArchive{slot}` for draw plans, `ONCurrentFiles` for hashes and `ONMissing` for recovery requests. It writes alternating `ONRows`, rotating `ONMeta00` through `ONMeta31`, `ONLoadedSave`, `ONStartup` and per-slot `ONRecovered` JSON. The desktop still accepts legacy `ONEvent{slot}` only under its strict single-candidate check. Keep this reader until older installations no longer need it. Never run the legacy ONArchive.lua alongside RE4RSaveManager.lua. The ON-prefixed single-instance objects in Program.cs still prevent duplicate managers.
+The script reads `RE4RRestore{slot}` for draw plans, `RE4RCurrentFiles` for hashes and `RE4RMissing` for recovery requests. It writes alternating `RE4RRows`, rotating `RE4RMeta00` through `RE4RMeta31`, `RE4RLoadedSave`, `RE4RStartup` and per-slot `RE4RRecovered` JSON. Observer 2.0.0 and the desktop manager use protocol 2. Update both together with the game closed. Only the current file names are read. Keep a single observer in autorun.
 
 ## Version and health contract
 
-The desktop release, observer version and protocol revision evolve independently. Update the Lua header, health payload and ObserverProtocol together. Increment the observer version when shipping script changes. Increment the protocol for incompatible communication changes. The existing journal revision 2 is independent of health protocol 1.
+The desktop release, observer version and protocol revision evolve independently. Update the Lua header, health payload and ObserverProtocol together. Increment the observer version when shipping script changes. Increment the protocol for incompatible communication changes. The existing journal revision 2 is independent of health protocol 2.
 
 While RE4R is running, a desktop challenge in RE4RRequest.json contains a fresh random token. Every five seconds the observer can echo it in RE4RHealth.json with the session, observer version, protocol, readiness, diagnostics flag and first failed stage. Startup failure, no reply or a stale token cannot establish a connection. The heartbeat contains no save data. A healthy reply establishes script activity, not successful capture of a particular save. Detailed errors stay in the local REFramework log.
 
 ## Script upgrades and rollback
 
-The installer only replaces exact approved hashes. Preserve both LF and CRLF digests of each released script in ObserverInstaller.Known before shipping a changed observer. Check the shipped bytes, not just a version comment. Never approve a user installation simply because the filename matches. A missing observer requires explicit enablement. Unknown scripts, links, conflicting ONArchive.lua and newer versions require review. Upgrades recheck the running game and script immediately before atomic replacement. Neither REFramework nor any other mod is updated.
+The installer only replaces exact approved hashes. Preserve both LF and CRLF digests of each released script in ObserverInstaller.Known before shipping a changed observer. Check the shipped bytes, not just a version comment. Never approve a user installation simply because the filename matches. A missing observer requires explicit enablement. Unknown scripts, links, and newer versions require review. Upgrades recheck the running game and script immediately before atomic replacement. Neither REFramework nor any other mod is updated.
 
 The previous bytes are kept in the manager's Data/ObserverRollback folder as a SHA-256 digest with a .bak extension. A pre-existing backup must match exactly. The backup directory is outside autorun. Verification failure after replacement needs inspection because an external edit may have intervened.
 

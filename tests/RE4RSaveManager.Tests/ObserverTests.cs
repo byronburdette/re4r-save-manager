@@ -52,7 +52,7 @@ public class ObserverTests : IDisposable
     }
 
     [Fact]
-    public void UnknownNewerAndLegacyScriptsArePreserved()
+    public void ModifiedAndNewerScriptsArePreserved()
     {
         File.WriteAllText(plugin, ObserverProtocol.Header + "\n-- customized");
         Assert.Equal(ObserverState.Modified, installer.Maintain(true).State);
@@ -60,10 +60,6 @@ public class ObserverTests : IDisposable
         File.WriteAllText(plugin, "-- RE4R Save Manager observer 9.0.0 protocol 9");
         Assert.Equal(ObserverState.Incompatible, installer.Maintain().State);
         Assert.EndsWith("protocol 9", File.ReadAllText(plugin));
-        File.WriteAllBytes(plugin, old);
-        File.WriteAllText(Path.Combine(workspace.Root, "autorun", "ONArchive.lua"), "-- legacy");
-        Assert.Equal(ObserverState.Incompatible, installer.Maintain().State);
-        Assert.Equal(old, File.ReadAllBytes(plugin));
     }
 
     [Fact]

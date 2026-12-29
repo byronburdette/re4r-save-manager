@@ -118,7 +118,7 @@ sealed class RestoreService(ArchiveStore store)
             };
             try
             {
-                Write(store.Data($"ONArchive{intent.Slot}.json"), JsonSerializer.SerializeToUtf8Bytes(payload));
+                Write(store.Data($"RE4RRestore{intent.Slot}.json"), JsonSerializer.SerializeToUtf8Bytes(payload));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new IOException("Save restored. Menu update pending. Close RE4R and retry the archive. " + ex.Message, ex); }
         }
