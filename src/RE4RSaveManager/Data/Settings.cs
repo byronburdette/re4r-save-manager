@@ -22,9 +22,9 @@ sealed record Storage(string Database, string GameBackups, string LibraryBackups
         foreach (var path in folders)
             if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
                 throw new IOException("Choose an absolute path for every folder.");
-        if (!Directory.Exists(Saves) || !File.Exists(Path.Combine(Saves, "data00-1.bin")))
+        if (!GameDiscovery.HasSaves(Saves))
             throw new IOException("Choose the RE4R win64_save folder containing the system save.");
-        if (!Directory.Exists(Path.Combine(Framework, "autorun")) || !Directory.Exists(Path.Combine(Framework, "data")))
+        if (!GameDiscovery.HasFramework(Framework))
             throw new IOException("Choose the reframework folder containing autorun and data.");
         if (Same(GameBackups, LibraryBackups))
             throw new IOException("Choose separate game and library backup folders.");

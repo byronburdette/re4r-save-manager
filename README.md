@@ -23,14 +23,14 @@ Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework installe
 
 ## Installation and storage
 
-1. Install the Windows x64 **Desktop Runtime** from [Microsoft’s .NET 11 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/11.0). Install [REFramework for RE4](https://github.com/praydog/REFramework/releases) separately. Run the game once, then close it.
+1. Install the Windows x64 **Desktop Runtime** from [Microsoft’s .NET 11 downloads](https://dotnet.microsoft.com/en-us/download/dotnet/11.0).
 2. Extract the portable ZIP into a writable `App` folder inside a dedicated directory of your choice. Keep its contents together. The current Windows build is unsigned.
-3. Run the top-level `RE4RSaveManager.exe`. Select your Steam `win64_save` and `reframework` folders and confirm the database and backup locations. [Storage and migration details](docs/Guide.md#installation-and-storage)
+3. Run the top-level `RE4RSaveManager.exe`. Check the folders detected from Steam. If RE4R is missing, right-click the game in Steam → **Manage → Browse local files** and select that folder in setup. The manager links to [REFramework on Nexus Mods](https://www.nexusmods.com/residentevil42023/mods/12) and walks you through installing it separately. [Storage and migration details](docs/Guide.md#installation-and-storage)
 4. [Connect the game](#connect-the-game), then leave the manager running while you play. Look for **Watching saves**.
 
 ## Connect the game
 
-With RE4R closed, open **Settings → Enable REFramework**. The manager installs its Lua observer in REFramework’s autorun folder. Start the game and open **Main Story → Load Game**. Settings should change from **Observer installed** to **Connected** within 90 seconds. The manager requests English location and objective names from the game. File checks support the verified save-description layouts. Other languages may leave some metadata incomplete.
+With RE4R closed, select **Enable integration** during setup or in Settings. The manager installs its Lua observer in REFramework’s autorun folder. Start the game and open **Main Story → Load Game**. Settings should change from **Integration installed** to **Connected** within 90 seconds. The manager requests English location and objective names from the game. File checks support the verified save-description layouts. Other languages may leave some metadata incomplete.
 
 [View Settings](docs/images/settings.png) · [How the observer works](docs/Guide.md#connect-the-game) · [Troubleshoot a connection](docs/Troubleshooting.md)
 

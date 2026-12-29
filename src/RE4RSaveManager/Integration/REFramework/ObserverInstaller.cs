@@ -5,7 +5,7 @@ namespace RE4RSaveManager;
 
 internal enum ObserverState
 {
-    Absent, Installed, Pending, Modified, Incompatible, Starting, Connected, Error
+    MissingFramework, Absent, Installed, Pending, Modified, Incompatible, Starting, Connected, Error
 }
 
 internal sealed record ObserverStatus(ObserverState State, string Message);

@@ -5,10 +5,10 @@ namespace RE4RSaveManager;
 
 public partial class MainWindow
 {
-    void ChangeStorage()
+    void ChangeStorage(StorageMode mode = StorageMode.Edit)
     {
         SettingsPopup.IsOpen = false;
-        var dialog = new StorageWindow(lib.Preferences.Current.Storage, Program.ApplicationFolder) { Owner = this };
+        var dialog = new StorageWindow(lib.Preferences.Current.Storage, Program.ApplicationFolder, mode) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Result is not Storage next || next.SameLocations(lib.Preferences.Current.Storage))
             return;
         try

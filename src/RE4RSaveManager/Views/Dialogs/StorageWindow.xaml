@@ -5,16 +5,39 @@
  Title="Storage locations" Width="650" MinWidth="480" SizeToContent="Height" MaxHeight="670"
  WindowStartupLocation="CenterOwner" Background="#151B1E" Foreground="#F1F0E9"
  Icon="/RE4RSaveManager;component/Assets/Icons/App.ico">
- <ScrollViewer VerticalScrollBarVisibility="Auto">
-  <StackPanel Margin="24">
-   <TextBlock FontSize="22" FontWeight="SemiBold" Text="Storage locations"/>
-   <TextBlock x:Name="Summary" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="#BDD0D5"/>
-   <StackPanel Name="Folders"/>
+ <DockPanel Margin="24">
+  <StackPanel DockPanel.Dock="Bottom">
    <TextBlock Name="Problem" Foreground="#FFAD9B" TextWrapping="Wrap" Margin="0,12,0,0"/>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
     <ui:Button IsCancel="True" Content="Cancel" Margin="0,0,8,0"/>
     <ui:Button Name="Accept" Content="Apply and restart" Appearance="Primary"/>
    </StackPanel>
   </StackPanel>
- </ScrollViewer>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel Margin="0,0,10,0">
+   <TextBlock Name="Heading" FontSize="22" FontWeight="SemiBold" Text="Storage locations"/>
+   <TextBlock x:Name="Summary" TextWrapping="Wrap" Margin="0,8,0,4" Foreground="#BDD0D5"/>
+   <StackPanel Name="Guide" Visibility="Collapsed">
+    <TextBlock Name="Detection" TextWrapping="Wrap" Margin="0,8,0,6" FontWeight="SemiBold"/>
+    <TextBlock Name="SaveHelp" TextWrapping="Wrap" Margin="0,0,0,6" Text="Choose your Steam account’s win64_save folder under Steam\userdata\&lt;account&gt;\2050650\remote. If you have no saves, create one in RE4R first."/>
+    <WrapPanel>
+     <ui:HyperlinkButton NavigateUri="https://www.nexusmods.com/residentevil42023/mods/12" Name="Download" Content="Download REFramework" Icon="{ui:SymbolIcon Open24}" Margin="0,0,8,4"/>
+     <ui:Button Name="Rescan" Content="Check again" Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,0,4"/>
+    </WrapPanel>
+    <Expander Name="Help" Header="How to find RE4R and install REFramework" Margin="0,6,0,0">
+     <StackPanel>
+      <TextBlock TextWrapping="Wrap" Text="1. In Steam, right-click Resident Evil 4 → Manage → Browse local files. This opens the folder containing re4.exe."/>
+      <TextBlock Margin="0,6" TextWrapping="Wrap" Text="2. Close the game. Download REFramework from Nexus Mods and extract dinput8.dll beside re4.exe. If that file already exists, check your mod setup before replacing it."/>
+      <TextBlock TextWrapping="Wrap" Text="3. Launch RE4R once, then close it. Check again or browse to the reframework folder containing autorun and data."/>
+      <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="If integration is already enabled, check that the script is running in REFramework. Open Main Story → Load Game and allow 90 seconds for a connection. Keep any customized script."/>
+     </StackPanel>
+    </Expander>
+    <CheckBox HorizontalContentAlignment="Stretch" Name="EnableIntegration" Visibility="Collapsed" Margin="0,10,0,0">
+     <TextBlock TextWrapping="Wrap" Text="Enable integration by adding RE4RSaveManager.lua to REFramework’s autorun folder. Close RE4R first."/>
+    </CheckBox>
+   </StackPanel>
+   <StackPanel Name="Folders"/>
+  </StackPanel>
+  </ScrollViewer>
+ </DockPanel>
 </Window>

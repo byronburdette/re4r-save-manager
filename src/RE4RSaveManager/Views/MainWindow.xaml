@@ -59,10 +59,16 @@
 <Grid>
 <ui:Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" Icon="{ui:SymbolIcon Settings24}" Width="36" Height="32" Padding="0"/>
 <ui:Flyout Name="SettingsPopup" Placement="Bottom" Padding="16">
-  <StackPanel Name="SettingsContent" MinWidth="280" MaxWidth="310" KeyboardNavigation.TabNavigation="Cycle"><TextBlock Text="Game integration" Style="{StaticResource SettingsHeading}"/>
-   <TextBlock Text="REFramework provides campaign IDs, menu details and thumbnail information." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#D0DADB" FontSize="{StaticResource ControlType}"/>
+  <StackPanel Name="SettingsContent" MinWidth="280" MaxWidth="310" KeyboardNavigation.TabNavigation="Cycle"><TextBlock Text="REFramework" Style="{StaticResource SettingsHeading}"/>
+   <TextBlock Text="Connect the game to capture campaign IDs, menu details and thumbnails." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="#D0DADB" FontSize="{StaticResource ControlType}"/>
    <TextBlock Name="ObserverLabel" Text="Checking observer…" TextWrapping="Wrap" Margin="0,0,0,6"/>
-   <ui:Button Name="Install" Visibility="Collapsed" HorizontalAlignment="Stretch" Margin="0" Content="Enable REFramework"/>
+   <ui:Button Name="Install" Visibility="Collapsed" HorizontalAlignment="Stretch" Margin="0" Content="Enable integration"/>
+   <WrapPanel Name="FrameworkActions" Visibility="Collapsed" Margin="0,4,0,0">
+    <ui:HyperlinkButton NavigateUri="https://www.nexusmods.com/residentevil42023/mods/12" Content="Download" ToolTip="Download REFramework from Nexus Mods" Margin="0,0,4,4"/>
+    <ui:Button Name="LocateFramework" Content="Locate" Margin="0,0,4,4"/>
+    <ui:Button Name="CheckFramework" Content="Check again" Margin="0,0,0,4"/>
+   </WrapPanel>
+   <ui:Button Name="Troubleshoot" Visibility="Collapsed" HorizontalAlignment="Stretch" Content="Troubleshoot"/>
    <Separator Style="{StaticResource Divider}"/>
    <TextBlock Text="Background capture" Style="{StaticResource SettingsHeading}"/>
    <StackPanel Margin="0,6,0,0">

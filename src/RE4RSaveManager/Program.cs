@@ -84,7 +84,7 @@ static class Program
         if (File.Exists(Path.Combine(root, "Settings.json")))
             return Settings.Load(root);
 
-        var setup = new StorageWindow(Settings.Defaults(root, new Paths("", ""), home).Storage, ApplicationFolder, true);
+        var setup = new StorageWindow(Settings.Defaults(root, GameDiscovery.Find(), home).Storage, ApplicationFolder, StorageMode.FirstRun);
         if (setup.ShowDialog() != true)
             return null;
         var chosen = setup.Result!;
@@ -96,6 +96,17 @@ static class Program
         }
         var settings = new Settings(chosen);
         settings.Save(root);
+        if (setup.InstallRequested)
+        {
+            try
+            {
+                new ObserverInstaller(root, chosen.Framework).Install();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message + "\nYou can retry in Settings → Enable integration.", "REFramework");
+            }
+        }
         return settings;
     }
 }

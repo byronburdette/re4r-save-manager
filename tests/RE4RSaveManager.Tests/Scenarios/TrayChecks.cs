@@ -79,9 +79,34 @@ static partial class ScenarioWindow
             Require(!storage.Accept.IsEnabled, "reverted folder");
         }
         storage.Close();
-        var setup = new StorageWindow(settings.Storage, appFolder, setup: true);
+        var setup = new StorageWindow(settings.Storage, appFolder, StorageMode.FirstRun);
         Require(setup.Accept.IsEnabled, "first-run Continue");
+        Require(setup.Guide.Visibility == Visibility.Visible && !setup.InstallRequested, "setup requires opt-in");
+        setup.EnableIntegration.IsChecked = true;
+        Require(setup.InstallRequested, "offer integration after detection");
         setup.Close();
+        File.WriteAllBytes(Path.Combine(paths.Saves, "data00-1.bin"), []);
+        var blank = Settings.Defaults(root, new Paths("", "")).Storage;
+        var missing = new StorageWindow(blank, appFolder, StorageMode.FirstRun, discover: () => paths);
+        missing.ShowInTaskbar = false;
+        missing.ShowActivated = false;
+        missing.Opacity = 0;
+        missing.Show();
+        missing.UpdateLayout();
+        Require(missing.Download.IsVisible && missing.Accept.IsVisible && missing.Accept.ActualHeight > 0, "setup controls rendered");
+        Require(missing.Help.IsExpanded && missing.SaveHelp.Visibility == Visibility.Visible, "manual setup directions");
+        Require(missing.EnableIntegration.Visibility == Visibility.Collapsed, "no script before detection");
+        missing.Rescan.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Require(!missing.Help.IsExpanded && missing.SaveHelp.Visibility == Visibility.Collapsed, "check again finds folders");
+        Require(missing.EnableIntegration.Visibility == Visibility.Visible && !missing.InstallRequested, "installation remains optional");
+        missing.Close();
+        var relocated = settings.Storage with
+        {
+            Framework = Path.Combine(root, "missing")
+        };
+        var repair = new StorageWindow(relocated, appFolder, StorageMode.Rescan, discover: () => paths);
+        Require(repair.Accept.IsEnabled && repair.Result == null && !repair.InstallRequested, "repair waits for confirmation");
+        repair.Close();
         w.StartUpdates(new UpdateService(new StagedFeed()));
         w.StartDesktop(signal);
         static void Require(bool ok, string stage)

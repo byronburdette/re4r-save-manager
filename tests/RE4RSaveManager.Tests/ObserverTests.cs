@@ -106,6 +106,18 @@ public class ObserverTests : IDisposable
     }
 
     [Fact]
+    public void MissingFrameworkRecoversWithoutCreatingAnObserver()
+    {
+        using var session = new ObserverSession(installer, workspace.Root);
+        Assert.Equal(ObserverState.MissingFramework, session.Poll(null, DateTime.UtcNow).State);
+        Directory.CreateDirectory(Path.Combine(workspace.Root, "data"));
+        Assert.Equal(ObserverState.Absent, session.Poll(null, DateTime.UtcNow).State);
+        Assert.False(File.Exists(plugin));
+        installer.Install();
+        Assert.Equal(ObserverState.Installed, session.Poll(null, DateTime.UtcNow).State);
+    }
+
+    [Fact]
     public void HealthRequiresFreshResponseFromCurrentGame()
     {
         installer.Maintain(true);

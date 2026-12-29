@@ -20,7 +20,15 @@ public partial class MainWindow : Window
         if (current == displayedObserver)
             return;
         displayedObserver = current;
-        ObserverLabel.Text = current.Message;
+        ObserverLabel.Text = current.State switch
+        {
+            ObserverState.Absent => "REFramework folders detected. Integration is disabled.",
+            ObserverState.Installed => "Integration installed. Waiting for RE4R.",
+            _ => current.Message
+        };
+        FrameworkActions.Visibility = current.State == ObserverState.MissingFramework ? Visibility.Visible : Visibility.Collapsed;
+        Troubleshoot.Visibility = current.State is ObserverState.Error or ObserverState.Incompatible or ObserverState.Modified
+            ? Visibility.Visible : Visibility.Collapsed;
         ObserverLabel.ToolTip = $"Bundled observer {ObserverProtocol.Version} • Protocol {ObserverProtocol.Revision}";
         Install.Visibility = current.State == ObserverState.Absent ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -40,6 +48,15 @@ public partial class MainWindow : Window
         SetupBrowser();
         SetupBin();
         StorageButton.Click += (_, _) => ChangeStorage();
+        LocateFramework.Click += (_, _) => ChangeStorage(StorageMode.Troubleshoot);
+        Troubleshoot.Click += (_, _) => ChangeStorage(StorageMode.Troubleshoot);
+        CheckFramework.Click += (_, _) =>
+        {
+            if (!GameDiscovery.HasFramework(lib.paths.Framework))
+                ChangeStorage(StorageMode.Rescan);
+            else
+                ObserverLabel.Text = "REFramework folders detected. Checking integration…";
+        };
         Star.Checked += FavoriteChanged;
         Star.Unchecked += FavoriteChanged;
         void FavoriteChanged(object sender, RoutedEventArgs args)
@@ -71,6 +88,8 @@ public partial class MainWindow : Window
             SettingsPopup.IsOpen = false;
             if (await Prompt("Enable integration", "Add RE4RSaveManager.lua to REFramework autorun? It captures menu metadata, reads missing campaign IDs at the title screen and corrects matching restored rows during drawing. Close RE4R first.", "Enable"))
             {
+                if (!GameDiscovery.HasFramework(lib.paths.Framework))
+                    throw new IOException("REFramework folders not found. Check Storage locations.");
                 lib.Observer.Install();
                 Install.Visibility = Visibility.Collapsed;
                 ObserverLabel.Text = "Observer installed";

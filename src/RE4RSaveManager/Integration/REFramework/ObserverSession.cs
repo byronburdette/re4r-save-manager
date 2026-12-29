@@ -65,6 +65,11 @@ internal sealed class ObserverSession(ObserverInstaller installer, string framew
 
     internal ObserverStatus Poll(long? game, DateTime now)
     {
+        if (!GameDiscovery.HasFramework(framework))
+        {
+            process = null;
+            return new(ObserverState.MissingFramework, "REFramework folders not found.");
+        }
         var installed = installer.Maintain();
         if (game == null || installed.State != ObserverState.Installed)
         {
