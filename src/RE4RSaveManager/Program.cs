@@ -88,12 +88,6 @@ static class Program
         if (setup.ShowDialog() != true)
             return null;
         var chosen = setup.Result!;
-        Directory.CreateDirectory(chosen.Database);
-        if (!File.Exists(Path.Combine(chosen.Database, "Library.sqlite")))
-        {
-            BackupService.RequireNewDatabase(chosen.Database);
-            Bootstrap.Create(chosen.Database);
-        }
         var settings = new Settings(chosen);
         settings.Save(root);
         if (setup.InstallRequested)

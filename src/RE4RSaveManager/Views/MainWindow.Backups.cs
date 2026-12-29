@@ -53,15 +53,15 @@ public partial class MainWindow
             if (exitAfterCopy || stopped)
                 return;
             if (destination != null)
-                await Prompt("Export complete", "Verified library copy saved to " + result);
-            else if (await Prompt("Backup complete", "Verified the full save folder backup.\n\n" + result + "\n\nOpen the backup folder?", "Open folder"))
+                await Prompt("Export complete", "Verified Save Manager database saved to " + result);
+            else if (await Prompt("Backup complete", "Verified the backup of RE4R saves and system data.\n\n" + result + "\n\nOpen the backup folder?", "Open folder"))
                 Process.Start(new ProcessStartInfo(result) { UseShellExecute = true });
         }
         catch (Exception error)
         {
             Diagnostics.Current?.Record(Operation.Backup, error);
             if (!stopped)
-                MessageBox.Show(this, error.Message, destination == null ? "Game backup" : "Export library");
+                MessageBox.Show(this, error.Message, destination == null ? "Back Up RE4R" : "Export Database");
         }
         finally
         {

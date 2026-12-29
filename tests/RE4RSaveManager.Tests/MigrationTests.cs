@@ -8,7 +8,7 @@ public class MigrationTests : IDisposable
 {
     readonly TestWorkspace workspace = new();
     readonly Storage storage;
-    string Library => Path.Combine(workspace.Root, "Library.sqlite");
+    string Library => Path.Combine(workspace.Root, Storage.DefaultName);
 
     public MigrationTests()
     {
@@ -28,6 +28,123 @@ public class MigrationTests : IDisposable
     {
         using var db = DatabaseMigrator.Open(Library);
         Scalar(db, "PRAGMA application_id=0; PRAGMA user_version=0; " + sql);
+    }
+
+    Settings LegacySettings(string oldFolder)
+    {
+        var current = new Settings(storage, StartHidden: true, Sort: 4);
+        var json = System.Text.Json.JsonSerializer.SerializeToNode(current)!;
+        var paths = json["Storage"]!.AsObject();
+        paths.Remove("DatabaseFile");
+        paths["Database"] = oldFolder;
+        File.WriteAllText(Path.Combine(workspace.Root, "Settings.json"), json.ToJsonString());
+        return current;
+    }
+
+    [Fact]
+    public void FolderSettingsUpgradeOnceWithCommittedWalAndPreservePreferences()
+    {
+        var old = Path.Combine(workspace.Root, "Library.sqlite");
+        File.Move(Library, old);
+        var expected = LegacySettings(workspace.Root);
+        using var writer = DatabaseMigrator.Open(old);
+        using (var cmd = writer.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA journal_mode=WAL; UPDATE saves SET label='Latest'";
+            cmd.ExecuteNonQuery();
+        }
+        Assert.True(File.Exists(old + "-wal"));
+        var settings = Settings.Load(workspace.Root);
+        Assert.Equal(expected, settings);
+        Assert.Equal("RE4RSaveManager.sqlite", Path.GetFileName(settings.Storage.DatabaseFile));
+        Assert.True(File.Exists(old));
+        using var db = DatabaseMigrator.Open(Library);
+        Assert.Equal(2, Scalar(db, "SELECT count(*) FROM saves WHERE label='Latest'"));
+        Scalar(writer, "UPDATE saves SET label='Changed'");
+        Assert.Equal(expected, Settings.Load(workspace.Root));
+        Assert.Equal(2, Scalar(db, "SELECT count(*) FROM saves WHERE label='Latest'"));
+    }
+
+    [Fact]
+    public void UpgradeNeverAdoptsOrOverwritesAConflict()
+    {
+        var old = Path.Combine(workspace.Root, "Library.sqlite");
+        File.Move(Library, old);
+        LegacySettings(workspace.Root);
+        File.WriteAllText(Library, "other");
+        Assert.Equal(old, Settings.Load(workspace.Root).Storage.DatabaseFile);
+        Assert.Equal("other", File.ReadAllText(Library));
+    }
+
+    [Fact]
+    public void OpenUsesExportInPlaceAndKeepsOriginalSeparate()
+    {
+        var root = workspace.Root;
+        var paths = new Paths(root, root);
+        var target = storage with
+        {
+            DatabaseFile = Path.Combine(root, "RE4RSaveManager-20260101-123456.sqlite")
+        };
+        using var original = new ArchiveStore(root, paths);
+        original.Exec("UPDATE saves SET label='Snapshot'");
+        original.Backups.Export(target.DatabaseFile);
+        original.Exec("UPDATE saves SET label='Later'");
+        original.Backups.SwitchStorage(target, openExisting: true);
+
+        var settings = Settings.Load(root);
+        Assert.Equal(target, settings.Storage);
+        using var reopened = new ArchiveStore(root, paths, settings);
+        Assert.Equal(2, Scalar(reopened.db, "SELECT count(*) FROM saves WHERE label='Snapshot'"));
+        Assert.Equal(2, Scalar(original.db, "SELECT count(*) FROM saves WHERE label='Later'"));
+        var another = Path.Combine(root, "another.sqlite");
+        reopened.Exec("UPDATE saves SET label='New'");
+        BackupService.Copy(target with
+        {
+            Saves = Path.Combine(root, "game"),
+            Framework = Path.Combine(root, "framework")
+        }, another, _ => { });
+        using var exported = DatabaseMigrator.Open(another);
+        Assert.Equal(2, Scalar(exported, "SELECT count(*) FROM saves WHERE label='New'"));
+    }
+
+    [Theory]
+    [InlineData("PRAGMA application_id=123")]
+    [InlineData("PRAGMA user_version=999")]
+    [InlineData("DROP TABLE native_labels")]
+    [InlineData("UPDATE saves SET bytes=zeroblob(4796)")]
+    public void RejectedOpenKeepsWorkingDatabaseAndSettings(string sql)
+    {
+        var root = workspace.Root;
+        var paths = new Paths(root, root);
+        var target = storage with
+        {
+            DatabaseFile = Path.Combine(root, "invalid.db")
+        };
+        using var original = new ArchiveStore(root, paths);
+        original.Preferences.Current.Save(root);
+        original.Backups.Export(target.DatabaseFile);
+        using (var db = DatabaseMigrator.Open(target.DatabaseFile))
+            Scalar(db, sql);
+        var before = File.ReadAllBytes(target.DatabaseFile);
+        Assert.Throws<InvalidDataException>(() => original.Backups.SwitchStorage(target, openExisting: true));
+        Assert.Equal(before, File.ReadAllBytes(target.DatabaseFile));
+        Assert.Equal(storage, Settings.Load(root).Storage);
+        Assert.Equal(storage, original.Preferences.Current.Storage);
+        Assert.Equal(2, original.List().Count);
+    }
+
+    [Fact]
+    public void OpenNeverCreatesAMissingDatabase()
+    {
+        var root = workspace.Root;
+        var target = storage with
+        {
+            DatabaseFile = Path.Combine(root, "missing.sqlite")
+        };
+        using var original = new ArchiveStore(root, new Paths(root, root));
+        Assert.Throws<SqliteException>(() => original.Backups.SwitchStorage(target, openExisting: true));
+        Assert.False(File.Exists(target.DatabaseFile));
+        Assert.Equal(storage, original.Preferences.Current.Storage);
     }
 
     [Fact]

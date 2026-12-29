@@ -11,7 +11,7 @@ public partial class MainWindow
         get; private set;
     }
 
-    internal void RequestRestart(Action restart, Storage? next = null)
+    internal void RequestRestart(Action restart, Storage? next = null, bool openExisting = false)
     {
         RequireIdleCopy();
         SaveFiles.Closed();
@@ -29,7 +29,7 @@ public partial class MainWindow
             {
                 StopCapture();
                 SaveFiles.Closed();
-                lib.Backups.SwitchStorage(next);
+                lib.Backups.SwitchStorage(next, openExisting);
             }
             catch (Exception error)
             {

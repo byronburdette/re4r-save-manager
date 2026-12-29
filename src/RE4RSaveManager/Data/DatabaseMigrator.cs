@@ -16,37 +16,50 @@ internal static class DatabaseMigrator
         return c;
     }
 
-    public static SqliteConnection OpenLibrary(Storage storage)
+    internal static long ValidateSelection(SqliteConnection db, bool inspect = true)
     {
-        var db = Open(Path.Combine(storage.Database, "Library.sqlite"));
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "PRAGMA user_version";
+        var version = Convert.ToInt64(cmd.ExecuteScalar());
+        cmd.CommandText = "PRAGMA application_id";
+        var owner = Convert.ToInt64(cmd.ExecuteScalar());
+        if (version > CurrentVersion)
+            throw new InvalidDataException("This database requires a newer RE4R Save Manager.");
+        if (!(version == 0 && owner == 0 || version is 1 or CurrentVersion && owner == ApplicationId))
+            throw new InvalidDataException("Choose a compatible RE4R Save Manager database.");
+        if (inspect || version != CurrentVersion)
+            ValidateLayout(db, version == CurrentVersion);
+        return version;
+    }
+
+    public static SqliteConnection OpenLibrary(Storage storage, bool verify = false)
+    {
+        var db = Open(storage.DatabaseFile);
         try
         {
             using var cmd = db.CreateCommand();
-            long Scalar(string sql)
+            cmd.CommandText = "PRAGMA data_version";
+            long revision = Convert.ToInt64(cmd.ExecuteScalar());
+            var version = ValidateSelection(db, verify);
+            if (verify)
+                BackupService.Verify(db);
+            if (version != CurrentVersion)
             {
-                cmd.CommandText = sql;
-                return Convert.ToInt64(cmd.ExecuteScalar());
-            }
-
-            long revision = Scalar("PRAGMA data_version");
-            long version = Scalar("PRAGMA user_version");
-            long owner = Scalar("PRAGMA application_id");
-            if (version > CurrentVersion)
-                throw new InvalidDataException("This library requires a newer RE4R Save Manager.");
-            if ((version == 0 && owner == 0) || (version == 1 && owner == ApplicationId))
-            {
-                ValidateLegacy(db);
                 Directory.CreateDirectory(storage.LibraryBackups);
                 var path = Path.Combine(storage.LibraryBackups,
                     $"RE4RSaveManager-before-schema-{CurrentVersion}-{Guid.NewGuid():N}.sqlite");
                 BackupService.ExportVerified(db, path);
                 Initialize(db, revision);
             }
-            else if (version != CurrentVersion || owner != ApplicationId)
-                throw new InvalidDataException("Unrecognized library identity or version.");
 
             cmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL";
             cmd.ExecuteNonQuery();
+            if (verify)
+            {
+                // A file can be readable but unavailable for use as a working database.
+                using var write = db.BeginTransaction();
+                write.Rollback();
+            }
             return db;
         }
         catch (Exception error)
@@ -59,7 +72,7 @@ internal static class DatabaseMigrator
 
     // A legacy library may lack tables added after the initial release. Compare
     // table layouts with the embedded baseline before writing anything to it.
-    static void ValidateLegacy(SqliteConnection db)
+    static void ValidateLayout(SqliteConnection db, bool requireComplete)
     {
         using var model = new SqliteConnection("Data Source=:memory:");
         model.Open();
@@ -87,9 +100,9 @@ internal static class DatabaseMigrator
         }
         var expected = Layout(model);
         var actual = Layout(db);
-        if (!actual.ContainsKey("saves") || !actual.ContainsKey("pictures") ||
+        if ((requireComplete && actual.Count != expected.Count) || !actual.ContainsKey("saves") || !actual.ContainsKey("pictures") ||
             actual.Any(pair => expected.GetValueOrDefault(pair.Key) != pair.Value))
-            throw new InvalidDataException("Unrecognized legacy library. Check the database folder.");
+            throw new InvalidDataException("Unrecognized Save Manager database layout.");
 
         using var index = db.CreateCommand();
         index.CommandText = """

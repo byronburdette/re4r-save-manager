@@ -36,6 +36,13 @@
      <TextBlock TextWrapping="Wrap" Text="Enable integration by adding RE4RSaveManager.lua to REFramework’s autorun folder. Close RE4R first."/>
     </CheckBox>
    </StackPanel>
+   <TextBlock Text="Save Manager Database" Margin="0,14,0,5"/>
+   <ui:TextBox Name="DatabasePath" IsReadOnly="True" ClearButtonEnabled="False" AutomationProperties.Name="Save Manager Database" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+   <WrapPanel Margin="0,6,0,0">
+    <ui:Button Name="OpenDatabase" Icon="{ui:SymbolIcon FolderOpen24}" Content="Open existing database" Margin="0,0,8,4"/>
+    <ui:Button Name="NewDatabase" Icon="{ui:SymbolIcon Save24}" Content="Move current database" Margin="0,0,0,4"/>
+   </WrapPanel>
+   <TextBlock Name="DatabaseHint" Foreground="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,2,0,0"/>
    <StackPanel Name="Folders"/>
   </StackPanel>
   </ScrollViewer>

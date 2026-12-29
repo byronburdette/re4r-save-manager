@@ -76,12 +76,14 @@ public partial class MainWindow : Window
                 {
                     InitialDirectory = Directory.CreateDirectory(lib.Preferences.Current.Storage.LibraryBackups).FullName,
                     FileName = $"RE4RSaveManager-{DateTime.Now:yyyyMMdd-HHmmss}.sqlite",
-                    Filter = "SQLite library|*.sqlite"
+                    Filter = "SQLite database|*.sqlite",
+                    Title = "Export Database",
+                    OverwritePrompt = false
                 };
                 if (dialog.ShowDialog(this) == true)
                     await RunCopy(dialog.FileName);
             }
-            catch (Exception error) { Diagnostics.Current?.Record(Operation.Backup, error); MessageBox.Show(this, error.Message, "Export library"); }
+            catch (Exception error) { Diagnostics.Current?.Record(Operation.Backup, error); MessageBox.Show(this, error.Message, "Export Database"); }
         };
         Install.Click += async (_, _) => await RunDialogAction(async () =>
         {

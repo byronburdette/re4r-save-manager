@@ -18,6 +18,12 @@ public partial class StorageWindow : Window
         get; private set;
     }
 
+    internal bool OpenExisting
+    {
+        get; private set;
+    }
+    readonly Action refreshSelection;
+
     internal bool InstallRequested => EnableIntegration.Visibility == Visibility.Visible && EnableIntegration.IsChecked == true;
 
     internal StorageWindow(Storage current, string application, StorageMode mode = StorageMode.Edit, Func<Paths>? discover = null)
@@ -30,18 +36,47 @@ public partial class StorageWindow : Window
         if (guided)
             Heading.Text = Title = setup ? "Connect Resident Evil 4" : "REFramework setup";
         Summary.Text = setup
-            ? "REFramework supplies campaign IDs, menu details and thumbnails. Confirm the folders below. The manager opens or creates Library.sqlite in the database folder."
-            : "Changing the database folder copies and verifies the library and keeps the original for recovery. Other paths affect future operations only. Close RE4R before applying changes.";
+            ? "REFramework supplies campaign IDs, menu details and thumbnails. Review the folders below, then create a database or open one you already have."
+            : "Close RE4R before applying changes. Changing a backup folder affects future backups only.";
         if (setup)
         {
             Accept.Content = "Continue";
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
-        var framework = Folder("REFramework  ·  choose the game or reframework folder", current.Framework, framework: true);
-        var saves = Folder("RE4R saves  ·  win64_save", current.Saves);
-        var database = Folder("Library database", current.Database);
-        var game = Folder("Game backups", current.GameBackups);
-        var library = Folder("Library backups and exports", current.LibraryBackups);
+        var framework = Folder("REFramework Installation", current.Framework, "Choose the game folder or the reframework folder containing autorun and data.", framework: true);
+        var saves = Folder("RE4R Active Saves", current.Saves, "The win64_save folder RE4R uses for your current slots and system data.");
+        var game = Folder("RE4R Save Backups", current.GameBackups, "Copies of the entire game save folder, including system data and global progress.");
+        var library = Folder("Database Backups and Exports", current.LibraryBackups, "Verified copies of your Save Manager database, including archived saves and notes.");
+        DatabasePath.Text = current.DatabaseFile;
+        OpenExisting = setup && File.Exists(current.DatabaseFile);
+        if (setup)
+            NewDatabase.Content = "Create new database";
+        const string filter = "SQLite database|*.sqlite|All files|*.*";
+        OpenDatabase.Click += (_, _) =>
+        {
+            var picker = new OpenFileDialog
+            {
+                Title = "Open existing database",
+                Filter = filter,
+                InitialDirectory = Path.GetDirectoryName(DatabasePath.Text)
+            };
+            if (picker.ShowDialog(this) == true)
+                SelectDatabase(picker.FileName, true);
+        };
+        NewDatabase.Click += (_, _) =>
+        {
+            var picker = new SaveFileDialog
+            {
+                Title = (string)NewDatabase.Content,
+                Filter = filter,
+                FileName = Storage.DefaultName,
+                DefaultExt = ".sqlite",
+                OverwritePrompt = false,
+                InitialDirectory = Path.GetDirectoryName(DatabasePath.Text)
+            };
+            if (picker.ShowDialog(this) == true)
+                SelectDatabase(picker.FileName, false);
+        };
 
         string FrameworkPath() => GameDiscovery.FrameworkFolder(framework.Text.Trim());
 
@@ -82,7 +117,7 @@ public partial class StorageWindow : Window
                 CheckAgain();
         }
 
-        Storage Selection() => new(database.Text.Trim(), game.Text.Trim(), library.Text.Trim(), saves.Text.Trim(), FrameworkPath());
+        Storage Selection() => new(DatabasePath.Text, game.Text.Trim(), library.Text.Trim(), saves.Text.Trim(), FrameworkPath());
 
         void UpdateButton()
         {
@@ -90,6 +125,14 @@ public partial class StorageWindow : Window
             var selected = Selection();
             try
             {
+                bool changed = !Storage.Same(selected.DatabaseFile, current.DatabaseFile);
+                DatabaseHint.Text = (setup || changed, OpenExisting) switch
+                {
+                    (false, _) => "Your archived saves, thumbnails, campaigns, favorites and notes.",
+                    (true, true) => "Use this file in place. Changes will be saved to it. Databases are never merged.",
+                    (true, false) when setup => "Create a new database at this location.",
+                    _ => "Copy and verify the current database, then use the new copy. The original stays in place for recovery."
+                };
                 Accept.IsEnabled = setup || !selected.SameLocations(current);
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
@@ -99,7 +142,8 @@ public partial class StorageWindow : Window
             }
         }
 
-        foreach (var box in new[] { database, game, library, saves, framework })
+        refreshSelection = UpdateButton;
+        foreach (var box in new[] { game, library, saves, framework })
             box.TextChanged += (_, _) => UpdateButton();
         UpdateButton();
         Accept.Click += (_, _) =>
@@ -108,8 +152,17 @@ public partial class StorageWindow : Window
             {
                 var selected = Selection();
                 selected.Validate(application);
-                if (!setup && !Storage.Same(selected.Database, current.Database))
-                    BackupService.RequireNewDatabase(selected.Database);
+                if (setup || !Storage.Same(selected.DatabaseFile, current.DatabaseFile))
+                {
+                    if (setup && !OpenExisting)
+                        Bootstrap.CreateFile(selected.DatabaseFile);
+                    else if (!OpenExisting)
+                        BackupService.RequireNewDatabase(selected.DatabaseFile);
+                    else if (setup)
+                        BackupService.VerifyExisting(selected);
+                    else if (!File.Exists(selected.DatabaseFile))
+                        throw new IOException("The selected database is missing.");
+                }
                 Result = selected;
                 DialogResult = true;
             }
@@ -117,7 +170,14 @@ public partial class StorageWindow : Window
         };
     }
 
-    Ui.TextBox Folder(string title, string path, bool framework = false)
+    internal void SelectDatabase(string path, bool existing)
+    {
+        OpenExisting = existing;
+        DatabasePath.Text = path;
+        refreshSelection();
+    }
+
+    Ui.TextBox Folder(string title, string path, string description, bool framework = false)
     {
         Folders.Children.Add(new TextBlock { Text = title, Margin = new Thickness(0, 14, 0, 5) });
         var row = new DockPanel();
@@ -138,6 +198,13 @@ public partial class StorageWindow : Window
         row.Children.Add(browse);
         row.Children.Add(text);
         Folders.Children.Add(row);
+        Folders.Children.Add(new TextBlock
+        {
+            Text = description,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = (System.Windows.Media.Brush)FindResource("SecondaryText"),
+            Margin = new Thickness(0, 3, 0, 0)
+        });
         return text;
     }
 }

@@ -19,7 +19,7 @@ Steam Main Story · Requires the .NET 11 Desktop Runtime · REFramework installe
 - **Find a scene.** Search by objective, location, label, tag or note. Star favorite saves or switch to a compact timeline.
 - **Follow a run.** Name a campaign or group related New Game Plus runs by their common origin.
 - **Go back.** Restore an earlier version to its original manual slot. The manager verifies the outgoing save before replacing it.
-- **Keep a separate copy.** Export your library as one SQLite file or back up the game directory, including global progress.
+- **Back Up RE4R** copies current game saves and global progress. **Export Database** creates a portable copy of your archived saves, thumbnails, campaigns and notes. [Open an export on another computer](docs/Guide.md#portable-library).
 
 ## Installation and storage
 
@@ -72,7 +72,7 @@ Setup requires a `reframework` folder containing `autorun` and `data`. After set
 
 **Can I recover a save I already overwrote?**
 
-Only if a copy exists. Keep the manager running during play. It cannot reconstruct a version overwritten before capture. [Recovery and backups](docs/Guide.md#create-full-backup)
+Only if a copy exists. Keep the manager running during play. It cannot reconstruct a version overwritten before capture. [Recovery and backups](docs/Guide.md#back-up-re4r)
 
 **What happens if I delete a version?**
 

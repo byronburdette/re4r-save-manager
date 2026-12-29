@@ -13,7 +13,7 @@ public partial class MainWindow
             return;
         try
         {
-            RequestRestart(() => Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }), next);
+            RequestRestart(() => Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }), next, dialog.OpenExisting);
         }
         catch (Exception ex)
         {

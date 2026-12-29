@@ -114,17 +114,17 @@ public class RestoreTests
         });
         var next = source.Preferences.Current.Storage with
         {
-            Database = Path.Combine(root, "new")
+            DatabaseFile = Storage.DefaultFile(Path.Combine(root, "new"))
         };
-        Directory.CreateDirectory(next.Database);
-        var marker = Path.Combine(next.Database, "Library.sqlite-wal");
+        Directory.CreateDirectory(Path.GetDirectoryName(next.DatabaseFile)!);
+        var marker = next.DatabaseFile + "-wal";
         File.WriteAllText(marker, "unrelated");
         Assert.Throws<IOException>(() => source.Backups.SwitchStorage(next));
-        Assert.Equal(root, Settings.Load(root).Storage.Database);
+        Assert.Equal(Storage.DefaultFile(root), Settings.Load(root).Storage.DatabaseFile);
         Assert.Equal("unrelated", File.ReadAllText(marker));
         next = next with
         {
-            Database = Path.Combine(root, "clean")
+            DatabaseFile = Path.Combine(root, "clean", "custom.sqlite")
         };
         source.Backups.SwitchStorage(next);
         var settings = Settings.Load(root);
@@ -132,7 +132,7 @@ public class RestoreTests
         Assert.Equal(2, settings.Sort);
         using var migrated = new ArchiveStore(root, paths, settings);
         Assert.Equal(source.List(), migrated.List());
-        Assert.True(File.Exists(Path.Combine(root, "Library.sqlite")));
-        Assert.Throws<IOException>(() => BackupService.RequireNewDatabase(next.Database));
+        Assert.True(File.Exists(Storage.DefaultFile(root)));
+        Assert.Throws<IOException>(() => BackupService.RequireNewDatabase(next.DatabaseFile));
     }
 }

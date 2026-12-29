@@ -7,9 +7,13 @@ static class Bootstrap
 {
     public static void Create(string root, Action<SqliteCommand>? seed = null)
     {
-        var target = Path.Combine(root, "Library.sqlite");
-        if (File.Exists(target))
-            throw new IOException("Library.sqlite already exists");
+        CreateFile(Storage.DefaultFile(root), seed);
+    }
+
+    internal static void CreateFile(string target, Action<SqliteCommand>? seed = null)
+    {
+        BackupService.RequireNewDatabase(target);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         var temp = target + "." + Guid.NewGuid() + ".tmp";
         try
         {
@@ -25,6 +29,7 @@ static class Bootstrap
                     seed(cmd);
                 }
             }
+            BackupService.RequireNewDatabase(target);
             File.Move(temp, target);
         }
         finally { File.Delete(temp); }

@@ -67,7 +67,14 @@ static partial class ScenarioWindow
         Require(!storage.Accept.IsEnabled, "unchanged storage");
         var fields = storage.Folders.Children.OfType<DockPanel>()
             .Select(row => row.Children.OfType<TextBox>().Single()).ToArray();
-        Require(fields.Length == 5, "storage fields");
+        Require(fields.Length == 4, "storage folders");
+        Require(storage.DatabasePath.IsReadOnly, "database uses file pickers");
+        storage.SelectDatabase(Path.Combine(root, "export.sqlite"), true);
+        Require(storage.OpenExisting && storage.Accept.IsEnabled, "open selected database");
+        storage.SelectDatabase(Path.Combine(root, "moved.sqlite"), false);
+        Require(!storage.OpenExisting && storage.Accept.IsEnabled, "move current database");
+        storage.SelectDatabase(settings.Storage.DatabaseFile, true);
+        Require(!storage.Accept.IsEnabled, "select current database again");
         foreach (var field in fields)
         {
             var original = field.Text;
@@ -129,6 +136,17 @@ static partial class ScenarioWindow
                 w.UpdateTray("");
                 if (!hiddenOnly)
                 {
+                    var exported = Path.Combine(root, "RE4RSaveManager-20260101-123456.sqlite");
+                    store.Backups.Export(exported);
+                    var firstRun = new StorageWindow(settings.Storage, appFolder, StorageMode.FirstRun) { Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+                    firstRun.SelectDatabase(exported, true);
+                    firstRun.ContentRendered += (_, _) =>
+                    {
+                        firstRun.Accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        if (firstRun.IsVisible)
+                            firstRun.Close();
+                    };
+                    Require(firstRun.ShowDialog() == true && firstRun.Result?.DatabaseFile == exported, "use timestamped export during setup");
                     signal.Set();
                     for (int i = 0; i < 50 && !w.IsVisible; i++)
                         await Task.Delay(50);

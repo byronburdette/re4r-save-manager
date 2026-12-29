@@ -1,6 +1,6 @@
 # User guide
 
-[Download and setup](../README.md#installation-and-storage) · [Find a save](#find-a-reference) · [Campaigns](#campaigns-and-lineage) · [Restore](#restore) · [Backups](#create-full-backup) · [Library export](#portable-library)
+[Download and setup](../README.md#installation-and-storage) · [Find a save](#find-a-reference) · [Campaigns](#campaigns-and-lineage) · [Restore](#restore) · [Backups](#back-up-re4r) · [Export Database](#portable-library)
 
 ## Background capture
 
@@ -22,9 +22,15 @@ First launch checks Steam for RE4R and its saves. Confirm the suggested paths be
 - **REFramework missing** — Close the game. Use **Download REFramework** to open [Nexus Mods](https://www.nexusmods.com/residentevil42023/mods/12). Extract `dinput8.dll` beside `re4.exe`. Check any existing loader before replacing it. Start the game once, close it, then choose **Check again**. Setup checks for the `autorun` and `data` folders. Only a live connection confirms that the script runs.
 - **Saves missing or multiple accounts** — Choose `Steam\userdata\<account>\2050650\remote\win64_save` for the account you play on. Create a save in the game first if necessary.
 
-Choose the database location carefully. An existing Library.sqlite there will be opened. Otherwise setup creates a library. New libraries include all 32 Main Story thumbnails. At startup the manager adds missing images to older libraries and keeps existing ones. Library exports include the pictures.
+New installations default to `Data/RE4RSaveManager.sqlite`. Choose **Create new database** to pick a different filename, or **Open existing database** to use an export directly. The manager fills in any missing Main Story thumbnails.
 
-The default folders beside App are Data, Backups/Game and Backups/Library. Open **Settings → Storage locations** to change the five paths. Close RE4R and choose **Apply and restart**. A database change requires a destination without an existing library or SQLite recovery files. The manager finishes capture, makes a verified SQLite copy and retains the previous file for recovery. Only the selected database remains active. Changing other paths affects future operations. Existing backups, Steam files and installed scripts stay where they are.
+Open **Settings → Storage locations** to change the active file later. Close RE4R before choosing **Apply and restart**.
+
+- **Open existing database** uses the selected file in place. It checks compatibility, database integrity and the checksums of saves and thumbnails. Future changes go into that file. Your previous collection stays separate. The manager scans the current in-game slots when it starts.
+- **Move current database** copies the current collection to a new file, verifies it and switches to it. The original stays in place for recovery. Pick a filename with no existing database or SQLite recovery files.
+- **RE4R Save Backups** defaults to `Backups/Game`. **Database Backups and Exports** defaults to `Backups/Library`. Changing a folder affects future backups only.
+
+When upgrading from 1.1.7 or earlier, the manager makes a verified copy of the configured `Library.sqlite` as `RE4RSaveManager.sqlite` in the same folder. The previous file remains as a recovery copy. If the new name or its SQLite recovery files already exist, the manager continues using the old file. Check the active path in Settings before removing any copies.
 
 On first opening a compatible unversioned library, the manager saves a verified pre-upgrade copy in your library backup folder. Allow space for a full copy. It leaves the original library unchanged if backup verification fails. See [SQLite compatibility](Architecture.md#sqlite-compatibility).
 
@@ -42,7 +48,7 @@ Press Ctrl+F to search by location, goal, date, label, tag, notes or hash. Each 
 
 Autosave is separate from the numbered manual slots. A completed campaign appears as **Completed** in the chapter filter and **New Playthrough** on the card unless you give it a personal label. RE4R records Chapter 16 in the description and selects the village thumbnail for this entry. The manager uses the campaign completion flag to distinguish it from a playable Chapter 16 save.
 
-Labels, comma-separated tags, favorites and multiline notes belong to the selected archived version. Save changes becomes available when an edit differs from the stored value. Click it below the fields or press Ctrl+S. Switching versions or closing normally also saves edits. Export library includes the annotations in the portable database. Current marks the version whose bytes match the active slot.
+Labels, comma-separated tags, favorites and multiline notes belong to the selected archived version. Save changes becomes available when an edit differs from the stored value. Click it below the fields or press Ctrl+S. Switching versions or closing normally also saves edits. Export Database includes the annotations in the portable database. Current marks the version whose bytes match the active slot.
 
 ![List view with the older Merchant Hideout save selected](images/list.png)
 
@@ -103,11 +109,11 @@ We tested whether changing the filename could move a save to another slot on the
 
 The second test ruled out the original file taking precedence over the copy. The filename alone cannot reliably assign a destination slot. The manager preserves the archived bytes and uses the original slot for both file replacement and menu correction. Changing a menu label cannot redirect which save the game loads.
 
-## Create Full Backup
+## Back Up RE4R
 
 Both backup buttons run in the background. The bottom status line shows progress. You can keep browsing and capture continues. An export contains a single SQLite snapshot. Saves or edits made while verification is underway will appear in the next export. Restore, storage changes, another copy and update restarts wait until the operation finishes. Exiting normally lets the copy finish before closing.
 
-Close RE4R and click Create Full Backup to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder in the configured game backup folder. Previous backups are kept. Use Export library separately to preserve your SQLite history and labels.
+Close RE4R and click Back Up RE4R to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder in the configured game backup folder. Previous backups are kept. Use Export Database separately to preserve your SQLite history and labels.
 
 ## Interrupted restore
 
@@ -115,9 +121,9 @@ The app records a pending restore in Data before replacing a slot. It checks the
 
 ## Portable library
 
-Use Export library to move the archive. The running database uses SQLite write-ahead logging. Leave the associated -wal and -shm files in place and never copy just the open database. The verified export is self-contained.
+Use Export Database to move the archive. The running database uses SQLite write-ahead logging. Leave the associated -wal and -shm files in place and never copy just the open database. The verified export is self-contained.
 
-Export library writes a new verified SQLite copy, including save bytes, metadata, labels, favorites and main campaign pictures. Keep a separate backup. On another PC use the same Steam account and a compatible game build. Close the app, preserve any existing library, put the exported copy in a fresh database folder as Library.sqlite and select that folder during setup. Configure the game and REFramework paths for that computer. Install REFramework and enable integration separately. Cross-PC loading has not been tested. Machine paths, raw rollback folders and active bridge plans are separate from the library.
+Export Database writes a new verified SQLite copy, including save bytes, metadata, labels, favorites and main campaign pictures. Keep a separate backup. On another PC use the same Steam account and a compatible game build. Download the export to a local folder. Choose **Open existing database** during setup or in **Settings → Storage locations**. You can keep the timestamped filename. If you want the export to remain a snapshot, open a copy of it. Configure the game and REFramework paths for that computer. Install REFramework and enable integration separately. Cross-PC loading has not been tested. Machine paths, raw rollback folders and active bridge plans are separate from the library.
 
 
 ## Automatic metadata recovery

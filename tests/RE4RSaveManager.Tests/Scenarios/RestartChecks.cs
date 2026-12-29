@@ -24,7 +24,7 @@ static partial class ScenarioWindow
             app.MainWindow = window;
             var destination = store.Preferences.Current.Storage with
             {
-                Database = next
+                DatabaseFile = Storage.DefaultFile(next)
             };
             window.StartCapture();
             window.Show();
@@ -48,12 +48,12 @@ static partial class ScenarioWindow
             Assert.Null(window.AfterExit);
 
             Directory.CreateDirectory(next);
-            var collision = Path.Combine(next, "Library.sqlite-wal");
+            var collision = destination.DatabaseFile + "-wal";
             File.WriteAllText(collision, "unrelated");
             Assert.Throws<IOException>(() => window.RequestRestart(Restart, destination));
             Assert.NotNull(window.monitor);
             Assert.Null(window.AfterExit);
-            Assert.Equal(root, store.Preferences.Current.Storage.Database);
+            Assert.Equal(Storage.DefaultFile(root), store.Preferences.Current.Storage.DatabaseFile);
             File.Delete(collision);
 
             // A restarted worker must actually capture a later write, even
@@ -74,7 +74,7 @@ static partial class ScenarioWindow
             Assert.Equal(0, restarts);
             deferred = window.AfterExit;
             var settings = Settings.Load(root);
-            Assert.Equal(next, settings.Storage.Database);
+            Assert.Equal(destination.DatabaseFile, settings.Storage.DatabaseFile);
             using var copy = new ArchiveStore(root, paths, settings);
             Assert.Equal(bytes, copy.Fetch(20, hash));
             Assert.Equal("Draft at restart", copy.List().Single(e => e.Id == id).Notes);

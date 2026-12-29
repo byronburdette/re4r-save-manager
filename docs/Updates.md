@@ -32,7 +32,7 @@ Only Restart to update requests application. Both entry points use the same hand
 ## Upgrading a legacy installation
 
 1. Export the library and exit the old manager through the tray. Preserve the old installation and any pending restore state. Resolve pending restores before migration.
-2. Extract the portable package into an empty App directory. Keep a verified copy of the exported database in Data as Library.sqlite. Leave the original intact. The old filename was Archive.sqlite.
+2. Extract the portable package into an empty App directory. Keep a verified local copy of the database and select **Open existing database** during setup. Leave the original intact. The old filename was Archive.sqlite.
 3. Select the correct folders during setup. The legacy Paths.json, Browse.json and Desktop.json correspond to the storage, gallery and tray preferences in Settings.json. Recheck startup registration and shortcuts after moving.
 4. Exit every running manager and close RE4R before changing versions. Protocol 2 uses new report names and a new single-instance identifier. Older menu correction plans are ignored. Confirm only RE4RSaveManager.lua runs as the manager observer. Check any restored slot before playing.
 5. Check the library count and monitoring status before resuming play. If rolling back, exit the new process first and preserve any newly captured versions.

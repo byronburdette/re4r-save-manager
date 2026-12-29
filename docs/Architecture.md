@@ -24,7 +24,7 @@ A slot and content hash identify a version. SQLite holds the bytes and metadata.
 
 ### Background copies and polling
 
-The backup buttons commit the current draft and pass immutable storage paths to a worker. Library export opens its own read-only connection, uses SQLite backup, verifies the private staged copy and publishes it without overwriting an existing file. The game folder backup requires RE4R closed before and after copying. The UI samples progress on its existing timer. Normal exit defers closing until completion. Exceptional shutdown joins only the background task, which never waits for WPF. Storage migration still runs exclusively during restart with capture stopped.
+The backup buttons commit the current draft and pass immutable storage paths to a worker. Export Database opens its own read-only connection, uses SQLite backup, verifies the private staged copy and publishes it without overwriting an existing file. The game folder backup requires RE4R closed before and after copying. The UI samples progress on its existing timer. Normal exit defers closing until completion. Exceptional shutdown joins only the background task, which never waits for WPF. Storage migration still runs exclusively during restart with capture stopped.
 
 The existing process check in ObserverSession supplies the game state. Start in fast mode and stay fast on errors, during play or for two seconds after file activity. Idle polling checks slots and reports once per second. File notifications wake the worker immediately. A transition back to fast mode forces both checks, and full content checks still run every 30 seconds and at exit.
 
@@ -34,7 +34,7 @@ The existing process check in ObserverSession supplies the game state. Start in 
 
 Closing to the tray keeps the window and workers alive. Actual exit uses `MainWindow.StopDesktop` for both WPF closure and startup failures. It stops dispatcher callbacks, cancels updates, unregisters tray activation and drains the observer and capture worker. Repeated calls are safe. The worker uses an immutable settings snapshot and its own connection.
 
-`RequestRestart` blocks both restart actions during gameplay or unresolved restore recovery. It commits edits and saves browser preferences. A storage switch waits for close handlers to accept exit, stops capture, verifies the library copy and saves the new settings. Failed switches resume capture on the original library. Only a closed window can schedule a restart. The caller invokes it after a successful dispatcher exit and disposal of the old instance handles and database. Keep Velopack restarts explicit.
+`RequestRestart` blocks both restart actions during gameplay or unresolved restore recovery. It commits edits and saves browser preferences. A storage switch waits for close handlers to accept exit, stops capture, verifies the selected database or the staged copy and saves the new settings. Settings store the full Storage.DatabaseFile path. Only older folder-based settings trigger the one-time verified copy to RE4RSaveManager.sqlite. An explicit file choice keeps its filename. Failed switches resume capture on the original library. Only a closed window can schedule a restart. The caller invokes it after a successful dispatcher exit and disposal of the old instance handles and database. Keep Velopack restarts explicit.
 
 ### Browser state
 

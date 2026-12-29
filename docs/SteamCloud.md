@@ -12,4 +12,4 @@ Before those cycles, one Steam cache entry disagreed with the live file and the 
 
 The tested single-PC workflow worked with Cloud enabled. Wait for Steam to finish any previous sync, close the game, restore the version, then launch through Steam. Let the next sync finish after exit. If Steam presents a conflict, preserve the local files and check which version you want before resolving it.
 
-We did not test simultaneous changes across computers or every global unlock. **Create Full Backup** preserves the live save directory. **Export library** preserves the SQLite archive.
+We did not test simultaneous changes across computers or every global unlock. **Back Up RE4R** preserves the live save directory. **Export Database** preserves the SQLite archive.

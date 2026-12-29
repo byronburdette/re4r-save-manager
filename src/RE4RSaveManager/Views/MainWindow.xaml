@@ -55,7 +55,7 @@
 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <DockPanel Margin="{StaticResource ToolbarGap}" LastChildFill="False"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"><ui:Button Name="EmptyBin" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon Delete24}" Content="Empty bin" Foreground="{StaticResource DangerText}" Visibility="Collapsed"/>
 <ui:Button Name="Bin" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon Delete24}" Content="Recycle Bin"/>
-<ui:Button Name="Backup" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon DocumentCopy24}" Content="Create Full Backup" ToolTip="Copy and verify the complete live save folder"/><ui:Button Name="Export" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon ArrowUpload24}" Content="Export library"/>
+<ui:Button Name="Backup" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon DocumentCopy24}" Content="Back Up RE4R" ToolTip="Copy all active RE4R saves, system data and global progress."/><ui:Button Name="Export" Style="{StaticResource ToolbarAction}" Icon="{ui:SymbolIcon ArrowUpload24}" Content="Export Database" ToolTip="Create a portable copy of your archived saves, thumbnails, campaigns and notes."/>
 <Grid>
 <ui:Button Name="SettingsButton" ToolTip="Settings" AutomationProperties.Name="Settings" Icon="{ui:SymbolIcon Settings24}" Width="36" Height="32" Padding="0"/>
 <ui:Flyout Name="SettingsPopup" Placement="Bottom" Padding="16">

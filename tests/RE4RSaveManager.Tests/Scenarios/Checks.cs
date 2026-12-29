@@ -51,7 +51,7 @@ static partial class Checks
         var slot = records.Where(x => x.Slot == 13).OrderBy(x => x.Stamp).ToList();
         var original = slot.First(x => x.Detail.Contains("CHAPTER 3"));
         var other = slot.First(x => x.Detail.Contains("CHAPTER 6"));
-        using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + Path.Combine(root, "Library.sqlite") + ";Pooling=False");
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + Path.Combine(root, Storage.DefaultName) + ";Pooling=False");
         db.Open();
         using var cmd = db.CreateCommand();
         byte[] Bytes(Entry e)
