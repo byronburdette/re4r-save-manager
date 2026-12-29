@@ -29,7 +29,7 @@ Use `via.gui.message.get(System.Guid)` for the active language. The overload wit
 
 Across 21 rows, 18 ordinary rows matched both English labels directly, including the autosave. Two restored rows had stale IDs before draw correction. Their corrected IDs matched other verified rows with the expected labels. Resolve from the effective row after correction. A completed row returned a rejected placeholder for the location and a leftover final objective. Suppress both for completed saves.
 
-The observer requests English (language 1) to match the manager UI. It keeps only plain strings and method definitions between calls. A save event may lack the menu instance needed to resolve a save point. Visiting the menu provides another opportunity. Each report keeps the optional labels outside the raw row. The manager checks the accompanying point and purpose against that row before caching names in SQLite. Rejected placeholders, missing messages and lookup failures never replace restore data. The integrated observer still needs a live check during gameplay and in both menus.
+The observer requests English (language 1) to match the manager UI. It keeps only plain strings and method definitions between calls. A save event may lack the menu instance needed to resolve a save point. Visiting the menu provides another opportunity. Each report keeps the optional labels outside the raw row. The manager checks the accompanying point and purpose against that row before caching names in SQLite. Rejected placeholders, missing messages and lookup failures never replace restore data. Live Main Story Load Game testing confirmed the integrated observer returned matching names for all ordinary entries, including corrected rows, and suppressed labels on completed data. Save Game and new writes still need separate verification.
 
 ### Independent file checks
 
@@ -39,7 +39,7 @@ Exact file comparisons still use the original description. Save matching uses na
 
 ## Matching and recovery
 
-A menu timestamp has only second-level precision. The manager compares the save-time and report-time UTC offsets and skips a row when another archived version of the same slot can explain that timestamp. The one-second early menu allowance still requires corroboration. The journal uses its finer-grained event timing. Load and recovery responses also require matching slot and content identifiers.
+A menu timestamp has only second-level precision. The manager compares the save-time and report-time UTC offsets and skips a row when another archived version of the same slot can explain that timestamp. If a menu timestamp is one second early, an existing save event can corroborate the row. Other sources may contribute display names alone when the live hash, archived native fields and original description already match. This exception never changes a save’s restore metadata or thumbnail. The journal uses its finer-grained event timing. Load and recovery responses also require matching slot and content identifiers.
 
 Restore plans retain the original local timestamp and include a second value calculated with the offset at restore time. The updated observer accepts either exact second only with matching native slot and description. An older observer only understands the original timestamp. If the offset changes between restore and launch, a new correction may be needed. The manager never accepts an arbitrary one-hour difference.
 

@@ -256,7 +256,7 @@ public class MetadataTests : IDisposable
         Assert.All(store.List(), x => Assert.Null(x.NativePlace));
     }
 
-    void SendMenu(string detail, long point = 1, string area = "Gorge", string goal = "Escape")
+    void SendMenu(string detail, long point = 1, string area = "Gorge", string goal = "Escape", int delta = 0)
     {
         var report = new
         {
@@ -269,7 +269,7 @@ public class MetadataTests : IDisposable
                 area,
                 goal
             },
-            stamp = new DateTime(tick, DateTimeKind.Utc).ToLocalTime().Ticks.ToString()
+            stamp = new DateTime(tick, DateTimeKind.Utc).ToLocalTime().AddSeconds(-delta).Ticks.ToString()
         };
         SaveFiles.Write(store.Data("RE4RRows0.json"),
             JsonSerializer.SerializeToUtf8Bytes(new Dictionary<int, object> { [sample.Slot] = report }));
@@ -381,6 +381,29 @@ public class MetadataTests : IDisposable
         {
             observed
         }), stamp));
+    }
+
+    [Theory]
+    [InlineData(1, true, true, true)]
+    [InlineData(1, false, true, false)]
+    [InlineData(1, true, false, false)]
+    [InlineData(2, true, true, false)]
+    public void EarlyMenuOnlySuppliesNamesForPreviouslyVerifiedData(int seconds, bool fields, bool description, bool accepted)
+    {
+        Capture(7, tick);
+        var id = store.List().First().Id;
+        store.Exec("UPDATE saves SET fields=$0,detail=$1,source='Game image table' WHERE id=$2",
+            fields ? sample.Fields : "", description ? Localized : "", id);
+        var before = store.List().First();
+        SendMenu(Localized, delta: seconds);
+        Assert.Equal(accepted, store.Metadata.Feed());
+        var after = store.List().First();
+        Assert.Equal(accepted ? "Gorge" : null, after.NativePlace);
+        Assert.Equal(accepted ? "Escape" : null, after.NativeGoal);
+        Assert.Equal(before.Fields, after.Fields);
+        Assert.Equal(before.Detail, after.Detail);
+        Assert.Equal(before.Source, after.Source);
+        Assert.Equal(before.Pattern, after.Pattern);
     }
 
     public void Dispose()

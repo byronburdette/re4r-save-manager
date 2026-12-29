@@ -273,12 +273,8 @@ sealed partial class MetadataService(ArchiveStore store)
                 // RE4R can timestamp the menu row just before the file is committed.
                 if (rec.Fields != "" && !SameRow(rec.Fields, incoming))
                     continue;
-                if (delta != 0)
-                {
-                    if (delta != 1 || rec.Fields == "" || rec.Source != "Save event")
-                        continue;
-                }
-                var observed = ObservedPattern(x, new DateTime(stamp));
+                if (delta != 0 && (delta != 1 || rec.Fields == ""))
+                    continue;
                 var detail = x.GetProperty("description").GetString()!;
                 if (rec.Detail != "" && rec.Detail != detail)
                     continue;
@@ -286,7 +282,16 @@ sealed partial class MetadataService(ArchiveStore store)
                     continue;
                 if (!StillCurrent(i, now.sha))
                     continue;
+                // Early rows outside a save event can supply display names only.
+                // Both the archived row and independent file text must already match.
+                if (delta != 0 && rec.Source != "Save event")
+                {
+                    if (rec.Detail != "")
+                        changed |= CaptureLabels(x, menu);
+                    continue;
+                }
                 changed |= CaptureLabels(x, menu);
+                var observed = ObservedPattern(x, new DateTime(stamp));
                 int? mapped = menu.Pattern;
                 bool mismatch = mapped.HasValue && observed.HasValue && mapped != observed;
                 if (mismatch)
