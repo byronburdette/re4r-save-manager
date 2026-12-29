@@ -32,6 +32,8 @@ sealed record Storage(string DatabaseFile, string GameBackups, string LibraryBac
             throw new IOException("Choose the RE4R win64_save folder containing the system save.");
         if (!GameDiscovery.HasFramework(Framework))
             throw new IOException("Choose the reframework folder containing autorun and data.");
+        if (Inside(Saves, GameBackups))
+            throw new IOException("Keep the active save folder outside RE4R Save Backups.");
         if (Same(GameBackups, LibraryBackups))
             throw new IOException("Choose separate RE4R and database backup folders.");
         foreach (var folder in folders.Take(3))

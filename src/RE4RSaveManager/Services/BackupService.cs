@@ -1,5 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 
 namespace RE4RSaveManager;
@@ -51,7 +50,7 @@ sealed class BackupService(ArchiveStore store)
     internal static string Copy(Storage storage, string? destination, Action<string> report)
     {
         if (destination == null)
-            return FullBackup(storage, report);
+            return GameBackups.Create(storage, report);
         if (Storage.Inside(destination, storage.Saves) || Storage.Inside(destination, storage.Framework))
             throw new IOException("Choose a destination outside the game save and REFramework folders.");
         using var source = DatabaseMigrator.Open(storage.DatabaseFile, SqliteOpenMode.ReadOnly);
@@ -108,73 +107,5 @@ sealed class BackupService(ArchiveStore store)
         }
     }
 
-    public string FullBackup() => FullBackup(store.Preferences.Current.Storage, null);
-
-    static string FullBackup(Storage storage, Action<string>? report)
-    {
-        Closed();
-        string source = Path.GetFullPath(storage.Saves);
-        string parent = Path.GetFullPath(storage.GameBackups);
-        if ((parent + Path.DirectorySeparatorChar).StartsWith(Path.TrimEndingDirectorySeparator(source) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Backup destination is inside the save folder.");
-        string[] Inventory(string dir)
-        {
-            var names = new List<string>();
-            void Visit(string folder)
-            {
-                foreach (var item in new DirectoryInfo(folder).EnumerateFileSystemInfos())
-                {
-                    if (item.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                        throw new IOException("Cannot safely copy link " + item.Name);
-                    names.Add(Path.GetRelativePath(dir, item.FullName));
-                    if (item is DirectoryInfo sub)
-                        Visit(sub.FullName);
-                }
-            }
-            Visit(dir);
-            return names.Order(StringComparer.Ordinal).ToArray();
-        }
-        var files = Inventory(source);
-        if (!files.Any(f => f.EndsWith(".bin", StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("No game save files found.");
-        var folder = Path.Combine(parent, DateTime.Now.ToString("yyyyMMdd-HHmmss-fffffff"));
-        var stage = folder + ".partial-" + Guid.NewGuid().ToString("N");
-        Directory.CreateDirectory(stage);
-        try
-        {
-            int done = 0;
-            foreach (var name in files)
-            {
-                report?.Invoke($"Copying game files • {++done} of {files.Length}");
-                var from = Path.Combine(source, name);
-                var to = Path.Combine(stage, name);
-                if (Directory.Exists(from))
-                    Directory.CreateDirectory(to);
-                else
-                    File.Copy(from, to);
-            }
-            if (!files.SequenceEqual(Inventory(stage)))
-                throw new IOException("Incomplete backup.");
-            done = 0;
-            foreach (var name in files)
-            {
-                report?.Invoke($"Verifying game files • {++done} of {files.Length}");
-                var from = Path.Combine(source, name);
-                var to = Path.Combine(stage, name);
-                if (Directory.Exists(to))
-                    continue;
-                using var input = File.OpenRead(from);
-                using var output = File.OpenRead(to);
-                if (!SHA256.HashData(input).SequenceEqual(SHA256.HashData(output)) || File.GetLastWriteTimeUtc(from) != File.GetLastWriteTimeUtc(to))
-                    throw new IOException("Backup verification failed for " + name);
-            }
-            if (!files.SequenceEqual(Inventory(source)))
-                throw new IOException("The save directory changed during backup.");
-            Closed();
-            Directory.Move(stage, folder);
-            return folder;
-        }
-        finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
-    }
-
+    public string FullBackup() => GameBackups.Create(store.Preferences.Current.Storage);
 }

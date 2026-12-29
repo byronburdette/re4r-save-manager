@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -13,7 +12,7 @@ public partial class MainWindow
     void RequireIdleCopy()
     {
         if (copy != null)
-            throw new IOException("Wait for the backup or export to finish.");
+            throw new IOException("Wait for the backup, restore or export to finish.");
     }
 
     void CopyControls(bool enabled)
@@ -24,13 +23,29 @@ public partial class MainWindow
         ShowStatus();
     }
 
-    internal async Task<string> CopyAsync(string? destination)
+    internal async Task<string> CopyAsync(string? destination, GameRestore.Plan? restore = null, IProgress<string>? progress = null)
     {
         RequireIdleCopy();
         Commit();
         var storage = lib.Preferences.Current.Storage;
-        copyStatus = destination == null ? "Preparing backup…" : "Preparing export…";
-        copy = Task.Run(() => BackupService.Copy(storage, destination, message => copyStatus = message));
+        var operation = new GameRestore(lib.Root, storage);
+        void Report(string message)
+        {
+            copyStatus = message;
+            progress?.Report(message);
+        }
+        var capture = restore == null ? null : monitor;
+        if (restore != null)
+        {
+            operation.RequireIdle();
+            monitor = null;
+        }
+        copyStatus = restore != null ? "Finishing capture…" : destination == null ? "Preparing backup…" : "Preparing export…";
+        copy = Task.Run(() =>
+        {
+            capture?.Dispose();
+            return restore == null ? BackupService.Copy(storage, destination, Report) : operation.Restore(restore, Report);
+        });
         CopyControls(false);
         try
         {
@@ -41,35 +56,56 @@ public partial class MainWindow
             copy = null;
             copyStatus = "";
             if (!stopped)
+            {
                 CopyControls(true);
+                if (restore != null)
+                {
+                    if (capture != null && Directory.Exists(storage.Saves))
+                        StartCapture();
+                    lib.Capture.Scan(true);
+                    RefreshList();
+                }
+            }
         }
     }
 
-    internal async Task RunCopy(string? destination)
+    internal bool ExitPending => exitAfterCopy || stopped;
+
+    void FinishDeferredExit()
+    {
+        if (exitAfterCopy && !stopped && copy == null)
+        {
+            exitAfterCopy = false;
+            Close();
+        }
+    }
+
+    void ShowGameBackups()
+    {
+        try
+        {
+            RequireIdleCopy();
+            Commit();
+            new GameBackupsWindow(this).ShowDialog();
+        }
+        catch (Exception error) { MessageBox.Show(this, error.Message, "RE4R Backups"); }
+        finally { FinishDeferredExit(); }
+    }
+
+    internal async Task RunCopy(string destination)
     {
         try
         {
             string result = await CopyAsync(destination);
-            if (exitAfterCopy || stopped)
-                return;
-            if (destination != null)
+            if (!ExitPending)
                 await Prompt("Export complete", "Verified Save Manager database saved to " + result);
-            else if (await Prompt("Backup complete", "Verified the backup of RE4R saves and system data.\n\n" + result + "\n\nOpen the backup folder?", "Open folder"))
-                Process.Start(new ProcessStartInfo(result) { UseShellExecute = true });
         }
         catch (Exception error)
         {
             Diagnostics.Current?.Record(Operation.Backup, error);
             if (!stopped)
-                MessageBox.Show(this, error.Message, destination == null ? "Back Up RE4R" : "Export Database");
+                MessageBox.Show(this, error.Message, "Export Database");
         }
-        finally
-        {
-            if (exitAfterCopy && !stopped && copy == null)
-            {
-                exitAfterCopy = false;
-                Close();
-            }
-        }
+        finally { FinishDeferredExit(); }
     }
 }

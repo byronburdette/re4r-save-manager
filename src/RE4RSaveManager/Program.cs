@@ -57,6 +57,7 @@ static class Program
         if (PrepareSettings(root, home) is not Settings settings)
             return (0, null);
 
+        new GameRestore(root, settings.Storage).Recover();
         using var lib = new ArchiveStore(root, new Paths(settings.Storage.Saves, settings.Storage.Framework), settings);
         try
         {

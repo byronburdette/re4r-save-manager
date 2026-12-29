@@ -1,6 +1,6 @@
 # User guide
 
-[Download and setup](../README.md#installation-and-storage) · [Find a save](#find-a-reference) · [Campaigns](#campaigns-and-lineage) · [Restore](#restore) · [Backups](#back-up-re4r) · [Export Database](#portable-library)
+[Download and setup](../README.md#installation-and-storage) · [Find a save](#find-a-reference) · [Campaigns](#campaigns-and-lineage) · [Restore](#restore) · [Backups](#re4r-backups) · [Export Database](#portable-library)
 
 ## Background capture
 
@@ -94,7 +94,7 @@ Keep the archive app running during play. The observer rotates through 32 event 
 
 **Restore always uses the original manual slot.** You can archive many versions of a save, but only one version can occupy that slot at a time. Restoring an older version replaces the current one in the same slot.
 
-See [Steam Cloud](SteamCloud.md) for the tested workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. Restoring does not create a full backup. Only the selected manual slot is replaced. Global progression files are never restored automatically. Autosaves are archive only.
+See [Steam Cloud](SteamCloud.md) for the tested workflow. Close RE4R before restoring. Choose a manual version and click Restore. The original numbered slot must exist. The prompt checks the current file against the archive. A new version is archived and verified before replacement. An existing version is verified and reused. If the file changes during confirmation, the restore stops. A single-slot restore changes only that manual slot and leaves global progress alone. For a complete rollback, including the autosave and system data, use [RE4R Backups](#re4r-backups).
 
 For records with native fields and file descriptions, the app writes an RE4RRestoreN.json plan if the bridge is installed. It applies only when slot, timestamp and game description match. The bridge temporarily substitutes the menu row while drawing and restores it afterward. This does not change the global menu cache. Use Load Game and check the slot. If anything looks unexpected, close without saving and keep the backups. Slots restored without a menu correction may still show details from a previous save.
 
@@ -109,11 +109,18 @@ We tested whether changing the filename could move a save to another slot on the
 
 The second test ruled out the original file taking precedence over the copy. The filename alone cannot reliably assign a destination slot. The manager preserves the archived bytes and uses the original slot for both file replacement and menu correction. Changing a menu label cannot redirect which save the game loads.
 
-## Back Up RE4R
+## RE4R Backups
 
-Both backup buttons run in the background. The bottom status line shows progress. You can keep browsing and capture continues. An export contains a single SQLite snapshot. Saves or edits made while verification is underway will appear in the next export. Restore, storage changes, another copy and update restarts wait until the operation finishes. Exiting normally lets the copy finish before closing.
+Use **RE4R Backups** to protect the files RE4R reads directly. Use **Export Database** separately for your Save Manager collection, including archived versions and notes.
 
-Close RE4R and click Back Up RE4R to copy the entire live win64_save directory, including global progress, autosaves and manual slots. The app verifies file contents and timestamps and offers to open the new timestamped folder in the configured game backup folder. Previous backups are kept. Use Export Database separately to preserve your SQLite history and labels.
+1. Close RE4R and let Steam finish syncing. Open **RE4R Backups** to see the newest copies first, with their dates, sizes and file counts.
+2. Choose **Create Backup** to copy the entire `win64_save` folder. **Open Backup Folder** opens the location configured under **Settings → Storage locations**. Keep each new backup’s matching `.sha256` file alongside the folder.
+3. To roll back, select the desired backup and choose **Restore Backup**. Check the date before confirming. This replaces every current slot, the autosave and system data including global unlocks. A slot missing from the backup will disappear from the game. Steam Cloud may sync those changes or offer a conflicting version. Review [Steam Cloud guidance](SteamCloud.md) before choosing.
+4. To undo a restore, select the **Before restore** backup made just before that operation. Earlier backups remain available. Each restore needs room for the safety backup and a temporary copy beside the active saves.
+
+**Legacy** backups lack the original checksum. The manager checks the save format and verifies the restored files against the selected folder. It cannot establish whether files have changed since the original backup. Use only backups you trust from the same Steam account.
+
+If interrupted, keep RE4R closed and reopen Save Manager before launching the game. See [full-folder recovery](SaveRestoration.md#full-folder-recovery). A full restore leaves your database, Steam cache and REFramework scripts in place. The manager rescans active slots afterward.
 
 ## Interrupted restore
 

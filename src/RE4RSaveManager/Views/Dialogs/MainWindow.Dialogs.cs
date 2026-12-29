@@ -21,12 +21,12 @@ public partial class MainWindow
         }
     }
 
-    async Task<bool> Prompt(string title, string message, string? action = null)
+    internal async Task<bool> Prompt(string title, string message, string? action = null, Window? owner = null)
     {
         // The library assigns Enter to Primary. Only an explicit secondary action can confirm.
         var box = new Ui.MessageBox
         {
-            Owner = this,
+            Owner = owner ?? this,
             Title = title,
             MaxWidth = 520,
             Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },

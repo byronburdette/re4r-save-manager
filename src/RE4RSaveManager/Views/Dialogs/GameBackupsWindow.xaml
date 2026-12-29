@@ -1,0 +1,44 @@
+<Window x:Class="RE4RSaveManager.GameBackupsWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ Title="RE4R Backups" Width="720" Height="540" MinWidth="640" MinHeight="440"
+ WindowStartupLocation="CenterOwner" Background="#151B1E" Foreground="{StaticResource PrimaryText}"
+ Icon="/RE4RSaveManager;component/Assets/Icons/App.ico">
+ <Grid Margin="24">
+  <Grid.RowDefinitions>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/>
+   <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+  </Grid.RowDefinitions>
+  <StackPanel>
+   <TextBlock Text="RE4R Backups" FontSize="22" FontWeight="SemiBold"/>
+   <TextBlock Margin="0,6,0,16" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}"
+    Text="Each backup includes all active slots, the autosave and system data such as global unlocks. Use Export Database separately for your Save Manager collection."/>
+  </StackPanel>
+  <DockPanel Grid.Row="1" Margin="0,0,0,12" LastChildFill="False">
+   <ui:Button Name="Create" Content="Create Backup" Appearance="Primary" Icon="{ui:SymbolIcon Add24}"/>
+   <ui:Button Name="Browse" Content="Open Backup Folder" Icon="{ui:SymbolIcon FolderOpen24}" Margin="8,0,0,0"/>
+   <ui:Button DockPanel.Dock="Right" Name="Reload" Icon="{ui:SymbolIcon ArrowSync24}" ToolTip="Refresh backups" AutomationProperties.Name="Refresh backups"/>
+  </DockPanel>
+  <DataGrid Grid.Row="2" Name="Backups" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+   SelectionUnit="FullRow" HeadersVisibility="Column" CanUserReorderColumns="False" CanUserSortColumns="False"
+   RowHeight="38" AutomationProperties.Name="RE4R backups, newest first">
+   <DataGrid.Columns>
+    <DataGridTextColumn Header="Created" Binding="{Binding Date}" Width="2*"/>
+    <DataGridTextColumn Header="Size" Binding="{Binding Size}" Width="*"/>
+    <DataGridTextColumn Header="Files" Binding="{Binding Files}" Width="0.7*"/>
+    <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="1.25*"/>
+   </DataGrid.Columns>
+  </DataGrid>
+  <TextBlock Grid.Row="2" Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+   Foreground="{StaticResource SecondaryText}" Visibility="Collapsed" Text="No RE4R backups yet."/>
+  <StackPanel Grid.Row="3" Margin="0,12,0,14">
+   <ProgressBar Name="Progress" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,8"/>
+   <TextBlock Name="Status" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" MaxHeight="85"/>
+  </StackPanel>
+  <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+   <ui:Button Name="Restore" Content="Restore Backup" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="0,0,8,0" IsEnabled="False"/>
+   <ui:Button Name="Done" Content="Close" IsCancel="True"/>
+  </StackPanel>
+ </Grid>
+</Window>

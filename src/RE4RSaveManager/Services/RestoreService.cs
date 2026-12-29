@@ -41,6 +41,8 @@ sealed class RestoreService(ArchiveStore store)
     void RestoreVerified(RestorePlan plan)
     {
         Closed();
+        if (File.Exists(Path.Combine(store.Root, "game-restore-pending.json")))
+            throw new IOException("Restart Save Manager to finish the interrupted game restore.");
         var e = plan.Incoming;
         if (e.Slot is < 1 or > 20)
             throw new IOException("Manual slots only");
@@ -82,7 +84,7 @@ sealed class RestoreService(ArchiveStore store)
     string Pending => Path.Combine(store.Root, "restore-pending.json");
     public void RequireResolved()
     {
-        if (File.Exists(Pending))
+        if (File.Exists(Pending) || File.Exists(Path.Combine(store.Root, "game-restore-pending.json")))
             throw new IOException("Finish the pending save recovery before restarting.");
     }
 

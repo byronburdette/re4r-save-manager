@@ -67,7 +67,7 @@ public partial class MainWindow : Window
             Do(() => lib.SetFavorite(entry.Id, value));
             Star.IsChecked = Selected?.Star == true;
         }
-        Backup.Click += async (_, _) => await RunCopy(null);
+        Backup.Click += (_, _) => ShowGameBackups();
         Export.Click += async (_, _) =>
         {
             try
