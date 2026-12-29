@@ -33,6 +33,24 @@ public class BrowserViewModelTests
         Assert.Equal(description, entry.Detail);
     }
 
+    [Theory]
+    [InlineData(10, "ASSISTED")]
+    [InlineData(20, "STANDARD")]
+    [InlineData(30, "HARDCORE")]
+    [InlineData(40, "PROFESSIONAL")]
+    [InlineData(99, null)]
+    public void DifficultyUsesTheSameNativeRanksForMenuAndLoadedData(int id, string? expected)
+    {
+        var sample = Sample();
+        var menu = sample with
+        {
+            Menu = new MenuRow(default, id, 1, 0),
+            Detail = "Game Mode: OTHER"
+        };
+        Assert.Equal(expected ?? "OTHER", menu.Mode);
+        Assert.Equal(expected ?? "", MenuProjection.WithLoadedFacts(sample, 22300, 1, id).Mode);
+    }
+
     [Fact]
     public void OnlyNativeCampaignCompletionDisplaysNewPlaythrough()
     {

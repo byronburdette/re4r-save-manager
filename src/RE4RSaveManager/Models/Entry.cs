@@ -28,7 +28,8 @@ record Entry(long Id, int Slot, string Sha, long Stamp, string Detail, string Fi
     {
         get; init;
     }
-    public string Mode => Menu?.Difficulty == 40 ? "PROFESSIONAL" : Part("Game Mode:") is { Length: > 0 } m ? m : MatchedMode ?? "";
+    public string Mode => MenuRow.DifficultyName(Menu?.Difficulty) ??
+        (Part("Game Mode:") is { Length: > 0 } m ? m : MatchedMode ?? "");
     public string EventSummary()
     {
         if (Menu is not MenuRow row)

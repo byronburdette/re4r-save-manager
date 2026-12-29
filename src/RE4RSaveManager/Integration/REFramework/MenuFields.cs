@@ -45,6 +45,15 @@ readonly record struct MenuLocation(int Chapter, int Stage, int Purpose, int Pro
 
 readonly record struct MenuRow(MenuLocation Location, int Difficulty, int SaveCount, int Clears)
 {
+    public static string? DifficultyName(int? id) => id switch
+    {
+        10 => "ASSISTED",
+        20 => "STANDARD",
+        30 => "HARDCORE",
+        40 => "PROFESSIONAL",
+        _ => null
+    };
+
     public int? Pattern => ThumbnailMap.Resolve(Location.Chapter, Location.Progress, Location.CampaignCleared);
 
     public static MenuRow? Parse(JsonElement row, int? expected = null)

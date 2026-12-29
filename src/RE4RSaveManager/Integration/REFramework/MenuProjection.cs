@@ -11,7 +11,7 @@ static class MenuProjection
         {
             LoadedCount = count,
             MatchedChapter = number > 0 ? number : null,
-            MatchedMode = difficulty == 40 ? "PROFESSIONAL" : null
+            MatchedMode = MenuRow.DifficultyName(difficulty)
         };
     }
 

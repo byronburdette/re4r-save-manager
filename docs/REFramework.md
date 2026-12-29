@@ -13,7 +13,23 @@ Use the game’s slot identity to match menu data. Keep the schema and observer 
 
 The observer reads RE Engine objects through REFramework. SlotIndex identifies the slot. ChapterID and SaveSlotProgressNo drive thumbnail selection, with JustMainCampaignCleared marking a completed run. Campaign identity comes from _CurrentCampaignUniqueGuid and _ClearedCampaignGuids. These associations do not depend on translated labels.
 
-The browser prefers native chapter, SaveCount and MainCampaignClearCount values when available. Difficulty 40 is verified as Professional. Other difficulty names, area and goal still depend on labels in the game’s get_Detail() string or matching records. Stage, Purpose and LastSaveGimmickCotextID are recorded, but their mapping to localized names has yet to be verified.
+The browser prefers native chapter, SaveCount and MainCampaignClearCount values when available. The manager maps native difficulty ranks 10, 20, 30 and 40 to Assisted, Standard, Hardcore and Professional. Area and goal still come from get_Detail() or matching records.
+
+### Native label lookup verified in Main Story Load Game
+
+A temporary read-only probe resolved the following message GUIDs on the tested build.
+
+| Save field | Method |
+| --- | --- |
+| Difficulty | `chainsaw.SaveLoadMenuGuiBehavior.getDifficultyText` |
+| LastSaveGimmickCotextID | `chainsaw.SaveLoadMenuGuiBehavior.getSavePointText` |
+| Purpose | `chainsaw.PurposeManager.getPurposeAsGuid` |
+
+Use `via.gui.message.get(System.Guid)` for the active language. The overload with a second `via.Language` parameter returned English and French without changing game settings. Select that overload by inspecting parameter types. Lookup by the compact two-argument signature failed. Difficulty messages include decorative dashes. The save point gives the specific location, not the broader region.
+
+Across 21 rows, 18 ordinary rows matched both English labels directly, including the autosave. Two restored rows had stale IDs before draw correction. Their corrected IDs matched other verified rows with the expected labels. Resolve from the effective row after correction. A completed row returned a rejected placeholder for the location and a leftover final objective. Suppress both for completed saves.
+
+These lookups are verified for display only. Keep labels separate from raw fields and the exact file description used in restore verification. A translated label does not establish that a row belongs to a particular file. The save menu and capture during gameplay still need separate verification.
 
 Some validation also depends on text. Recovery and load checks use English detail labels to reject inconsistent records. Matching a texture observed in the menu uses the displayed US date, time and count. The file watcher uses file timestamps and hashes. Before removing a text check, verify an equivalent native comparison against both matching and deliberately mismatched records.
 
