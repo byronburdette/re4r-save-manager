@@ -9,6 +9,10 @@ sealed record Storage(string Database, string GameBackups, string LibraryBackups
         Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)),
         StringComparison.OrdinalIgnoreCase);
 
+    public bool SameLocations(Storage other) =>
+        Same(Database, other.Database) && Same(GameBackups, other.GameBackups) &&
+        Same(LibraryBackups, other.LibraryBackups) && Same(Saves, other.Saves) && Same(Framework, other.Framework);
+
     public static bool Inside(string path, string parent) => Same(path, parent) ||
         Path.GetFullPath(path).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 

@@ -9,7 +9,7 @@ public partial class MainWindow
     {
         SettingsPopup.IsOpen = false;
         var dialog = new StorageWindow(lib.Preferences.Current.Storage, Program.ApplicationFolder) { Owner = this };
-        if (dialog.ShowDialog() != true || dialog.Result is not Storage next || next == lib.Preferences.Current.Storage)
+        if (dialog.ShowDialog() != true || dialog.Result is not Storage next || next.SameLocations(lib.Preferences.Current.Storage))
             return;
         try
         {

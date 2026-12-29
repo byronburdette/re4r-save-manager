@@ -29,11 +29,31 @@ public partial class StorageWindow : Window
         var library = Folder("Library backups and exports", current.LibraryBackups);
         var saves = Folder("RE4R saves  ·  win64_save", current.Saves);
         var framework = Folder("REFramework  ·  reframework", current.Framework);
+        Storage Selection() => new(database.Text.Trim(), game.Text.Trim(), library.Text.Trim(), saves.Text.Trim(), framework.Text.Trim());
+
+        void UpdateButton()
+        {
+            Problem.Text = "";
+            var selected = Selection();
+            try
+            {
+                Accept.IsEnabled = setup || !selected.SameLocations(current);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+            {
+                // Incomplete paths can be temporarily invalid while typing.
+                Accept.IsEnabled = false;
+            }
+        }
+
+        foreach (var box in new[] { database, game, library, saves, framework })
+            box.TextChanged += (_, _) => UpdateButton();
+        UpdateButton();
         Accept.Click += (_, _) =>
         {
             try
             {
-                var selected = new Storage(database.Text.Trim(), game.Text.Trim(), library.Text.Trim(), saves.Text.Trim(), framework.Text.Trim());
+                var selected = Selection();
                 selected.Validate(application);
                 if (!setup && !Storage.Same(selected.Database, current.Database))
                     BackupService.RequireNewDatabase(selected.Database);

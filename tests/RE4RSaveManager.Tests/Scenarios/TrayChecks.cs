@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace RE4RSaveManager.Tests;
 
@@ -61,7 +62,26 @@ static partial class ScenarioWindow
         ui.ShutdownMode = ShutdownMode.OnMainWindowClose;
         var w = new MainWindow(store);
         ui.MainWindow = w;
-        _ = new StorageWindow(settings.Storage, Path.Combine(root, "App"));
+        var appFolder = Path.Combine(root, "App");
+        var storage = new StorageWindow(settings.Storage, appFolder);
+        Require(!storage.Accept.IsEnabled, "unchanged storage");
+        var fields = storage.Folders.Children.OfType<DockPanel>()
+            .Select(row => row.Children.OfType<TextBox>().Single()).ToArray();
+        Require(fields.Length == 5, "storage fields");
+        foreach (var field in fields)
+        {
+            var original = field.Text;
+            field.Text = Path.Combine(original, "Moved");
+            Require(storage.Accept.IsEnabled, "changed folder");
+            field.Text = " " + original.ToUpperInvariant() + Path.DirectorySeparatorChar + " ";
+            Require(!storage.Accept.IsEnabled, "equivalent folder");
+            field.Text = original;
+            Require(!storage.Accept.IsEnabled, "reverted folder");
+        }
+        storage.Close();
+        var setup = new StorageWindow(settings.Storage, appFolder, setup: true);
+        Require(setup.Accept.IsEnabled, "first-run Continue");
+        setup.Close();
         w.StartUpdates(new UpdateService(new StagedFeed()));
         w.StartDesktop(signal);
         static void Require(bool ok, string stage)
