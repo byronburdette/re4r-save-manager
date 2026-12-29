@@ -72,6 +72,14 @@ Local verification passed with 53 non-desktop tests, six desktop scenarios, 5,50
 - [x] Published the owner-approved screenshots, description, eight topics and custom social preview. GitHub detected MIT and [Windows checks passed](https://github.com/byronburdette/re4r-save-manager/actions/runs/52337415549).
 - [x] Migrated to xUnit v3 while preserving the [desktop scenario host](Architecture.md#test-execution). Local Release runs before and after the migration passed the same 61 named cases, including six desktop scenarios. The 100-save benchmark also ran through the existing command.
 
+## 1.1.4 native save metadata
+
+- [x] Resolve locations and objectives from RE4R's native IDs and labels. Validate save metadata without relying on English headings. Verify that a menu timestamp one second early can supply labels only when the other evidence agrees.
+- [x] Verify the library upgrade and both restored menu entries. Checked 21 live Load Game entries and replayed the reports against the timestamp fix. All 36 ordinary versions had matching labels. The completed save retained its New Playthrough display.
+- [x] Load an existing campaign and overwrite another campaign's slot four times in quick succession. The manager preserved the earlier save byte for byte and captured all four new versions with the source campaign, lineage, location, objective and thumbnail. The latest version matched the file on disk.
+
+All 93 local .NET tests passed. After the live overwrite test, SQLite integrity, foreign keys and payload hashes passed for 41 saves and 32 thumbnails. There were no thumbnail conflicts. Live testing used English game text.
+
 ## Decisions to retain (7, 8, 11, 12)
 
 Keep one WPF application and one xUnit project, WPF UI, CommunityToolkit.Mvvm, Microsoft.Data.Sqlite with Windows SQLite, Velopack, REFramework/Lua and PowerShell packaging. Keep the current repository layout, strict Git allowlist, standard bin/obj outputs and private dependency cache. Preserve original-slot restores, live-save protection, campaign lineage, independent capture and explicit update restart.
