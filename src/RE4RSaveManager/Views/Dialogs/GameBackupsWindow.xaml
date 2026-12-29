@@ -36,9 +36,10 @@
    <ProgressBar Name="Progress" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,8"/>
    <TextBlock Name="Status" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" MaxHeight="85"/>
   </StackPanel>
-  <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-   <ui:Button Name="Restore" Content="Restore Backup" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="0,0,8,0" IsEnabled="False"/>
-   <ui:Button Name="Done" Content="Close" IsCancel="True"/>
-  </StackPanel>
+  <DockPanel Grid.Row="4" LastChildFill="False">
+   <ui:Button Name="DeleteBackup" Content="Delete Backup" Icon="{ui:SymbolIcon Delete24}" Foreground="{StaticResource DangerText}" IsEnabled="False"/>
+   <ui:Button DockPanel.Dock="Right" Name="Done" Content="Close" IsCancel="True"/>
+   <ui:Button DockPanel.Dock="Right" Name="Restore" Content="Restore Backup" Icon="{ui:SymbolIcon ArrowUndo24}" Margin="0,0,8,0" IsEnabled="False"/>
+  </DockPanel>
  </Grid>
 </Window>

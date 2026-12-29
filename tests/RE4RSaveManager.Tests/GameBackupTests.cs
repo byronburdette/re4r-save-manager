@@ -81,6 +81,39 @@ public class GameBackupTests : IDisposable
     }
 
     [Fact]
+    public void DeletionChecksLegacyContentsIncludingPreCloudExtras()
+    {
+        var backup = Snapshot();
+        File.Delete(backup.Folder + ".sha256");
+        var legacy = Assert.Single(GameBackups.List(storage));
+        var fingerprint = GameBackups.CheckDeletion(storage, legacy);
+        Save(Path.Combine(legacy.Folder, Path.GetFileName(Slot)), 9);
+        Assert.NotEqual(fingerprint, GameBackups.CheckDeletion(storage, legacy));
+        var pre = Directory.CreateDirectory(Path.Combine(storage.GameBackups, "PreCloud-20260101-123456"));
+        Directory.Move(legacy.Folder, Path.Combine(pre.FullName, "win64_save"));
+        File.WriteAllText(Path.Combine(pre.FullName, "manifest.csv"), "example");
+        var snapshot = Assert.Single(GameBackups.List(storage));
+        Assert.NotEmpty(GameBackups.CheckDeletion(storage, snapshot));
+        File.WriteAllText(Path.Combine(pre.FullName, "notes.txt"), "keep");
+        Assert.Throws<IOException>(() => GameBackups.CheckDeletion(storage, snapshot));
+    }
+
+    [Fact]
+    public void CannotDeleteBackupContainingActiveDatabaseOrUnrelatedLegacyFiles()
+    {
+        var backup = Snapshot();
+        var protectedStorage = storage with
+        {
+            DatabaseFile = Path.Combine(backup.Folder, "active.sqlite")
+        };
+        Assert.Throws<IOException>(() => GameBackups.CheckDeletion(protectedStorage, backup));
+        File.Delete(backup.Folder + ".sha256");
+        File.WriteAllText(Path.Combine(backup.Folder, "notes.txt"), "keep");
+        var legacy = Assert.Single(GameBackups.List(storage));
+        Assert.Throws<IOException>(() => GameBackups.CheckDeletion(storage, legacy));
+    }
+
+    [Fact]
     public void DetectsModifiedBackupEvenWithOriginalTimestampAndSize()
     {
         var saved = Snapshot();
@@ -89,6 +122,7 @@ public class GameBackupTests : IDisposable
         Save(file, 7);
         File.SetLastWriteTimeUtc(file, time);
         Assert.Throws<InvalidDataException>(() => restore.Prepare(saved));
+        Assert.Throws<IOException>(() => GameBackups.CheckDeletion(storage, saved));
         Assert.Equal(2, File.ReadAllBytes(Slot)[^1]);
     }
 

@@ -118,6 +118,8 @@ Use **RE4R Backups** to protect the files RE4R reads directly. Use **Export Data
 3. To roll back, select the desired backup and choose **Restore Backup**. Check the date before confirming. This replaces every current slot, the autosave and system data including global unlocks. A slot missing from the backup will disappear from the game. Steam Cloud may sync those changes or offer a conflicting version. Review [Steam Cloud guidance](SteamCloud.md) before choosing.
 4. To undo a restore, select the **Before restore** backup made just before that operation. Earlier backups remain available. Each restore needs room for the safety backup and a temporary copy beside the active saves.
 
+To remove one backup, select it and choose **Delete Backup**. Review the date and folder before confirming. This removes the selected folder and its matching checksum file, including any snapshot metadata in older PreCloud folders. Windows uses its Recycle Bin where available. Deletion may be permanent on other storage. The manager checks the backup again before deletion. If it reports unexpected contents, use **Open Backup Folder** to inspect them.
+
 **Legacy** backups lack the original checksum. The manager checks the save format and verifies the restored files against the selected folder. It cannot establish whether files have changed since the original backup. Use only backups you trust from the same Steam account.
 
 If interrupted, keep RE4R closed and reopen Save Manager before launching the game. See [full-folder recovery](SaveRestoration.md#full-folder-recovery). A full restore leaves your database, Steam cache and REFramework scripts in place. The manager rescans active slots afterward.

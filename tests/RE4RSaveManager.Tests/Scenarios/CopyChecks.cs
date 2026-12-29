@@ -67,29 +67,44 @@ static partial class ScenarioWindow
                 SaveFiles.Write(system, payload);
                 var backup = await w.CopyAsync(null);
                 Assert.Equal(payload, File.ReadAllBytes(Path.Combine(backup, Path.GetFileName(store.Name(row.Slot)))));
-                var dialog = new GameBackupsWindow(w) { ShowActivated = false, Opacity = 0, ShowInTaskbar = false };
+                // Exercise the real dialog without writing to the user's Windows Recycle Bin.
+                var bin = Directory.CreateDirectory(Path.Combine(root, "fake-bin"));
+                void Recycle(string path, bool directory)
+                {
+                    var target = Path.Combine(bin.FullName, Path.GetFileName(path));
+                    if (directory)
+                        Directory.Move(path, target);
+                    else
+                        File.Move(path, target);
+                }
+                var dialog = new GameBackupsWindow(w, Recycle) { ShowActivated = false, Opacity = 0, ShowInTaskbar = false };
                 dialog.Show();
                 for (int i = 0; i < 100 && !dialog.Create.IsEnabled; i++)
                     await Task.Delay(30);
                 Assert.Single(dialog.Backups.Items);
-                Assert.False(dialog.Restore.IsEnabled);
+                Assert.False(dialog.DeleteBackup.IsEnabled || dialog.Restore.IsEnabled);
                 dialog.Backups.SelectedIndex = 0;
                 Assert.True(dialog.Restore.IsEnabled);
                 var changed = (byte[])payload.Clone();
                 changed[77]++;
                 SaveFiles.Write(system, changed);
-                foreach (var approve in new[] { false, true })
+                async Task Confirm(System.Windows.Controls.Button button, string expected, bool approve)
                 {
-                    dialog.Restore.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                    Assert.True(button.IsEnabled);
+                    button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                     for (int i = 0; i < 150 && dialog.OwnedWindows.Count == 0; i++)
                         await Task.Delay(30);
                     var prompt = Assert.Single(dialog.OwnedWindows.OfType<Wpf.Ui.Controls.MessageBox>());
                     Assert.False(prompt.IsPrimaryButtonEnabled);
-                    Assert.Contains("Steam Cloud", Assert.IsType<System.Windows.Controls.TextBlock>(prompt.Content).Text);
+                    Assert.Contains(expected, Assert.IsType<System.Windows.Controls.TextBlock>(prompt.Content).Text);
                     prompt.TemplateButtonCommand.Execute(approve ? Wpf.Ui.Controls.MessageBoxButton.Secondary : Wpf.Ui.Controls.MessageBoxButton.Close);
                     for (int i = 0; i < 250 && !dialog.Create.IsEnabled; i++)
                         await Task.Delay(30);
                     Assert.True(dialog.Create.IsEnabled, dialog.Status.Text);
+                }
+                foreach (var approve in new[] { false, true })
+                {
+                    await Confirm(dialog.Restore, "Steam Cloud", approve);
                     if (!approve)
                     {
                         Assert.Equal(changed, File.ReadAllBytes(system));
@@ -97,8 +112,19 @@ static partial class ScenarioWindow
                     }
                 }
                 var safety = Assert.Single(dialog.Backups.Items.OfType<GameBackup>(), b => b.Kind == "Before restore");
+                dialog.Backups.SelectedItem = safety;
+                await Confirm(dialog.DeleteBackup, safety.Folder, false);
+                Assert.True(Directory.Exists(safety.Folder));
+                Assert.True(File.Exists(safety.Folder + ".sha256"));
+                await Confirm(dialog.DeleteBackup, safety.Folder, true);
+                Assert.Single(dialog.Backups.Items);
+                Assert.False(dialog.DeleteBackup.IsEnabled);
+                Assert.False(Directory.Exists(safety.Folder));
+                Assert.False(File.Exists(safety.Folder + ".sha256"));
+                Assert.True(File.Exists(Path.Combine(bin.FullName, safety.Name + ".sha256")));
+                Assert.True(Directory.Exists(backup));
                 dialog.Close();
-                Assert.Equal(changed, File.ReadAllBytes(Path.Combine(safety.Source, "data00-1.bin")));
+                Assert.Equal(changed, File.ReadAllBytes(Path.Combine(bin.FullName, safety.Name, "data00-1.bin")));
                 Assert.Equal(payload, File.ReadAllBytes(system));
                 Assert.NotNull(w.monitor);
                 Assert.True(w.Backup.IsEnabled);

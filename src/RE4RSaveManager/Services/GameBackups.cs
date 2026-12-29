@@ -161,6 +161,35 @@ internal static class GameBackups
         finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
     }
 
+    internal static string CheckDeletion(Storage storage, GameBackup backup)
+    {
+        RequireUnchanged(storage, backup);
+        var folder = backup.Folder;
+        if (Storage.Inside(storage.DatabaseFile, folder) || Storage.Inside(storage.Framework, folder) ||
+            Storage.Inside(storage.LibraryBackups, folder) || Storage.Same(storage.DatabaseFile, folder + ".sha256"))
+            throw new IOException("This folder is in use by Save Manager.");
+
+        // Old PreCloud snapshots wrap win64_save with two related files.
+        // Never recycle an unrelated directory just because its name looks like a date.
+        if (backup.Source != folder)
+        {
+            foreach (var item in new DirectoryInfo(folder).EnumerateFileSystemInfos())
+                if (item is DirectoryInfo ? item.Name != "win64_save" : item.Name is not ("manifest.csv" or "remotecache.vdf"))
+                    throw new IOException("Unexpected files in this snapshot. Review it in the backup folder.");
+        }
+        if (backup.Digest == null)
+        {
+            var files = Inventory(backup.Source);
+            if (!files.Any(f => f.Name == "data00-1.bin") || files.Any(f => f is not FileInfo ||
+                !f.Name.StartsWith("data", StringComparison.OrdinalIgnoreCase) ||
+                !f.Extension.Equals(".bin", StringComparison.OrdinalIgnoreCase)))
+                throw new IOException("Unrecognized legacy backup contents. Review them in the backup folder.");
+        }
+        else if (Fingerprint(backup.Source) != backup.Digest)
+            throw new IOException("The backup no longer matches its checksum. Review it in the backup folder.");
+        return backup.Source == folder && backup.Digest != null ? backup.Digest : Fingerprint(folder);
+    }
+
     internal static void RequireUnchanged(Storage storage, GameBackup chosen)
     {
         Separate(storage);

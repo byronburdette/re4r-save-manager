@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using Microsoft.VisualBasic.FileIO;
 
 namespace RE4RSaveManager;
 
@@ -10,7 +11,7 @@ public partial class GameBackupsWindow : Window
     readonly Storage storage;
     bool busy;
 
-    internal GameBackupsWindow(MainWindow manager)
+    internal GameBackupsWindow(MainWindow manager, Action<string, bool>? recycle = null)
     {
         InitializeComponent();
         Owner = this.manager = manager;
@@ -34,9 +35,14 @@ public partial class GameBackupsWindow : Window
             if (Backups.SelectedItem is GameBackup backup)
                 await Run(() => RestoreSelected(backup));
         };
+        DeleteBackup.Click += async (_, _) =>
+        {
+            if (Backups.SelectedItem is GameBackup backup)
+                await Run(() => DeleteSelected(backup, recycle ?? Recycle));
+        };
         Backups.SelectionChanged += (_, _) =>
         {
-            Restore.IsEnabled = !busy && Backups.SelectedItem != null;
+            DeleteBackup.IsEnabled = Restore.IsEnabled = !busy && Backups.SelectedItem != null;
             if (!busy && Backups.SelectedItem is GameBackup item)
                 Status.Text = item.Name + (item.Digest == null ? "  •  Legacy backup without an original checksum." : "");
         };
@@ -48,7 +54,7 @@ public partial class GameBackupsWindow : Window
         if (busy)
             return;
         busy = true;
-        Create.IsEnabled = Browse.IsEnabled = Reload.IsEnabled = Restore.IsEnabled = Backups.IsEnabled = Done.IsEnabled = false;
+        Create.IsEnabled = Browse.IsEnabled = Reload.IsEnabled = DeleteBackup.IsEnabled = Restore.IsEnabled = Backups.IsEnabled = Done.IsEnabled = false;
         Progress.Visibility = Visibility.Visible;
         try
         {
@@ -64,7 +70,7 @@ public partial class GameBackupsWindow : Window
             busy = false;
             Progress.Visibility = Visibility.Collapsed;
             Create.IsEnabled = Browse.IsEnabled = Reload.IsEnabled = Backups.IsEnabled = Done.IsEnabled = true;
-            Restore.IsEnabled = Backups.SelectedItem != null;
+            DeleteBackup.IsEnabled = Restore.IsEnabled = Backups.SelectedItem != null;
             if (manager.ExitPending && IsVisible)
                 Close();
         }
@@ -77,6 +83,45 @@ public partial class GameBackupsWindow : Window
         Backups.ItemsSource = items;
         Empty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Status.Text = "Close RE4R and let Steam finish syncing before creating or restoring a backup.";
+    }
+
+    static void Recycle(string path, bool directory)
+    {
+        if (directory)
+            FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+        else
+            FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+    }
+
+    async Task DeleteSelected(GameBackup chosen, Action<string, bool> recycle)
+    {
+        Status.Text = "Checking selected backup…";
+        var fingerprint = await Task.Run(() => GameBackups.CheckDeletion(storage, chosen));
+        var message = $"{chosen.Date}  •  {chosen.Kind}  •  {chosen.Size}\n{chosen.Folder}\n\n" +
+            "This removes the entire backup folder and its matching checksum, if present. Windows uses its Recycle Bin where available. Otherwise deletion may be permanent.\n\n" +
+            "Your active RE4R saves and Save Manager database will stay unchanged.";
+        if (manager.ExitPending || !await manager.Prompt("Delete this RE4R backup?", message, "Delete Backup", this))
+        {
+            Status.Text = "Deletion cancelled.";
+            return;
+        }
+        try
+        {
+            if (await Task.Run(() => GameBackups.CheckDeletion(storage, chosen)) != fingerprint)
+                throw new IOException("The backup changed during confirmation. Review it again.");
+            if (manager.ExitPending)
+                return;
+            recycle(chosen.Folder, true);
+            if (chosen.Digest != null)
+            {
+                var checksum = chosen.Folder + ".sha256";
+                if (File.ReadAllText(checksum) != chosen.Digest)
+                    throw new IOException("The backup was removed, but the checksum changed and was kept.");
+                recycle(checksum, false);
+            }
+        }
+        finally { await RefreshBackups(); }
+        Status.Text = "Deleted " + chosen.Name + ".";
     }
 
     async Task RestoreSelected(GameBackup chosen)
