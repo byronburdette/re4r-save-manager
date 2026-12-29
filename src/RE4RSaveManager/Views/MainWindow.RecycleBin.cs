@@ -51,6 +51,7 @@ public partial class MainWindow
         BrowserTitle.Visibility = inBin ? Visibility.Visible : Visibility.Collapsed;
         EmptyBin.Visibility = inBin ? Visibility.Visible : Visibility.Collapsed;
         EmptyBin.IsEnabled = count > 0;
+        CurrentOnly.Visibility = inBin ? Visibility.Collapsed : Visibility.Visible;
         foreach (var b in new[] { SettingsButton, Backup, Export })
             b.Visibility = inBin ? Visibility.Collapsed : Visibility.Visible;
 

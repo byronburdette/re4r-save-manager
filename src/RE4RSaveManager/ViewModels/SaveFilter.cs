@@ -1,7 +1,7 @@
 namespace RE4RSaveManager;
 
 sealed record SaveFilter(string Query = "", string? Campaign = null, string? Lineage = null, bool Favorites = false,
- string? Chapter = null, string? Location = null, string? Mode = null, string? Run = null, string? Slot = null, string? Tag = null, int Sort = 0)
+ string? Chapter = null, string? Location = null, string? Mode = null, string? Run = null, string? Slot = null, string? Tag = null, int Sort = 0, bool CurrentOnly = false)
 {
     public List<SaveCardViewModel> Apply(IEnumerable<SaveCardViewModel> all)
     {
@@ -10,6 +10,7 @@ sealed record SaveFilter(string Query = "", string? Campaign = null, string? Lin
             (Campaign == null || Campaign == c.Save.Campaign) &&
             (Lineage == null || Lineage == c.Save.Origin) &&
             (!Favorites || c.Save.Star) &&
+            (!CurrentOnly || c.Live) &&
             (Chapter == null || Chapter == c.ChapterLabel) &&
             (Location == null || Location == c.Location) &&
             (Mode == null || Mode == c.Mode) &&

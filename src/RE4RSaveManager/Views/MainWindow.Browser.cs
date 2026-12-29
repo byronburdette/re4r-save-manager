@@ -49,9 +49,11 @@ public partial class MainWindow
             SettingsButton.Focus();
             e.Handled = true;
         };
-        Stars.Checked += FavoritesChanged;
-        Stars.Unchecked += FavoritesChanged;
-        void FavoritesChanged(object sender, RoutedEventArgs args)
+        CurrentOnly.Checked += QuickFilterChanged;
+        CurrentOnly.Unchecked += QuickFilterChanged;
+        Stars.Checked += QuickFilterChanged;
+        Stars.Unchecked += QuickFilterChanged;
+        void QuickFilterChanged(object sender, RoutedEventArgs args)
         {
             if (!rebuilding)
                 Filter();

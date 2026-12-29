@@ -104,6 +104,9 @@
   <ToggleButton DockPanel.Dock="Right" Name="Stars" Style="{StaticResource FilterToggle}" AutomationProperties.Name="Favorites">
    <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Style="{StaticResource ActionSymbol}" Symbol="Star24"/><TextBlock Text="Favorites"/></StackPanel>
   </ToggleButton>
+  <ToggleButton DockPanel.Dock="Right" Name="CurrentOnly" Style="{StaticResource FilterToggle}" AutomationProperties.Name="Current" ToolTip="Show only saves currently in the game, including the autosave">
+   <StackPanel Style="{StaticResource ToggleLabel}"><ui:SymbolIcon Style="{StaticResource ActionSymbol}" Symbol="CheckmarkCircle24"/><TextBlock Text="Current"/></StackPanel>
+  </ToggleButton>
   <Grid><ui:TextBox Name="Query" PlaceholderText="Search saves, locations, tags and notes" Icon="{ui:SymbolIcon Search24}" Padding="8,4,62,4" ClearButtonEnabled="False" VerticalContentAlignment="Center" AutomationProperties.Name="Search archive"/>
    <TextBlock Text="Ctrl + F" HorizontalAlignment="Right" Margin="{StaticResource LabelGap}" VerticalAlignment="Center" Foreground="{StaticResource MutedText}" FontSize="{StaticResource CaptionType}" IsHitTestVisible="False"/></Grid>
  </DockPanel>

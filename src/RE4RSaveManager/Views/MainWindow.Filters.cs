@@ -11,7 +11,7 @@ public partial class MainWindow
         static string? Option(ComboBox box) => box.SelectedIndex <= 0 ? null : (string?)box.SelectedItem;
         return new(Query.Text, (CampaignBox.SelectedItem as Scope)?.Key, (LineageBox.SelectedItem as Scope)?.Key,
             favorites, Option(ChapterBox), Option(LocationBox), Option(ModeBox), Option(RunBox),
-            Option(SlotBox), Option(TagBox), SortBox.SelectedIndex);
+            Option(SlotBox), Option(TagBox), SortBox.SelectedIndex, CurrentOnly.IsChecked == true);
     }
 
     void CampaignOptions()
@@ -31,6 +31,7 @@ public partial class MainWindow
         var state = filters.Current;
         Query.Text = state.Query;
         favorites = state.Favorites;
+        CurrentOnly.IsChecked = state.CurrentOnly;
         SortBox.SelectedIndex = state.Sort;
         CampaignOptions();
         Choose(ChapterBox, state.Chapter);

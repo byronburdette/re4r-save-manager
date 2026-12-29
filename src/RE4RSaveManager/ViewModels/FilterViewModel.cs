@@ -29,7 +29,7 @@ sealed class FilterViewModel : ObservableObject
     public FilterViewModel()
     {
         Reset = new RelayCommand(() => Set(new(Sort: Current.Sort)), () =>
-            Current.Favorites || !string.IsNullOrWhiteSpace(Current.Query) ||
+            Current.CurrentOnly || Current.Favorites || !string.IsNullOrWhiteSpace(Current.Query) ||
             Current.Campaign != null || Current.Lineage != null || Chips.Count > 0);
     }
 

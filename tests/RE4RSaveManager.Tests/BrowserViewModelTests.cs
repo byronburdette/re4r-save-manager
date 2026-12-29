@@ -5,6 +5,19 @@ namespace RE4RSaveManager.Tests;
 
 public class BrowserViewModelTests
 {
+    [Fact]
+    public void CurrentOnlyUsesLiveVersionsAndIncludesAutosaveInSlotOrder()
+    {
+        var archived = new SaveCardViewModel(Sample() with { Stamp = 999, Star = true }, null, false);
+        var manual = new SaveCardViewModel(Sample() with { Id = 2, Stamp = 1, Star = true }, null, true);
+        var auto = new SaveCardViewModel(Sample() with { Id = 3, Slot = 0 }, null, true);
+        SaveCardViewModel[] cards = [archived, manual, auto];
+        var filter = new SaveFilter(Sort: 4, CurrentOnly: true);
+        Assert.Equal([auto, manual], filter.Apply(cards));
+        Assert.Same(manual, Assert.Single((filter with { Favorites = true }).Apply(cards)));
+        Assert.Empty(filter.Apply([archived]));
+    }
+
     private static Entry Sample() => new(1, 1, "example", DateTime.UtcNow.Ticks, "", "", null, "", "Farm", false)
     {
         Campaign = Guid.NewGuid().ToString("N"),

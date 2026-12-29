@@ -42,6 +42,18 @@ static partial class ScenarioWindow
         w.Show();
         Layout();
         Snapshot("Grid");
+        w.CurrentOnly.IsChecked = true;
+        Layout();
+        Xunit.Assert.True(w.CurrentOnly.IsVisible && w.Reset.IsEnabled);
+        Xunit.Assert.Equal(w.all.Where(c => c.Live), w.shown);
+        Click(w.Bin);
+        Layout();
+        Xunit.Assert.False(w.CurrentOnly.IsVisible);
+        Click(w.Bin);
+        Layout();
+        Xunit.Assert.True(w.CurrentOnly.IsChecked == true && w.CurrentOnly.IsVisible);
+        Click(w.Reset);
+        Xunit.Assert.True(w.CurrentOnly.IsChecked == false && w.shown.Count == w.all.Count);
         Xunit.Assert.True(w.BrowserTitle.Visibility == Visibility.Collapsed, "no archive heading");
         w.ListView.IsChecked = true;
         Layout();
